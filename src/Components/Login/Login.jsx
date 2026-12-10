@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useLogin, useNotify, useTranslate } from 'react-admin';
 import {
   Box,
@@ -9,8 +9,6 @@ import {
   Button,
   InputAdornment,
   IconButton,
-  Divider,
-  Chip,
   Alert,
   Fade,
 } from '@mui/material';
@@ -32,6 +30,10 @@ const LoginPage = () => {
   const login = useLogin();
   const notify = useNotify();
   const translate = useTranslate();
+  const baseId = useId();
+  const usernameId = `${baseId}-username`;
+  const passwordId = `${baseId}-password`;
+  const errorAlertId = `${baseId}-error`;
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -44,13 +46,15 @@ const LoginPage = () => {
     setErrorMessage('');
 
     login({ username: username.trim(), password: password.trim() })
-      .catch((error) => {
-        setLoading(false);
+      .catch(() => {
         const msg = translate('auth.invalid_credentials', {
           _: 'Las credenciales ingresadas son inválidas o no están autorizadas.',
         });
         setErrorMessage(msg);
         notify(msg, { type: 'error' });
+      })
+      .finally(() => {
+        setLoading(false);
       });
   };
 
@@ -58,6 +62,9 @@ const LoginPage = () => {
     <Box
       sx={{
         minHeight: '100vh',
+        '@supports (min-height: 100dvh)': {
+          minHeight: '100dvh',
+        },
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -103,7 +110,7 @@ const LoginPage = () => {
               mb: 1.5,
             }}
           >
-            <LocalFloristIcon sx={{ fontSize: 32, color: '#1b3b2b' }} />
+            <LocalFloristIcon aria-hidden="true" sx={{ fontSize: 32, color: '#1b3b2b' }} />
           </Box>
           <Typography
             variant="h5"
@@ -156,6 +163,7 @@ const LoginPage = () => {
           {errorMessage && (
             <Fade in>
               <Alert
+                id={errorAlertId}
                 severity="error"
                 sx={{
                   mb: 2.5,
@@ -175,6 +183,8 @@ const LoginPage = () => {
           <form onSubmit={handleSubmit}>
             <Box sx={{ mb: 2 }}>
               <Typography
+                component="label"
+                htmlFor={usernameId}
                 variant="caption"
                 sx={{
                   fontFamily: "'EB Garamond', Georgia, serif",
@@ -185,6 +195,7 @@ const LoginPage = () => {
                   mb: 0.5,
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
+                  cursor: 'pointer',
                 }}
               >
                 {translate('auth.email_or_username', {
@@ -192,18 +203,32 @@ const LoginPage = () => {
                 })}
               </Typography>
               <TextField
+                id={usernameId}
+                name="username"
+                required
                 fullWidth
                 size="small"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  if (errorMessage) setErrorMessage('');
+                }}
                 autoComplete="username"
                 disabled={loading}
                 placeholder="ej: usuario@ejemplo.com"
                 slotProps={{
+                  htmlInput: {
+                    autoCapitalize: 'none',
+                    autoCorrect: 'off',
+                    spellCheck: false,
+                    enterKeyHint: 'next',
+                    'aria-invalid': Boolean(errorMessage) || undefined,
+                    'aria-describedby': errorMessage ? errorAlertId : undefined,
+                  },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        <AccountCircleOutlinedIcon sx={{ color: '#1b3b2b', fontSize: 20 }} />
+                        <AccountCircleOutlinedIcon aria-hidden="true" sx={{ color: '#1b3b2b', fontSize: 20 }} />
                       </InputAdornment>
                     ),
                   },
@@ -224,6 +249,8 @@ const LoginPage = () => {
 
             <Box sx={{ mb: 3 }}>
               <Typography
+                component="label"
+                htmlFor={passwordId}
                 variant="caption"
                 sx={{
                   fontFamily: "'EB Garamond', Georgia, serif",
@@ -234,35 +261,58 @@ const LoginPage = () => {
                   mb: 0.5,
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
+                  cursor: 'pointer',
                 }}
               >
                 {translate('auth.password', { _: 'Contraseña' })}
               </Typography>
               <TextField
+                id={passwordId}
+                name="password"
+                required
                 fullWidth
                 size="small"
                 type={showPassword ? 'text' : 'password'}
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errorMessage) setErrorMessage('');
+                }}
                 autoComplete="current-password"
                 disabled={loading}
                 placeholder="••••••••••••"
                 slotProps={{
+                  htmlInput: {
+                    enterKeyHint: 'done',
+                    'aria-invalid': Boolean(errorMessage) || undefined,
+                    'aria-describedby': errorMessage ? errorAlertId : undefined,
+                  },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        <LockOutlinedIcon sx={{ color: '#1b3b2b', fontSize: 20 }} />
+                        <LockOutlinedIcon aria-hidden="true" sx={{ color: '#1b3b2b', fontSize: 20 }} />
                       </InputAdornment>
                     ),
                     endAdornment: (
                       <InputAdornment position="end">
                         <IconButton
+                          type="button"
                           onClick={() => setShowPassword(!showPassword)}
                           edge="end"
-                          size="small"
-                          sx={{ color: '#5b655f' }}
+                          aria-label={
+                            showPassword
+                              ? translate('auth.hide_password', { _: 'Ocultar contraseña' })
+                              : translate('auth.show_password', { _: 'Mostrar contraseña' })
+                          }
+                          sx={{
+                            color: '#5b655f',
+                            width: 36,
+                            height: 36,
+                            minWidth: 36,
+                            minHeight: 36,
+                          }}
                         >
-                          {showPassword ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}
+                          {showPassword ? <VisibilityOff aria-hidden="true" fontSize="small" /> : <Visibility aria-hidden="true" fontSize="small" />}
                         </IconButton>
                       </InputAdornment>
                     ),
@@ -280,8 +330,9 @@ const LoginPage = () => {
                   },
                 }}
               />
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
                 <Button
+                  type="button"
                   variant="text"
                   size="small"
                   onClick={() => setForgotOpen(true)}
@@ -290,7 +341,9 @@ const LoginPage = () => {
                     fontSize: '12px',
                     color: '#032517',
                     textTransform: 'none',
-                    p: 0,
+                    py: 0.75,
+                    px: 1,
+                    minHeight: 36,
                     minWidth: 'auto',
                     textDecoration: 'underline',
                     textUnderlineOffset: '3px',

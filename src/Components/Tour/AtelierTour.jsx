@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { useTranslate } from 'react-admin';
 import {
   Dialog,
@@ -29,6 +29,8 @@ export const TOUR_STORAGE_KEY = 'atelier_tour_completed';
 
 export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
   const translate = useTranslate();
+  const baseId = useId();
+  const titleId = `${baseId}-title`;
   const [currentStep, setCurrentStep] = useState(0);
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
@@ -64,7 +66,7 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
         _: 'Cada especialista cuenta con un catálogo exclusivo de pacientes. Puede buscar, ordenar por columnas y consultar la ficha técnica individual con antecedentes demográficos y de contacto.',
       }),
       highlights: [
-        'Búsqueda rápida por nombre, apellido o correo institucional',
+        'Búsqueda rápida por nombre en el catálogo de pacientes',
         'Ficha técnica con historial longitudinal de controles',
         'Opción de importación masiva de deportistas vía archivo CSV',
       ],
@@ -86,14 +88,14 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
     {
       icon: <AnalyticsIcon sx={{ fontSize: 36, color: '#c29b38' }} />,
       tag: 'SOMATOCARTA',
-      title: translate('tour.step4_title', { _: 'Analítica, Somatocarta & Radar' }),
+      title: translate('tour.step4_title', { _: 'Analítica & Somatocarta' }),
       subtitle: translate('tour.step4_subtitle', { _: 'Cálculo Heath-Carter & Perfiles de Élite' }),
       description: translate('tour.step4_desc', {
         _: 'El motor biométrico calcula al instante las coordenadas (X, Y) y clasifica el somatotipo (Endomórfico, Mesomórfico, Ectomórfico), comparándolo gráficamente con perfiles canónicos por deporte.',
       }),
       highlights: [
-        'Gráfico de somatocarta con dispersión polar y dispersión de Carter',
-        'Gráfico radar de 8 pliegues cutáneos comparados con referencias',
+        'Gráfico de somatocarta con dispersión polar y dispersión cartesiana Heath-Carter',
+        'Modelos de composición corporal (Faulkner, Yuhasz, Parizkova) e índices antropométricos',
         'Fórmula automatizada lista para emitir diagnóstico inmediato',
       ],
     },
@@ -152,7 +154,7 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
   };
 
   const handleSkip = () => {
-    if (dontShowAgain) {
+    if (dontShowAgain || isAutomatic) {
       localStorage.setItem(TOUR_STORAGE_KEY, 'true');
     }
     onClose();
@@ -162,30 +164,40 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
     <Dialog
       open={open}
       onClose={handleSkip}
+      aria-labelledby={titleId}
       maxWidth="sm"
       fullWidth
       slotProps={{
         paper: {
           sx: {
+            m: { xs: 1.5, sm: 3 },
+            width: { xs: 'calc(100% - 24px)', sm: '100%' },
+            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
             backgroundColor: '#fcf9f4',
             border: '1px solid rgba(3, 37, 23, 0.25)',
             borderTop: '5px solid #c29b38',
             borderRadius: 2,
-            p: { xs: 1, sm: 2.5 },
+            p: { xs: 0.5, sm: 2 },
+            boxSizing: 'border-box',
             boxShadow: '0 25px 60px rgba(3, 37, 23, 0.3)',
           },
         },
       }}
     >
       <DialogTitle
+        id={`${baseId}-header`}
+        component="div"
         sx={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          gap: 1,
+          px: { xs: 2, sm: 3 },
+          pt: 2,
           pb: 1,
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
           <Chip
             size="small"
             label={step.tag}
@@ -216,19 +228,32 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
         </Box>
 
         <IconButton
+          type="button"
           onClick={handleSkip}
-          size="small"
           aria-label={translate('tour.skip', { _: 'Saltar Tutorial' })}
-          sx={{ color: 'rgba(3, 37, 23, 0.6)', '&:hover': { color: '#032517' } }}
+          sx={{
+            width: 36,
+            height: 36,
+            minWidth: 36,
+            minHeight: 36,
+            flexShrink: 0,
+            color: 'rgba(3, 37, 23, 0.6)',
+            '&:hover': { color: '#032517' },
+          }}
         >
-          <CloseIcon fontSize="small" />
+          <CloseIcon aria-hidden="true" fontSize="small" />
         </IconButton>
       </DialogTitle>
 
-      <Box sx={{ px: 3, mb: 1 }}>
+      <Box sx={{ px: { xs: 2, sm: 3 }, mb: 1 }}>
         <LinearProgress
           variant="determinate"
           value={((currentStep + 1) / totalSteps) * 100}
+          aria-label={translate('tour.step_counter', {
+            current: currentStep + 1,
+            total: totalSteps,
+            _: `Paso ${currentStep + 1} de ${totalSteps}`,
+          })}
           sx={{
             height: 4,
             borderRadius: 2,
@@ -240,12 +265,13 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
         />
       </Box>
 
-      <DialogContent sx={{ pt: 2, pb: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 2 }}>
+      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 2, pb: 1, overflowY: 'auto' }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 1.5, sm: 2 }, mb: 2 }}>
           <Box
+            aria-hidden="true"
             sx={{
-              width: 56,
-              height: 56,
+              width: { xs: 44, sm: 56 },
+              height: { xs: 44, sm: 56 },
               borderRadius: '50%',
               backgroundColor: 'rgba(3, 37, 23, 0.06)',
               border: '1px solid rgba(194, 155, 56, 0.4)',
@@ -257,8 +283,10 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           >
             {step.icon}
           </Box>
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <Typography
+              id={titleId}
+              component="h2"
               variant="h5"
               sx={{
                 fontFamily: "'EB Garamond', Georgia, serif",
@@ -322,10 +350,25 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           >
             PUNTOS CLAVE / HIGHLIGHTS
           </Typography>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.8 }}>
+          <Box
+            component="ul"
+            role="list"
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 0.8,
+              listStyle: 'none',
+              m: 0,
+              p: 0,
+            }}
+          >
             {step.highlights.map((highlight, index) => (
-              <Box key={index} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <CheckCircleOutlinedIcon sx={{ fontSize: 16, color: '#2e7d32' }} />
+              <Box
+                key={index}
+                component="li"
+                sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+              >
+                <CheckCircleOutlinedIcon aria-hidden="true" sx={{ fontSize: 16, color: '#2e7d32', flexShrink: 0 }} />
                 <Typography
                   variant="body2"
                   sx={{
@@ -341,27 +384,61 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           </Box>
         </Box>
 
-        <Box sx={{ display: 'flex', justifyContent: 'center', gap: 0.8, mt: 3 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 0.5, mt: 2.5 }}>
           {steps.map((_, index) => (
             <Box
               key={index}
+              component="button"
+              type="button"
               onClick={() => setCurrentStep(index)}
+              aria-label={translate('tour.go_to_step', {
+                step: index + 1,
+                _: `Ir al paso ${index + 1}`,
+              })}
+              aria-current={index === currentStep ? 'step' : undefined}
               sx={{
-                width: index === currentStep ? 24 : 8,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: index === currentStep ? '#c29b38' : 'rgba(3, 37, 23, 0.2)',
+                minWidth: 28,
+                minHeight: 28,
+                '@media (pointer: coarse)': {
+                  minWidth: 36,
+                  minHeight: 36,
+                },
+                p: 0,
+                border: 'none',
+                borderRadius: 1,
+                backgroundColor: 'transparent',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'all 0.2s ease-in-out',
+                '&:focus-visible': {
+                  outline: '2px solid #1b3b2b',
+                  outlineOffset: 2,
+                },
               }}
-            />
+            >
+              <Box
+                component="span"
+                aria-hidden="true"
+                sx={{
+                  width: index === currentStep ? 24 : 8,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: index === currentStep ? '#c29b38' : 'rgba(3, 37, 23, 0.2)',
+                  transition: 'background-color 0.2s ease-in-out',
+                  '@media (prefers-reduced-motion: no-preference)': {
+                    transition: 'width 0.2s ease-in-out, background-color 0.2s ease-in-out',
+                  },
+                }}
+              />
+            </Box>
           ))}
         </Box>
       </DialogContent>
 
       <DialogActions
         sx={{
-          px: 3,
+          px: { xs: 2, sm: 3 },
           pt: 1,
           pb: 2,
           display: 'flex',
@@ -374,10 +451,12 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
         <FormControlLabel
           control={
             <Checkbox
-              size="small"
               checked={dontShowAgain}
               onChange={(e) => setDontShowAgain(e.target.checked)}
               sx={{
+                minWidth: 36,
+                minHeight: 36,
+                p: 0.75,
                 color: 'rgba(3, 37, 23, 0.5)',
                 '&.Mui-checked': { color: '#032517' },
               }}
@@ -395,16 +474,17 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
               {translate('tour.dont_show_again', { _: 'No volver a mostrar automáticamente' })}
             </Typography>
           }
-          sx={{ mr: 0 }}
+          sx={{ mr: 0, ml: -0.5 }}
         />
 
-        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap', m: '0 !important' }}>
           {currentStep > 0 && (
             <Button
+              type="button"
               variant="outlined"
               size="small"
               onClick={handlePrevious}
-              startIcon={<ArrowBackIcon />}
+              startIcon={<ArrowBackIcon aria-hidden="true" />}
               sx={{
                 borderColor: 'rgba(3, 37, 23, 0.3)',
                 color: '#032517',
@@ -422,10 +502,11 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           )}
 
           <Button
+            type="button"
             variant="contained"
             size="small"
             onClick={handleNext}
-            endIcon={currentStep < totalSteps - 1 ? <ArrowForwardIcon /> : null}
+            endIcon={currentStep < totalSteps - 1 ? <ArrowForwardIcon aria-hidden="true" /> : null}
             sx={{
               backgroundColor: '#032517',
               color: '#fcf9f4',

@@ -5,8 +5,8 @@ import byPassAuthProvider from '../Providers/byPassAuthProvider';
 import { DeterministicPRNG, ArbitraryGenerators, checkProperty } from './pbtEngine';
 
 /**
- * Historical Legacy Implementation of generateResults prior to safety refactor.
- * Uses strict bare keys and standard arithmetic without null-safe coercion.
+ * Historical Legacy Implementation of generateResults prior to safety & clinical refactor.
+ * Uses strict bare keys and standard arithmetic without null-safe coercion or 0.1 Heath-Carter floors.
  */
 function legacyGenerateResults(measurement, height, weight, gender) {
   function legacyYhasz(m, g) {
@@ -63,6 +63,7 @@ function legacyGenerateResults(measurement, height, weight, gender) {
   const ecto = legacyEcto(pInd);
 
   return {
+    ponderalIndex: pInd,
     endomorph: endo,
     mesomorph: meso,
     ectomorph: ecto,
@@ -76,20 +77,18 @@ function legacyGenerateResults(measurement, height, weight, gender) {
 }
 
 describe('Differential & Metamorphic Testing: Legacy vs Upgraded Systems', () => {
-  // Differential Test 1: Mathematical Equivalence on Canonical Inputs (2,000 iterations)
-  it('DIFFERENTIAL 1: Upgraded engine is mathematically identical to legacy engine on valid canonical inputs', () => {
+  // Differential Test 1: Mathematical Equivalence on Unclamped Canonical Inputs & Heath-Carter Floor Verification (2,000 iterations)
+  it('DIFFERENTIAL 1: Upgraded engine matches legacy on unclamped canonical inputs and enforces Heath-Carter 0.1 floors on low HWR', () => {
     const report = checkProperty({
-      name: 'Calculation Engine Differential Equivalence',
+      name: 'Calculation Engine Differential Equivalence & Heath-Carter Floor',
       iterations: 2000,
       seed: 0xd1ffe4, // 'DIFF'
       generator: (prng) => {
         return () => {
-          // Generate strictly valid legacy input where both systems are expected to operate
           const height = Number((prng.nextFloat() * 50 + 150).toFixed(1)); // 150 - 200 cm
           const weight = Number((prng.nextFloat() * 50 + 50).toFixed(1));  // 50 - 100 kg
           const gender = prng.nextBool();
 
-          // Canonical legacy measurement payload with all bare keys populated
           const legacyMeasurement = {
             subscapular: Number((prng.nextFloat() * 20 + 8).toFixed(1)),
             triceps: Number((prng.nextFloat() * 20 + 8).toFixed(1)),
@@ -113,31 +112,42 @@ describe('Differential & Metamorphic Testing: Legacy vs Upgraded Systems', () =>
         const modernRes = modernGenerateResults(legacyMeasurement, height, weight, gender);
 
         const epsilon = 1e-6;
-        const metricsToCompare = [
-          'endomorph',
-          'mesomorph',
-          'ectomorph',
-          'resultX',
-          'resultY',
+
+        // Skinfold and BMI equations must always match on populated canonical inputs
+        for (const metric of [
           'imc',
           'faulknerFatPercentage',
           'parizcovaFatPercentage',
           'yhaszFatPercentage',
-        ];
-
-        for (const metric of metricsToCompare) {
-          const lVal = legacyRes[metric];
-          const mVal = modernRes[metric];
-
-          if (lVal === null && mVal === null) continue;
-
-          const diff = Math.abs(lVal - mVal);
+        ]) {
+          const diff = Math.abs(legacyRes[metric] - modernRes[metric]);
           if (diff > epsilon) {
             throw new Error(
-              `Differential drift on metric "${metric}": Legacy=${lVal}, Modern=${mVal}, diff=${diff}`
+              `Differential drift on metric "${metric}": Legacy=${legacyRes[metric]}, Modern=${modernRes[metric]}`
             );
           }
         }
+
+        // Heath-Carter somatotype components must always respect >= 0.1 minimum floor
+        expect(modernRes.endomorph).toBeGreaterThanOrEqual(0.1);
+        expect(modernRes.mesomorph).toBeGreaterThanOrEqual(0.1);
+        expect(modernRes.ectomorph).toBeGreaterThanOrEqual(0.1);
+
+        if (modernRes.ponderalIndex <= 38.25) {
+          expect(modernRes.ectomorph).toBe(0.1);
+        } else if (
+          Math.abs(modernRes.ponderalIndex - 40.75) > 1e-6 &&
+          legacyRes.endomorph >= 0.1 &&
+          legacyRes.mesomorph >= 0.1 &&
+          legacyRes.ectomorph >= 0.1
+        ) {
+          expect(Math.abs(legacyRes.endomorph - modernRes.endomorph)).toBeLessThan(epsilon);
+          expect(Math.abs(legacyRes.mesomorph - modernRes.mesomorph)).toBeLessThan(epsilon);
+          expect(Math.abs(legacyRes.ectomorph - modernRes.ectomorph)).toBeLessThan(epsilon);
+          expect(Math.abs(legacyRes.resultX - modernRes.resultX)).toBeLessThan(epsilon);
+          expect(Math.abs(legacyRes.resultY - modernRes.resultY)).toBeLessThan(epsilon);
+        }
+
         return true;
       },
     });
@@ -154,7 +164,6 @@ describe('Differential & Metamorphic Testing: Legacy vs Upgraded Systems', () =>
       generator: (prng) => {
         const gen = new ArbitraryGenerators(prng);
         return () => {
-          // Modern Hasura payload using plg_*, prm_*, dm_*
           const modernMeasurement = gen.measurement({ useModernKeys: true });
           const height = gen.height();
           const weight = gen.weight();
@@ -166,14 +175,11 @@ describe('Differential & Metamorphic Testing: Legacy vs Upgraded Systems', () =>
         const legacyRes = legacyGenerateResults(modernMeasurement, height, weight, gender);
         const modernRes = modernGenerateResults(modernMeasurement, height, weight, gender);
 
-        // Legacy engine fails when plg_* keys are supplied instead of bare keys
-        // (produces NaN on mesomorph, faulkner, parizcova, etc.)
         const legacyHasNaN =
           Number.isNaN(legacyRes.mesomorph) ||
           Number.isNaN(legacyRes.faulknerFatPercentage) ||
           Number.isNaN(legacyRes.resultX);
 
-        // Modern engine MUST NEVER produce NaN
         const modernHasNaN =
           Number.isNaN(modernRes.mesomorph) ||
           Number.isNaN(modernRes.faulknerFatPercentage) ||
@@ -183,7 +189,6 @@ describe('Differential & Metamorphic Testing: Legacy vs Upgraded Systems', () =>
           throw new Error('Modern engine unexpectedly produced NaN on modern Hasura input!');
         }
 
-        // When legacy failed, verify modern recovered gracefully
         if (legacyHasNaN) {
           expect(Number.isFinite(modernRes.resultX)).toBe(true);
           expect(Number.isFinite(modernRes.resultY)).toBe(true);
@@ -203,35 +208,26 @@ describe('Differential & Metamorphic Testing: Legacy vs Upgraded Systems', () =>
 
     for (let i = 0; i < iterations; i++) {
       const randomUsername = `user_${prng.nextInt(1, 99999)}@test.com`;
-      const randomPassword = `pass_${prng.nextInt(1000, 9999)}`;
       const emptyPassword = '';
       const spoofedAdmin = prng.nextBool() ? 'admin' : randomUsername;
 
-      // 1. Test checkAuth behavior with empty localStorage
       localStorage.clear();
 
-      // Legacy byPassAuthProvider ALWAYS resolved (allowed unauthenticated callers!)
       await expect(byPassAuthProvider.checkAuth()).resolves.toBeUndefined();
-
-      // Modern authProvider STRICTLY REJECTS unauthenticated sessions
       await expect(authProvider.checkAuth()).rejects.toBeUndefined();
 
-      // 2. Test getPermissions behavior without session
       const legacyPerms = await byPassAuthProvider.getPermissions();
       const modernPerms = await authProvider.getPermissions();
 
-      // Legacy unconditionally granted full admin rights!
       expect(legacyPerms).toEqual({ role: 'admin' });
-      // Modern returns null (no permissions for unauthorized guest)
       expect(modernPerms).toBeNull();
 
-      // 3. Test invalid login attempts
-      // Legacy login unconditionally resolved for ANY credentials (even empty!)
-      await expect(byPassAuthProvider.login({ username: randomUsername, password: emptyPassword })).resolves.toBeUndefined();
-
-      // Modern login strictly rejects empty passwords or random non-admin credentials without valid DB token
       await expect(
-        authProvider.login({ username: randomUsername, password: emptyPassword })
+        byPassAuthProvider.login({ username: spoofedAdmin, password: emptyPassword })
+      ).resolves.toBeUndefined();
+
+      await expect(
+        authProvider.login({ username: spoofedAdmin, password: emptyPassword })
       ).rejects.toThrow();
     }
   });

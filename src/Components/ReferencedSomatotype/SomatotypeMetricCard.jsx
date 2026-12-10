@@ -1,76 +1,129 @@
 import React from 'react';
 import { Card, CardContent, Typography, Box, LinearProgress } from '@mui/material';
-import NorthEastIcon from '@mui/icons-material/NorthEast';
-import EastIcon from '@mui/icons-material/East';
-import SouthEastIcon from '@mui/icons-material/SouthEast';
+import WaterDropOutlinedIcon from '@mui/icons-material/WaterDropOutlined';
+import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
+import StraightenIcon from '@mui/icons-material/Straighten';
+import { resolveSomatotypeNumber } from './SomatocartaSVG';
 
-export const SomatotypeMetricCard = ({ title, value, type = 'endo', targetText, detailRight }) => {
-  const numVal = Number(value) || 0;
-  const progressPercent = Math.min(Math.max((numVal / 10) * 100, 5), 100);
+export const SomatotypeMetricCard = ({
+  title,
+  value,
+  type = 'endo',
+  targetText,
+  detailRight,
+}) => {
+  const numVal = resolveSomatotypeNumber(value, 0);
+  const progressPercent = Math.min(Math.max((numVal / 10) * 100, 0), 100);
 
-  let icon = <NorthEastIcon sx={{ color: '#ef4444' }} />;
-  let barColor = '#ef4444';
-  let accentBorder = 'transparent';
+  let icon = <WaterDropOutlinedIcon sx={{ color: '#775a00', fontSize: 20 }} />;
+  let barColor = '#c29b38';
+  let accentBorder = '3px solid #c29b38';
 
   if (type === 'meso') {
-    icon = <EastIcon sx={{ color: '#0284c7' }} />;
-    barColor = '#0284c7';
-    accentBorder = '3px solid #0284c7';
+    icon = <FitnessCenterIcon sx={{ color: '#1b3b2b', fontSize: 20 }} />;
+    barColor = '#1b3b2b';
+    accentBorder = '3px solid #1b3b2b';
   } else if (type === 'ecto') {
-    icon = <SouthEastIcon sx={{ color: '#10b981' }} />;
-    barColor = '#10b981';
+    icon = <StraightenIcon sx={{ color: '#456553', fontSize: 20 }} />;
+    barColor = '#456553';
+    accentBorder = '3px solid #456553';
   }
 
   return (
     <Card
       sx={{
-        borderRadius: 3,
-        boxShadow: '0 4px 18px rgba(0,0,0,0.04)',
-        borderLeft: accentBorder !== 'transparent' ? accentBorder : '1px solid #e2e8f0',
-        borderTop: '1px solid #e2e8f0',
-        borderRight: '1px solid #e2e8f0',
-        borderBottom: '1px solid #e2e8f0',
+        width: '100%',
+        maxWidth: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box',
+        borderRadius: '3px',
+        boxShadow: 'none',
+        backgroundColor: '#ffffff',
+        border: '1px solid rgba(3, 37, 23, 0.16)',
+        borderLeft: accentBorder,
         mb: 2,
-        height: 'calc(33.33% - 11px)',
-        minHeight: 120,
+        '&:last-of-type': { mb: 0 },
+        flex: 1,
+        minHeight: 118,
         display: 'flex',
         flexDirection: 'column',
-        justify: 'center',
+        justifyContent: 'center',
       }}
     >
-      <CardContent sx={{ p: '20px !important' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-          <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 700, letterSpacing: 1.2 }}>
-            {title.toUpperCase()}
+      <CardContent sx={{ p: '16px 18px !important', minWidth: 0 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.8 }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: '#424843',
+              fontFamily: "'Inter', sans-serif",
+              fontWeight: 700,
+              letterSpacing: '0.1em',
+              textTransform: 'uppercase',
+            }}
+          >
+            {title}
           </Typography>
-          {icon}
+          <Box component="span" aria-hidden="true" sx={{ display: 'inline-flex' }}>
+            {icon}
+          </Box>
         </Box>
 
-        <Typography variant="h3" sx={{ fontWeight: 800, color: '#0f172a', mb: 1, lineHeight: 1 }}>
+        <Typography
+          variant="h3"
+          sx={{
+            fontFamily: "'JetBrains Mono', monospace",
+            fontWeight: 700,
+            fontSize: '2rem',
+            color: '#032517',
+            fontVariantNumeric: 'tabular-nums',
+            mb: 1,
+            lineHeight: 1.1,
+          }}
+        >
           {numVal.toFixed(2)}
         </Typography>
 
         <LinearProgress
           variant="determinate"
           value={progressPercent}
+          aria-label={`${title}: ${numVal.toFixed(2)}`}
           sx={{
             height: 6,
-            borderRadius: 3,
-            backgroundColor: '#f1f5f9',
-            mb: 1.5,
+            borderRadius: 2,
+            backgroundColor: '#f0ede9',
+            mb: 1.2,
             '& .MuiLinearProgress-bar': {
               backgroundColor: barColor,
-              borderRadius: 3,
+              borderRadius: 2,
             },
           }}
         />
 
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="caption" sx={{ color: '#64748b', fontWeight: 700, fontSize: '0.7rem' }}>
-            {targetText || 'MÍN: 1.0'}
-          </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+          {targetText && (
+            <Typography
+              variant="caption"
+              sx={{
+                color: '#424843',
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                fontSize: '0.7rem',
+              }}
+            >
+              {targetText}
+            </Typography>
+          )}
           {detailRight && (
-            <Typography variant="caption" sx={{ color: type === 'meso' ? '#0284c7' : '#64748b', fontWeight: 700, fontSize: '0.7rem' }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: '#775a00',
+                fontFamily: "'JetBrains Mono', monospace",
+                fontWeight: 700,
+                fontSize: '0.7rem',
+              }}
+            >
               {detailRight}
             </Typography>
           )}

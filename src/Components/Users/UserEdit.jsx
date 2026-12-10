@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   DateInput,
   Edit,
@@ -15,6 +15,42 @@ import { Typography, Box, Paper, Button } from "@mui/material";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import ShieldIcon from "@mui/icons-material/Shield";
 import { Separator } from "../Separator/Separator";
+import { hashPassword } from "../../Utils/cryptoUtils";
+
+export const validateUserEdit = (values, translate) => {
+  const errors = {};
+  const pwd = values?.password ? String(values.password) : "";
+  const confirmPwd = values?.confirm_password ? String(values.confirm_password) : "";
+
+  if (pwd || confirmPwd) {
+    if (pwd !== confirmPwd) {
+      const msg = translate
+        ? translate("profile.password_mismatch", {
+            _: "Las contraseñas nuevas no coinciden.",
+          })
+        : "Las contraseñas nuevas no coinciden.";
+      errors.confirm_password = msg;
+    }
+  }
+
+  return errors;
+};
+
+export const transformUserEdit = async (data) => {
+  const payload = { ...data };
+  delete payload.confirm_password;
+
+  const rawPassword =
+    typeof payload.password === "string" ? payload.password.trim() : "";
+
+  if (rawPassword) {
+    payload.password = await hashPassword(rawPassword);
+  } else {
+    delete payload.password;
+  }
+
+  return payload;
+};
 
 const UserTitle = () => {
   const record = useRecordContext();
@@ -27,11 +63,17 @@ const UserEditView = ({ isNutritionist, permissions }) => {
   const translate = useTranslate();
   const record = useRecordContext();
 
+  const sanitizedRecord = useMemo(
+    () => (record ? { ...record, password: "", confirm_password: "" } : record),
+    [record]
+  );
+
   if (!record) return null;
 
   const isUnauthorized =
     isNutritionist &&
-    (!record.nutritionist_id || Number(record.nutritionist_id) !== Number(permissions?.nutritionistId));
+    (!record.nutritionist_id ||
+      Number(record.nutritionist_id) !== Number(permissions?.nutritionistId));
 
   if (isUnauthorized) {
     return (
@@ -45,7 +87,7 @@ const UserEditView = ({ isNutritionist, permissions }) => {
             backgroundColor: "#fffaf9",
           }}
         >
-          <ShieldIcon sx={{ fontSize: 56, color: "#ba1a1a", mb: 1.5 }} />
+          <ShieldIcon aria-hidden="true" sx={{ fontSize: 56, color: "#ba1a1a", mb: 1.5 }} />
           <Typography
             variant="h5"
             sx={{
@@ -91,7 +133,13 @@ const UserEditView = ({ isNutritionist, permissions }) => {
 
   return (
     <SimpleForm
+      record={sanitizedRecord}
+      validate={(values) => validateUserEdit(values, translate)}
       sx={{
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
         backgroundColor: "#fff",
         border: "1px solid rgba(3, 37, 23, 0.16)",
         borderLeft: "4px solid #c29b38",
@@ -111,16 +159,26 @@ const UserEditView = ({ isNutritionist, permissions }) => {
       >
         {translate("myroot.identity")}
       </Typography>
-      <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-        <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
-          <TextInput source="firstname" isRequired fullWidth />
+      <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <TextInput
+            source="firstname"
+            autoComplete="given-name"
+            isRequired
+            fullWidth
+          />
         </Box>
-        <Box flex={1} ml={{ xs: 0, sm: "0.5em" }}>
-          <TextInput source="lastname" isRequired fullWidth />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <TextInput
+            source="lastname"
+            autoComplete="family-name"
+            isRequired
+            fullWidth
+          />
         </Box>
       </Box>
-      <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-        <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
+      <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
           <SelectInput
             source="gender"
             fullWidth
@@ -130,16 +188,30 @@ const UserEditView = ({ isNutritionist, permissions }) => {
             ]}
           />
         </Box>
-        <Box flex={1} ml={{ xs: 0, sm: "0.5em" }}>
-          <TextInput type="email" source="email" isRequired fullWidth />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <TextInput
+            type="email"
+            source="email"
+            autoComplete="email"
+            isRequired
+            fullWidth
+            slotProps={{
+              htmlInput: {
+                inputMode: "email",
+                spellCheck: false,
+                autoCapitalize: "none",
+                autoCorrect: "off",
+              },
+            }}
+          />
         </Box>
       </Box>
-      <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-        <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
-          <DateInput source="birthday" fullWidth />
+      <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <DateInput source="birthday" autoComplete="bday" fullWidth />
         </Box>
         {!isNutritionist && (
-          <Box flex={1} ml={{ xs: 0, sm: "0.5em" }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <ReferenceInput
               source="nutritionist_id"
               reference="nutritionist"
@@ -162,8 +234,25 @@ const UserEditView = ({ isNutritionist, permissions }) => {
       >
         {translate("myroot.addressAndPhone")}
       </Typography>
-      <TextInput source="address" multiline fullWidth helperText={false} />
-      <TextInput source="phone" fullWidth helperText={false} />
+      <TextInput
+        source="address"
+        autoComplete="street-address"
+        multiline
+        fullWidth
+        helperText={false}
+      />
+      <TextInput
+        type="tel"
+        source="phone"
+        autoComplete="tel"
+        fullWidth
+        helperText={false}
+        slotProps={{
+          htmlInput: {
+            inputMode: "tel",
+          },
+        }}
+      />
       <Separator />
 
       <Typography
@@ -178,12 +267,12 @@ const UserEditView = ({ isNutritionist, permissions }) => {
       >
         {translate("myroot.password")}
       </Typography>
-      <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-        <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
-          <PasswordInput source="password" fullWidth />
+      <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <PasswordInput source="password" autoComplete="new-password" fullWidth />
         </Box>
-        <Box flex={1} ml={{ xs: 0, sm: "0.5em" }}>
-          <PasswordInput source="confirm_password" fullWidth />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <PasswordInput source="confirm_password" autoComplete="new-password" fullWidth />
         </Box>
       </Box>
     </SimpleForm>
@@ -196,12 +285,25 @@ export const UserEdit = (props) => {
   const isNutritionist = permissions?.role === "nutritionist";
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 800, margin: "0 auto" }}>
+    <Box
+      sx={{
+        p: { xs: 1, sm: 3 },
+        width: "100%",
+        maxWidth: 800,
+        minWidth: 0,
+        boxSizing: "border-box",
+        margin: "0 auto",
+      }}
+    >
       <Paper
         elevation={0}
         sx={{
           p: { xs: 2, md: 2.5 },
           mb: 3,
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           backgroundColor: "#faf7f2",
           border: "1px solid rgba(3, 37, 23, 0.18)",
           borderTop: "4px solid #c29b38",
@@ -215,6 +317,7 @@ export const UserEdit = (props) => {
           sx={{
             width: 48,
             height: 48,
+            flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
             color: "#fed269",
@@ -224,9 +327,9 @@ export const UserEdit = (props) => {
             border: "2px solid #c29b38",
           }}
         >
-          <ManageAccountsIcon fontSize="medium" />
+          <ManageAccountsIcon aria-hidden="true" fontSize="medium" />
         </Box>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="h5"
             sx={{
@@ -235,6 +338,7 @@ export const UserEdit = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("user_show.title", { _: "Expediente del Atleta" })}
@@ -249,6 +353,7 @@ export const UserEdit = (props) => {
               fontSize: "11px",
               display: "block",
               mt: 0.3,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("user_list.subtitle", {
@@ -258,10 +363,14 @@ export const UserEdit = (props) => {
         </Box>
       </Paper>
 
-      <Edit title={<UserTitle />} component="div" {...props}>
+      <Edit
+        title={<UserTitle />}
+        component="div"
+        transform={transformUserEdit}
+        {...props}
+      >
         <UserEditView isNutritionist={isNutritionist} permissions={permissions} />
       </Edit>
     </Box>
   );
 };
-

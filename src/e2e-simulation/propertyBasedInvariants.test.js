@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { generateResults } from '../Providers/retultsProvider';
-import { DeterministicPRNG, ArbitraryGenerators, checkProperty } from './pbtEngine';
+import { generateResults, isMaleGender } from '../Providers/retultsProvider';
+import { ArbitraryGenerators, checkProperty } from './pbtEngine';
 
 describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
   // Test 1: 5,000 iterations verifying NO NaN, NO Infinity, and NO Unhandled Throws
@@ -15,16 +15,19 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
           measurement: gen.measurement(),
           height: gen.height(),
           weight: gen.weight(),
-          gender: prng.pick(['male', 'female', true, false, 1, 0, null, undefined]),
+          gender: prng.pick(['male', 'female', 'Masculino', 'Femenino', 'M', 'F', true, false, 1, 0, null, undefined]),
         });
       },
       predicate: ({ measurement, height, weight, gender }) => {
         const results = generateResults(measurement, height, weight, gender);
 
-        // Every calculated metric must be finite or null, NEVER NaN, NEVER Infinity
+        expect(typeof results.gender).toBe('boolean');
+        expect(results.gender).toBe(isMaleGender(gender));
+
+        // Every calculated metric must be finite, boolean, or null — NEVER NaN, NEVER Infinity
         for (const [key, value] of Object.entries(results)) {
-          if (value === null || value === undefined) {
-            continue; // null allowed for optional metrics like yhasz when incomplete
+          if (value === null || value === undefined || typeof value === 'boolean') {
+            continue;
           }
           if (typeof value === 'number') {
             if (Number.isNaN(value)) {
@@ -44,7 +47,7 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
   });
 
   // Test 2: Mathematical & Somatocarta Coordinate Invariants (2,000 iterations)
-  it('INVARIANT 2: Somatocarta coordinates strictly satisfy Heath-Carter geometric identities', () => {
+  it('INVARIANT 2: Somatocarta coordinates strictly satisfy Heath-Carter geometric identities and 0.1 floor', () => {
     const report = checkProperty({
       name: 'Somatocarta Geometric Identity Invariant',
       iterations: 2000,
@@ -60,6 +63,9 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
       },
       predicate: ({ measurement, height, weight, gender }) => {
         const res = generateResults(measurement, height, weight, gender);
+
+        // Positive height and weight guarantee ectomorph >= 0.1 (never negative!)
+        expect(res.ectomorph).toBeGreaterThanOrEqual(0.1);
 
         // Identity 1: X = Ecto - Endo
         const expectedX = res.ectomorph - res.endomorph;
@@ -102,7 +108,7 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
         const gen = new ArbitraryGenerators(prng);
         return () => {
           const base = gen.measurement({ useModernKeys: true });
-          const delta = prng.nextFloat() * 10 + 0.1; // positive increment
+          const delta = prng.nextFloat() * 10 + 0.1;
           const targetKey = prng.pick([
             'plg_triceps',
             'plg_subscapular',
@@ -121,14 +127,12 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
 
         const baseRes = generateResults(base, height, weight, gender);
 
-        // Cloned measurement with increased skinfold
         const augmented = { ...base };
         const originalVal = Number(augmented[targetKey]) || 0;
         augmented[targetKey] = originalVal + delta;
 
         const augRes = generateResults(augmented, height, weight, gender);
 
-        // Sum of skinfolds MUST NEVER decrease when an individual skinfold increases
         if (augRes.sumOfPlgs < baseRes.sumOfPlgs) {
           throw new Error(
             `Monotonicity violated! Base sum: ${baseRes.sumOfPlgs}, Augmented sum: ${augRes.sumOfPlgs} after increasing ${targetKey} by ${delta}`
@@ -143,7 +147,7 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
   });
 
   // Test 4: Paraclinical Independence Invariant (1,000 iterations)
-  it('INVARIANT 4: Paraclinicals NEVER alter somatic coordinates or body composition metrics', () => {
+  it('INVARIANT 4: Paraclinicals (including creatinine, uric_acid, t3_t4) NEVER alter somatic coordinates or body composition metrics', () => {
     const report = checkProperty({
       name: 'Paraclinical Independence Invariant',
       iterations: 1000,
@@ -167,7 +171,6 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
           gender
         );
 
-        // Core somatic metrics must be 100% IDENTICAL
         const checkKeys = [
           'resultX',
           'resultY',
@@ -175,9 +178,13 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
           'mesomorph',
           'ectomorph',
           'imc',
+          'complexion',
           'sumOfPlgs',
           'faulknerFatPercentage',
           'parizcovaFatPercentage',
+          'yhaszFatPercentage',
+          'fatWeight',
+          'freeFatWeight',
         ];
 
         for (const k of checkKeys) {
@@ -205,7 +212,6 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
           const tenantId = prng.nextInt(1, 100);
           const otherTenantId = prng.nextInt(101, 200);
           const role = prng.pick(['nutritionist', 'admin']);
-          // Simulate database records belonging to various tenants
           const records = Array.from({ length: 20 }, (_, idx) => ({
             id: idx + 1,
             name: `Patient ${idx + 1}`,
@@ -215,7 +221,6 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
         };
       },
       predicate: ({ tenantId, role, records }) => {
-        // Apply the application's permanent filter logic from UserList / MeasurementList
         const permissions = {
           role,
           nutritionistId: tenantId,
@@ -226,7 +231,6 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
             ? { nutritionist_id: permissions.nutritionistId }
             : undefined;
 
-        // Simulate query application
         let filteredRecords = records;
         if (permanentFilter?.nutritionist_id) {
           filteredRecords = records.filter(
@@ -235,11 +239,52 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
         }
 
         if (role === 'nutritionist') {
-          // Invariant: In filtered results, EVERY record must belong to this nutritionist
           const leaked = filteredRecords.filter((r) => r.nutritionist_id !== tenantId);
           if (leaked.length > 0) {
             throw new Error(`Data leakage! Found records from other tenants: ${JSON.stringify(leaked)}`);
           }
+        }
+
+        return true;
+      },
+    });
+
+    expect(report.passed).toBe(true);
+  });
+
+  // Test 6: Body Composition Conservation & Würch Sex Constants Invariant (1,000 iterations)
+  it('INVARIANT 6: Body mass conservation, Würch residual constants, and missing-skinfold null propagation hold universally', () => {
+    const report = checkProperty({
+      name: 'Mass Conservation & Sex Differentiation Invariant',
+      iterations: 1000,
+      seed: 0x4d415353, // 'MASS'
+      generator: (prng) => {
+        const gen = new ArbitraryGenerators(prng);
+        return () => ({
+          measurement: gen.measurement({ useModernKeys: true }),
+          height: Number((prng.nextFloat() * 50 + 150).toFixed(1)),
+          weight: Number((prng.nextFloat() * 60 + 45).toFixed(1)),
+          genderVariant: prng.pick([true, false, 'M', 'F', 'Masculino', 'Femenino', 'Male', 'Female']),
+        });
+      },
+      predicate: ({ measurement, height, weight, genderVariant }) => {
+        const res = generateResults(measurement, height, weight, genderVariant);
+        const isMale = isMaleGender(genderVariant);
+
+        expect(res.residualWeight).toBeCloseTo(weight * (isMale ? 0.241 : 0.209), 6);
+        expect(res.desiredIMC).toBe(isMale ? 23 : 20);
+
+        if (res.yhaszFatPercentage == null) {
+          expect(res.fatWeight).toBeNull();
+          expect(res.freeFatWeight).toBeNull();
+          expect(res.desiredFat2MethodPercentage).toBeNull();
+        } else {
+          expect(res.fatWeight + res.freeFatWeight).toBeCloseTo(weight, 6);
+        }
+
+        if (res.parizcovaFatPercentage == null) {
+          expect(res.activeMass).toBeNull();
+          expect(res.iaks).toBeNull();
         }
 
         return true;

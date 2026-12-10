@@ -37,25 +37,39 @@ export const MeasurementCreate = (props) => {
   };
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 920, margin: "0 auto" }}>
+    <Box
+      sx={{
+        p: { xs: 1, sm: 3 },
+        width: "100%",
+        maxWidth: 920,
+        minWidth: 0,
+        boxSizing: "border-box",
+        margin: "0 auto",
+      }}
+    >
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 2, md: 2.5 },
+          p: { xs: 1.75, sm: 2, md: 2.5 },
           mb: 3,
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           backgroundColor: "#faf7f2",
           border: "1px solid rgba(3, 37, 23, 0.18)",
           borderTop: "4px solid #1b3b2b",
           borderRadius: "2px",
           display: "flex",
-          alignItems: "center",
-          gap: 2,
+          alignItems: "flex-start",
+          gap: { xs: 1.5, sm: 2 },
         }}
       >
         <Box
           sx={{
-            width: 48,
-            height: 48,
+            width: { xs: 42, sm: 48 },
+            height: { xs: 42, sm: 48 },
+            flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
             color: "#fed269",
@@ -65,9 +79,9 @@ export const MeasurementCreate = (props) => {
             border: "2px solid #c29b38",
           }}
         >
-          <PostAddIcon fontSize="medium" />
+          <PostAddIcon aria-hidden="true" fontSize="medium" />
         </Box>
-        <Box>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
             variant="h5"
             sx={{
@@ -76,6 +90,8 @@ export const MeasurementCreate = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              fontSize: { xs: "19px", sm: "24px" },
+              overflowWrap: "anywhere",
             }}
           >
             {translate("measurement_form.create_title", {
@@ -92,6 +108,7 @@ export const MeasurementCreate = (props) => {
               fontSize: "11px",
               display: "block",
               mt: 0.3,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("measurement_form.subtitle", {
@@ -99,17 +116,24 @@ export const MeasurementCreate = (props) => {
             })}
           </Typography>
           {numericUserId && (
-            <Box sx={{ mt: 1.2, display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+            <Box sx={{ mt: 1.2, display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", minWidth: 0 }}>
               <Chip
-                icon={<PersonIcon fontSize="small" sx={{ color: "#1b3b2b !important" }} />}
+                icon={<PersonIcon fontSize="small" sx={{ color: "#1b3b2b !important", flexShrink: 0 }} />}
                 label={`Paciente Seleccionado: ID #${numericUserId}`}
                 size="small"
                 sx={{
+                  maxWidth: "100%",
+                  height: "auto",
+                  py: 0.25,
                   backgroundColor: "rgba(27, 59, 43, 0.08)",
                   border: "1px solid rgba(27, 59, 43, 0.3)",
                   color: "#1b3b2b",
                   fontWeight: 600,
                   fontFamily: "'JetBrains Mono', monospace",
+                  "& .MuiChip-label": {
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                  },
                 }}
               />
               <Button
@@ -119,11 +143,13 @@ export const MeasurementCreate = (props) => {
                 size="small"
                 startIcon={<ArrowBackIcon fontSize="small" />}
                 sx={{
+                  minHeight: 36,
                   color: "#775a00",
                   fontSize: "12px",
                   fontFamily: "'Inter', sans-serif",
                   textTransform: "none",
-                  py: 0,
+                  py: 0.75,
+                  px: 1,
                   "&:hover": { textDecoration: "underline" },
                 }}
               >
@@ -138,6 +164,10 @@ export const MeasurementCreate = (props) => {
         <SimpleForm
           defaultValues={defaultValues}
           sx={{
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             "& .MuiCardContent-root": { p: 0 },
             backgroundColor: "transparent",
             boxShadow: "none",

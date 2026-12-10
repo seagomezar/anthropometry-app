@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   Layout,
   AppBar,
-  UserMenu,
   useTranslate,
   useLocaleState,
   useGetIdentity,
@@ -15,6 +14,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 import LanguageIcon from '@mui/icons-material/Language';
 import ShieldIcon from '@mui/icons-material/Shield';
 import LocalPharmacyIcon from '@mui/icons-material/LocalPharmacy';
+import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 
@@ -23,9 +23,10 @@ import { FeatureSettingsModal } from '../Settings/FeatureSettingsModal';
 import { AtelierTour, TOUR_STORAGE_KEY } from '../Tour/AtelierTour';
 import { NutritionistProfileModal } from '../Profile/NutritionistProfileModal';
 
-const NutritionAppBar = (props) => {
+export const NutritionAppBar = (props) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [isTourAutomatic, setIsTourAutomatic] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const translate = useTranslate();
   const [locale, setLocale] = useLocaleState();
@@ -36,37 +37,108 @@ const NutritionAppBar = (props) => {
   useEffect(() => {
     const isCompleted = localStorage.getItem(TOUR_STORAGE_KEY);
     if (isCompleted !== 'true') {
+      setIsTourAutomatic(true);
       setTourOpen(true);
     }
   }, []);
+
+  const handleOpenManualTour = () => {
+    setIsTourAutomatic(false);
+    setTourOpen(true);
+  };
+
+  const handleCloseTour = () => {
+    setTourOpen(false);
+    setIsTourAutomatic(false);
+  };
 
   const handleToggleLocale = () => {
     setLocale(locale === 'es' ? 'en' : 'es');
   };
 
+  const tourLabel = translate('tour.button_title', { _: 'Tutorial' });
+  const tourTooltip = translate('tour.restart_tooltip', {
+    _: 'Iniciar Tutorial Guiado del Atelier',
+  });
+  const modulesLabel = translate('app.modules');
+  const modulesTooltip = translate('app.configure_modules_tooltip');
+  const localeCode = locale === 'es' ? 'ES' : 'EN';
+  const localeSwitchHint = locale === 'es' ? 'Switch to English' : 'Cambiar a Español';
+
+  const roleLabel =
+    permissions?.role === 'admin'
+      ? translate('auth.role_super_admin', { _: 'Super Administrador' })
+      : translate('auth.role_nutritionist', { _: 'Especialista Nutricionista' });
+
+  const profileTooltip = identity?.fullName
+    ? `${identity.fullName} • ${roleLabel}`
+    : translate('profile.title', { _: 'Mi Perfil Profesional' });
+
   return (
     <>
       <AppBar
         {...props}
-        userMenu={<UserMenu />}
+        toolbar={<></>}
+        userMenu={false}
         sx={{
           backgroundColor: '#1b3b2b',
           color: '#fcf9f4',
           borderBottom: '1px solid rgba(194, 155, 56, 0.3)',
+          maxWidth: '100%',
+          overflow: 'hidden',
+          '& .MuiButtonBase-root:focus-visible': {
+            outline: '2px solid #fed269',
+            outlineOffset: 2,
+          },
+          '& .RaAppBar-toolbar, & .MuiToolbar-root': {
+            minHeight: { xs: 52, sm: 64 },
+            px: { xs: 0.5, sm: 2 },
+            gap: { xs: 0.5, sm: 1 },
+            flexWrap: 'nowrap',
+            minWidth: 0,
+            maxWidth: '100%',
+            boxSizing: 'border-box',
+          },
+          '& .RaAppBar-menuButton': {
+            mr: { xs: 0.25, sm: 1 },
+            minWidth: 36,
+            minHeight: 36,
+            flexShrink: 0,
+          },
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexGrow: 1 }}>
-          <LocalFloristIcon sx={{ color: '#c29b38', fontSize: 28 }} />
-          <Box>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: { xs: 0.75, sm: 1.5 },
+            flexGrow: 1,
+            minWidth: 0,
+            overflow: 'hidden',
+          }}
+        >
+          <LocalFloristIcon
+            aria-hidden="true"
+            sx={{
+              color: '#c29b38',
+              fontSize: { sm: 24, md: 28 },
+              flexShrink: 0,
+              display: { xs: 'none', sm: 'inline-flex' },
+            }}
+          />
+          <Box sx={{ minWidth: 0, overflow: 'hidden' }}>
             <Typography
               variant="h6"
               sx={{
                 fontFamily: "'EB Garamond', Georgia, serif",
                 fontWeight: 700,
-                letterSpacing: '0.04em',
-                lineHeight: 1.1,
-                fontSize: { xs: '18px', sm: '21px' },
+                letterSpacing: '0.03em',
+                lineHeight: 1.15,
+                fontSize: { xs: '15px', sm: '19px', md: '21px' },
                 color: '#fcf9f4',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
               {translate('app.title')}
@@ -79,7 +151,10 @@ const NutritionAppBar = (props) => {
                 letterSpacing: '0.15em',
                 textTransform: 'uppercase',
                 color: 'rgba(252, 249, 244, 0.7)',
-                display: { xs: 'none', sm: 'block' },
+                display: { xs: 'none', lg: 'block' },
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
               {translate('app.subtitle')}
@@ -87,14 +162,28 @@ const NutritionAppBar = (props) => {
           </Box>
         </Box>
 
-        <Box sx={{ mr: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Tooltip title={locale === 'es' ? 'Switch to English' : 'Cambiar a Español'}>
+        <Box
+          sx={{
+            mr: { xs: 0.25, sm: 1 },
+            display: 'flex',
+            alignItems: 'center',
+            gap: { xs: 0.5, sm: 1 },
+            flexShrink: 0,
+          }}
+        >
+          <Tooltip title={localeSwitchHint}>
             <Button
+              type="button"
               variant="outlined"
               size="small"
               onClick={handleToggleLocale}
-              startIcon={<LanguageIcon sx={{ color: '#c29b38' }} />}
+              aria-label={`${localeCode} — ${localeSwitchHint}`}
               sx={{
+                minWidth: 36,
+                minHeight: 36,
+                px: { xs: 0.75, sm: 1.2 },
+                py: 0.5,
+                gap: 0.5,
                 borderColor: 'rgba(194, 155, 56, 0.5)',
                 color: '#fcf9f4',
                 fontFamily: "'JetBrains Mono', monospace",
@@ -108,17 +197,29 @@ const NutritionAppBar = (props) => {
                 },
               }}
             >
-              {locale === 'es' ? 'ES' : 'EN'}
+              <LanguageIcon
+                aria-hidden="true"
+                sx={{
+                  color: '#c29b38',
+                  fontSize: 17,
+                  display: { xs: 'none', sm: 'inline-flex' },
+                }}
+              />
+              {localeCode}
             </Button>
           </Tooltip>
 
-          <Tooltip title={translate('tour.restart_tooltip', { _: 'Iniciar Tutorial Guiado del Atelier' })}>
+          <Tooltip title={tourTooltip}>
             <Button
+              type="button"
               variant="outlined"
               size="small"
-              onClick={() => setTourOpen(true)}
-              startIcon={<AutoAwesomeIcon sx={{ color: '#fed269' }} />}
+              onClick={handleOpenManualTour}
+              aria-label={`${tourLabel} — ${tourTooltip}`}
+              startIcon={<AutoAwesomeIcon aria-hidden="true" sx={{ color: '#fed269' }} />}
               sx={{
+                minHeight: 36,
+                px: 1.25,
                 borderColor: 'rgba(254, 210, 105, 0.5)',
                 color: '#fed269',
                 fontFamily: "'Inter', sans-serif",
@@ -133,28 +234,21 @@ const NutritionAppBar = (props) => {
                 },
               }}
             >
-              {translate('tour.button_title', { _: 'Tutorial' })}
+              {tourLabel}
             </Button>
           </Tooltip>
 
-          <IconButton
-            onClick={() => setTourOpen(true)}
-            sx={{
-              color: '#fed269',
-              display: { xs: 'inline-flex', sm: 'none' },
-            }}
-            aria-label={translate('tour.button_title', { _: 'Tutorial' })}
-          >
-            <AutoAwesomeIcon />
-          </IconButton>
-
-          <Tooltip title={translate('app.configure_modules_tooltip')}>
+          <Tooltip title={modulesTooltip}>
             <Button
+              type="button"
               variant="outlined"
               size="small"
               onClick={() => setSettingsOpen(true)}
-              startIcon={<TuneIcon sx={{ color: '#c29b38' }} />}
+              aria-label={`${modulesLabel} — ${modulesTooltip}`}
+              startIcon={<TuneIcon aria-hidden="true" sx={{ color: '#c29b38' }} />}
               sx={{
+                minHeight: 36,
+                px: 1.25,
                 borderColor: 'rgba(194, 155, 56, 0.5)',
                 color: '#fcf9f4',
                 fontFamily: "'Inter', sans-serif",
@@ -169,41 +263,32 @@ const NutritionAppBar = (props) => {
                 },
               }}
             >
-              {translate('app.modules')}
+              {modulesLabel}
             </Button>
           </Tooltip>
 
-          <IconButton
-            onClick={() => setSettingsOpen(true)}
-            sx={{
-              color: '#c29b38',
-              display: { xs: 'inline-flex', sm: 'none' },
-            }}
-            aria-label={translate('app.configure_modules')}
-          >
-            <TuneIcon />
-          </IconButton>
-
           {identity?.fullName && (
-            <Tooltip
-              title={`${identity.fullName} • ${
-                permissions?.role === 'admin'
-                  ? translate('auth.role_super_admin', { _: 'Super Administrador' })
-                  : translate('auth.role_nutritionist', { _: 'Especialista Nutricionista' })
-              } (Click para ver perfil)`}
-            >
+            <Tooltip title={profileTooltip}>
               <Chip
                 size="small"
                 onClick={() => setProfileOpen(true)}
                 icon={
                   permissions?.role === 'admin' ? (
-                    <ShieldIcon sx={{ fontSize: '15px !important', color: '#fed269 !important' }} />
+                    <ShieldIcon
+                      aria-hidden="true"
+                      sx={{ fontSize: '15px !important', color: '#fed269 !important' }}
+                    />
                   ) : (
-                    <LocalPharmacyIcon sx={{ fontSize: '15px !important', color: '#fed269 !important' }} />
+                    <LocalPharmacyIcon
+                      aria-hidden="true"
+                      sx={{ fontSize: '15px !important', color: '#fed269 !important' }}
+                    />
                   )
                 }
                 label={identity.fullName}
                 sx={{
+                  minHeight: 36,
+                  maxWidth: 220,
                   backgroundColor: 'rgba(254, 210, 105, 0.15)',
                   border: '1px solid #c29b38',
                   color: '#fcf9f4',
@@ -216,20 +301,54 @@ const NutritionAppBar = (props) => {
                     backgroundColor: 'rgba(254, 210, 105, 0.3)',
                     borderColor: '#fed269',
                   },
+                  '&:focus-visible': {
+                    outline: '2px solid #fed269',
+                    outlineOffset: 2,
+                  },
                 }}
               />
             </Tooltip>
           )}
 
+          {/* Compact Specialist Profile button for tablet (sm..md); on xs the drawer menu provides Profile/Modules/Tutorial so the AppBar title is never crushed */}
+          <Tooltip title={profileTooltip}>
+            <IconButton
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              aria-label={translate('profile.title', { _: 'Mi Perfil Profesional' })}
+              sx={{
+                color: '#fed269',
+                border: '1px solid rgba(194, 155, 56, 0.45)',
+                borderRadius: '2px',
+                width: 36,
+                height: 36,
+                minWidth: 36,
+                minHeight: 36,
+                p: 0.5,
+                display: { xs: 'none', sm: 'inline-flex', md: 'none' },
+                '&:hover': {
+                  backgroundColor: 'rgba(254, 210, 105, 0.2)',
+                  borderColor: '#fed269',
+                },
+              }}
+            >
+              <AccountCircleIcon aria-hidden="true" fontSize="small" />
+            </IconButton>
+          </Tooltip>
+
           <Tooltip title={translate('auth.logout', { _: 'Cerrar Sesión' })}>
             <IconButton
+              type="button"
               onClick={() => logout()}
-              size="small"
               sx={{
                 color: '#fed269',
                 border: '1px solid rgba(194, 155, 56, 0.4)',
                 borderRadius: '2px',
-                p: 0.6,
+                width: 36,
+                height: 36,
+                minWidth: 36,
+                minHeight: 36,
+                p: 0.5,
                 '&:hover': {
                   backgroundColor: 'rgba(194, 155, 56, 0.2)',
                   borderColor: '#c29b38',
@@ -237,7 +356,7 @@ const NutritionAppBar = (props) => {
               }}
               aria-label={translate('auth.logout', { _: 'Cerrar Sesión' })}
             >
-              <ExitToAppIcon fontSize="small" />
+              <ExitToAppIcon aria-hidden="true" fontSize="small" />
             </IconButton>
           </Tooltip>
         </Box>
@@ -250,7 +369,8 @@ const NutritionAppBar = (props) => {
 
       <AtelierTour
         open={tourOpen}
-        onClose={() => setTourOpen(false)}
+        isAutomatic={isTourAutomatic}
+        onClose={handleCloseTour}
       />
 
       <NutritionistProfileModal
@@ -269,12 +389,20 @@ export const NutritionAppLayout = (props) => (
     sx={{
       minWidth: 0,
       width: '100%',
-      maxWidth: '100vw',
+      maxWidth: '100%',
+      minHeight: '100vh',
+      '@supports (min-height: 100dvh)': {
+        minHeight: '100dvh',
+      },
       overflowX: 'hidden',
       '& .RaLayout-appFrame': {
         minWidth: 0,
         width: '100%',
         maxWidth: '100%',
+        minHeight: '100vh',
+        '@supports (min-height: 100dvh)': {
+          minHeight: '100dvh',
+        },
         overflowX: 'hidden',
         boxSizing: 'border-box',
       },
@@ -289,6 +417,7 @@ export const NutritionAppLayout = (props) => (
         flex: '1 1 0%',
         minWidth: 0,
         maxWidth: '100%',
+        overflowX: 'hidden',
         boxSizing: 'border-box',
       },
     }}

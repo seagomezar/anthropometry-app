@@ -3,7 +3,6 @@ import { Box } from "@mui/material";
 
 const Separator = React.memo(() => (
   <Box
-    role="separator"
     aria-hidden="true"
     data-testid="separator"
     sx={{

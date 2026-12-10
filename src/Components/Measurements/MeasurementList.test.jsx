@@ -1,10 +1,13 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
-import '@testing-library/jest-dom';
-import { ThemeProvider, createTheme } from "@mui/material/styles";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import { ThemeProvider } from "@mui/material/styles";
+import { vintageTheme } from "../../theme/vintageTheme";
 import { MeasurementList } from "./MeasurementList";
 import { AdminContext, ResourceContextProvider } from "react-admin";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { setFeatureEnabled, resetFeatures } from "../../config/features";
+import { i18nProvider } from "../../Providers/i18nProvider";
 
 const mockMeasurements = [
   {
@@ -23,15 +26,22 @@ const mockMeasurements = [
   },
 ];
 
-const renderComponent = () => {
+const renderComponent = (getListSpy) => {
   return render(
     <AdminContext
       dataProvider={{
-        getList: () => Promise.resolve({ data: mockMeasurements, total: 1 }),
-        getMany: () => Promise.resolve({ data: [{ id: 1, firstname: "Athlete", lastname: "One" }], total: 1 }),
+        getList:
+          getListSpy ||
+          (() => Promise.resolve({ data: mockMeasurements, total: 1 })),
+        getMany: () =>
+          Promise.resolve({
+            data: [{ id: 1, firstname: "Athlete", lastname: "One" }],
+            total: 1,
+          }),
       }}
+      i18nProvider={i18nProvider}
     >
-      <ThemeProvider theme={createTheme()}>
+      <ThemeProvider theme={vintageTheme}>
         <ResourceContextProvider value="measurement">
           <MeasurementList />
         </ResourceContextProvider>
@@ -41,10 +51,46 @@ const renderComponent = () => {
 };
 
 describe("MeasurementList component", () => {
-  it("renders the measurement list table with headers and data", async () => {
-    renderComponent();
+  beforeEach(() => {
+    resetFeatures();
+  });
+
+  it("renders the measurement list table with localized search and notes@_ilike filter", async () => {
+    const getListSpy = vi.fn(() =>
+      Promise.resolve({ data: mockMeasurements, total: 1 })
+    );
+    renderComponent(getListSpy);
 
     expect(await screen.findByText("Baseline test")).toBeInTheDocument();
     expect(await screen.findByText("Preseason")).toBeInTheDocument();
+
+    // Localized Spanish search input instead of hardcoded English "Search"
+    const searchInput = screen.getByLabelText("Buscar");
+    expect(searchInput).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: "control" } });
+    await waitFor(() => {
+      const hasIlikeCall = getListSpy.mock.calls.some(
+        ([, params]) => params?.filter?.["notes@_ilike"] === "control"
+      );
+      expect(hasIlikeCall).toBe(true);
+    });
+  });
+
+  it("gates the /results/:id button behind results_analytics feature flag", async () => {
+    setFeatureEnabled("results_analytics", false);
+    const { unmount } = renderComponent();
+    expect(await screen.findByText("Baseline test")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Ver Resultados/i })
+    ).not.toBeInTheDocument();
+
+    unmount();
+    setFeatureEnabled("results_analytics", true);
+    renderComponent();
+    expect(await screen.findByText("Baseline test")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Ver Resultados/i })
+    ).toBeInTheDocument();
   });
 });

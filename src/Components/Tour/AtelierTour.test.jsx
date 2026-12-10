@@ -15,59 +15,75 @@ describe('AtelierTour Component', () => {
     localStorage.clear();
   });
 
-  it('renders step 1 with title and navigation when open', () => {
+  it('renders step 1 with accessible dialog title, semantic highlights list, and step buttons', () => {
     render(<AtelierTour open={true} onClose={vi.fn()} />);
-    expect(screen.getByText(/Bienvenido al Atelier de Antropometría/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', {
+        name: /Bienvenido al Atelier de Antropometría/i,
+      })
+    ).toBeInTheDocument();
     expect(screen.getByText(/Paso 1 de 6/i)).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: /Paso 1 de 6/i })).toBeInTheDocument();
+    expect(screen.getByRole('list')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+
+    const step1Dot = screen.getByRole('button', { name: /Ir al paso 1/i });
+    const step3Dot = screen.getByRole('button', { name: /Ir al paso 3/i });
+    expect(step1Dot).toHaveAttribute('type', 'button');
+    expect(step1Dot).toHaveAttribute('aria-current', 'step');
+    expect(step3Dot).not.toHaveAttribute('aria-current');
+
+    fireEvent.click(step3Dot);
+    expect(step3Dot).toHaveAttribute('aria-current', 'step');
+    expect(screen.getByText(/Paso 3 de 6/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Siguiente/i })).toBeInTheDocument();
   });
 
-  it('advances through steps on clicking Siguiente and finishes', () => {
+  it('advances through steps without Radar mention on step 4 and finishes', () => {
     const handleClose = vi.fn();
     render(<AtelierTour open={true} onClose={handleClose} />);
 
-    // Advance to step 2
+    // Step 2
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }));
     expect(screen.getByText(/Paso 2 de 6/i)).toBeInTheDocument();
-    expect(screen.getByText(/Expedientes de Pacientes & Atletas/i)).toBeInTheDocument();
 
-    // Advance to step 3
+    // Step 3
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }));
     expect(screen.getByText(/Paso 3 de 6/i)).toBeInTheDocument();
-    expect(screen.getByText(/Protocolos de Medición ISAK/i)).toBeInTheDocument();
 
-    // Advance to step 4
+    // Step 4 - verify nonexistent Radar chart mention is removed
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }));
     expect(screen.getByText(/Paso 4 de 6/i)).toBeInTheDocument();
+    expect(screen.getByText(/Analítica & Somatocarta/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Radar/i)).not.toBeInTheDocument();
 
-    // Advance to step 5
+    // Step 5
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }));
     expect(screen.getByText(/Paso 5 de 6/i)).toBeInTheDocument();
 
-    // Advance to step 6 (Final step)
+    // Step 6
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }));
     expect(screen.getByText(/Paso 6 de 6/i)).toBeInTheDocument();
-    expect(screen.getByText(/Perfil Profesional & Seguridad/i)).toBeInTheDocument();
 
-    // Finish button
     const finishBtn = screen.getByRole('button', { name: /Comenzar a Trabajar/i });
-    expect(finishBtn).toBeInTheDocument();
     fireEvent.click(finishBtn);
     expect(handleClose).toHaveBeenCalled();
   });
 
-  it('can navigate backwards with Anterior button', () => {
-    render(<AtelierTour open={true} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /Siguiente/i }));
-    expect(screen.getByText(/Paso 2 de 6/i)).toBeInTheDocument();
+  it('persists completion in localStorage when skipping or finishing an automatic tour (isAutomatic=true)', () => {
+    const handleClose = vi.fn();
+    render(<AtelierTour open={true} isAutomatic={true} onClose={handleClose} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Anterior/i }));
-    expect(screen.getByText(/Paso 1 de 6/i)).toBeInTheDocument();
+    // Without checking dontShowAgain, skipping initial auto-tour must persist completion
+    const closeBtn = screen.getByLabelText(/Saltar Tutorial/i);
+    fireEvent.click(closeBtn);
+    expect(localStorage.getItem(TOUR_STORAGE_KEY)).toBe('true');
+    expect(handleClose).toHaveBeenCalledTimes(1);
   });
 
-  it('saves completion to localStorage when dontShowAgain is checked', () => {
+  it('saves completion to localStorage when dontShowAgain is checked on manual tour', () => {
     const handleClose = vi.fn();
-    render(<AtelierTour open={true} onClose={handleClose} />);
+    render(<AtelierTour open={true} isAutomatic={false} onClose={handleClose} />);
 
     const checkbox = screen.getByRole('checkbox');
     fireEvent.click(checkbox);

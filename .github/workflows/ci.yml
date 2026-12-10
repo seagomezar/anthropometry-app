@@ -31,19 +31,24 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
+      - name: Run ESLint
+        run: npm run lint
+
       - name: Run Vitest tests
         run: npm test
         env:
-          REACT_APP_HASURA_GRAPHQL_URL: ${{ secrets.REACT_APP_HASURA_GRAPHQL_URL || 'https://nutrition-app.hasura.app/v1/graphql' }}
-          REACT_APP_HASURA_ADMIN_SECRET: ${{ secrets.REACT_APP_HASURA_ADMIN_SECRET || secrets.REACT_APP_HASHURA_API_KEY || 'CLc8hYc2WXlT803cRh718KIV6PpHECfEChKn66Aa68Am7mxg05gaBtYYwkyrFIhk' }}
-          REACT_APP_ENABLE_LOGIN: ${{ secrets.REACT_APP_ENABLE_LOGIN || 'true' }}
+          REACT_APP_HASURA_GRAPHQL_URL: https://example.test/v1/graphql
+          REACT_APP_HASURA_ADMIN_SECRET: dummy-test-secret
+          REACT_APP_ENABLE_LOGIN: 'true'
 
       - name: Build production bundle
         run: npm run build
         env:
           REACT_APP_HASURA_GRAPHQL_URL: ${{ secrets.REACT_APP_HASURA_GRAPHQL_URL || 'https://nutrition-app.hasura.app/v1/graphql' }}
-          REACT_APP_HASURA_ADMIN_SECRET: ${{ secrets.REACT_APP_HASURA_ADMIN_SECRET || secrets.REACT_APP_HASHURA_API_KEY || 'CLc8hYc2WXlT803cRh718KIV6PpHECfEChKn66Aa68Am7mxg05gaBtYYwkyrFIhk' }}
+          REACT_APP_HASURA_ADMIN_SECRET: ${{ secrets.REACT_APP_HASURA_ADMIN_SECRET || secrets.REACT_APP_HASHURA_API_KEY }}
           REACT_APP_ENABLE_LOGIN: ${{ secrets.REACT_APP_ENABLE_LOGIN || 'true' }}
+          REACT_APP_ADMIN_EMAIL: ${{ secrets.REACT_APP_ADMIN_EMAIL }}
+          REACT_APP_ADMIN_PASSWORD: ${{ secrets.REACT_APP_ADMIN_PASSWORD }}
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

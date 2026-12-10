@@ -8,8 +8,6 @@ import {
   Button,
   Box,
   Typography,
-  Grid,
-  Chip,
   IconButton,
   Divider,
 } from '@mui/material';
@@ -37,8 +35,9 @@ const ICON_MAP = {
 
 export const FeatureSettingsModal = ({ open, onClose }) => {
   const translate = useTranslate();
+  const baseId = React.useId();
+  const titleId = `${baseId}-title`;
   const {
-    preferences,
     isFeatureEnabled,
     toggleFeature,
     applyPreset,
@@ -51,47 +50,64 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
     <Dialog
       open={open}
       onClose={onClose}
+      aria-labelledby={titleId}
       maxWidth="md"
       fullWidth
       slotProps={{
         paper: {
           sx: {
+            m: { xs: 1.5, sm: 3 },
+            width: { xs: 'calc(100% - 24px)', sm: '100%' },
+            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
             backgroundColor: '#fcf9f4',
             border: '1px solid rgba(3, 37, 23, 0.25)',
             borderRadius: 2,
-            p: { xs: 1, sm: 2 },
+            p: { xs: 0.5, sm: 2 },
+            boxSizing: 'border-box',
             boxShadow: '0 20px 50px rgba(3, 37, 23, 0.2)',
           },
         },
       }}
     >
       <DialogTitle
+        id={`${baseId}-header`}
+        component="div"
         sx={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'flex-start',
+          gap: 1,
+          px: { xs: 2, sm: 3 },
+          pt: 2,
           pb: 1,
         }}
       >
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <Box
+              aria-hidden="true"
               sx={{
                 bgcolor: 'rgba(3, 37, 23, 0.1)',
                 p: 0.8,
                 borderRadius: 1,
                 color: '#1b3b2b',
                 display: 'flex',
+                flexShrink: 0,
               }}
             >
               <TuneIcon />
             </Box>
             <Typography
+              id={titleId}
+              component="h2"
               variant="h5"
               sx={{
                 fontFamily: "'EB Garamond', Georgia, serif",
                 fontWeight: 700,
+                fontSize: { xs: '19px', sm: '24px' },
+                lineHeight: 1.2,
                 color: '#032517',
+                overflowWrap: 'anywhere',
               }}
             >
               {translate('features.title', { _: 'Configuración de Módulos & Funcionalidades' })}
@@ -111,16 +127,30 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
           </Typography>
         </Box>
         <IconButton
+          type="button"
           onClick={onClose}
-          size="small"
           aria-label={translate('ra.action.close', { _: 'Cerrar' })}
-          sx={{ color: '#424843' }}
+          sx={{
+            color: '#424843',
+            width: 36,
+            height: 36,
+            minWidth: 36,
+            minHeight: 36,
+            flexShrink: 0,
+          }}
         >
-          <CloseIcon />
+          <CloseIcon aria-hidden="true" fontSize="small" />
         </IconButton>
       </DialogTitle>
 
-      <DialogContent dividers sx={{ borderColor: 'rgba(3, 37, 23, 0.15)' }}>
+      <DialogContent
+        dividers
+        sx={{
+          px: { xs: 2, sm: 3 },
+          borderColor: 'rgba(3, 37, 23, 0.15)',
+          overflowY: 'auto',
+        }}
+      >
         {/* Presets Row */}
         <Box sx={{ mb: 3 }}>
           <Typography
@@ -140,6 +170,7 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
             {Object.entries(presets).map(([key, preset]) => (
               <Button
                 key={key}
+                type="button"
                 variant="outlined"
                 size="small"
                 onClick={() => applyPreset(key)}
@@ -180,6 +211,8 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
             const enabled = isFeatureEnabled(def.key);
             const featureTitle = translate(`features.${def.key}_title`, { _: def.name });
             const featureDesc = translate(`features.${def.key}_desc`, { _: def.description });
+            const toggleId = `${baseId}-${def.key}`;
+            const descId = `${baseId}-${def.key}-desc`;
             return (
               <Box
                 key={def.key}
@@ -197,7 +230,7 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  transition: 'all 0.2s ease',
+                  transition: 'background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
                   boxShadow: enabled
                     ? '0 2px 8px rgba(3, 37, 23, 0.05)'
                     : 'none',
@@ -213,6 +246,7 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
                     }}
                   >
                     <Box
+                      aria-hidden="true"
                       sx={{
                         p: 1,
                         borderRadius: '3px',
@@ -236,11 +270,12 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
 
                   <Typography
                     variant="h6"
+                    component="h3"
                     sx={{
                       fontFamily: "'EB Garamond', Georgia, serif",
                       fontWeight: 600,
                       fontSize: '18px',
-                      color: enabled ? '#032517' : '#727973',
+                      color: enabled ? '#032517' : '#424843',
                       mb: 0.5,
                     }}
                   >
@@ -248,9 +283,10 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
                   </Typography>
 
                   <Typography
+                    id={descId}
                     variant="body2"
                     sx={{
-                      color: enabled ? '#424843' : '#727973',
+                      color: '#424843',
                       fontSize: '13px',
                       lineHeight: 1.5,
                     }}
@@ -271,6 +307,8 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
                   }}
                 >
                   <Typography
+                    component="label"
+                    htmlFor={toggleId}
                     variant="caption"
                     sx={{
                       fontFamily: "'Inter', sans-serif",
@@ -278,16 +316,23 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
                       letterSpacing: '0.12em',
                       fontSize: '10px',
                       color: '#775a00',
+                      cursor: 'pointer',
                     }}
                   >
                     {translate('features.module_status', { _: 'ESTADO DEL MÓDULO' })}
                   </Typography>
                   <input
+                    id={toggleId}
                     type="checkbox"
+                    role="switch"
                     className="brass-toggle"
                     checked={enabled}
                     onChange={() => toggleFeature(def.key)}
-                    aria-label={`Alternar ${featureTitle}`}
+                    aria-describedby={descId}
+                    aria-label={translate('features.toggle_module', {
+                      module: featureTitle,
+                      _: `Alternar ${featureTitle}`,
+                    })}
                   />
                 </Box>
               </Box>
@@ -299,16 +344,25 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
       <DialogActions
         sx={{
           justifyContent: 'space-between',
-          px: 3,
-          py: 2,
+          flexDirection: { xs: 'column-reverse', sm: 'row' },
+          alignItems: { xs: 'stretch', sm: 'center' },
+          gap: 1,
+          px: { xs: 2, sm: 3 },
+          py: { xs: 1.5, sm: 2 },
           backgroundColor: '#f6f3ee',
           borderTop: '1px solid rgba(3, 37, 23, 0.15)',
+          '& > .MuiButton-root': {
+            width: { xs: '100%', sm: 'auto' },
+            minHeight: 38,
+            m: '0 !important',
+          },
         }}
       >
         <Button
+          type="button"
           onClick={reset}
           color="inherit"
-          startIcon={<RestartAltIcon />}
+          startIcon={<RestartAltIcon aria-hidden="true" />}
           sx={{
             fontFamily: "'Inter', sans-serif",
             color: '#424843',
@@ -318,6 +372,7 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
           {translate('features.reset', { _: 'Restablecer Valores' })}
         </Button>
         <Button
+          type="button"
           onClick={onClose}
           variant="contained"
           sx={{

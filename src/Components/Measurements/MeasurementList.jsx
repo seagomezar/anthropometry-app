@@ -2,7 +2,6 @@ import React from "react";
 import {
   Datagrid,
   DateField,
-  List,
   NumberField,
   ReferenceField,
   TextField,
@@ -15,36 +14,13 @@ import {
   usePermissions,
   FunctionField,
 } from "react-admin";
+import { SafeList as List } from "../Layout/SafeList";
 import { useMediaQuery, Box, Typography, Paper, Chip, Button } from "@mui/material";
 import StraightenIcon from "@mui/icons-material/Straighten";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import AnalyticsIcon from "@mui/icons-material/Analytics";
 import { Link as RouterLink } from "react-router-dom";
-
-const measurementFilters = [
-  <TextInput
-    key="search"
-    label="Search"
-    source="notes@_like"
-    alwaysOn
-    sx={{
-      "& .MuiOutlinedInput-root": {
-        backgroundColor: "#fcf9f4",
-        borderRadius: "2px",
-        fontFamily: "'Inter', sans-serif",
-        "& fieldset": {
-          borderColor: "rgba(3, 37, 23, 0.25)",
-        },
-        "&:hover fieldset": {
-          borderColor: "#1b3b2b",
-        },
-        "&.Mui-focused fieldset": {
-          borderColor: "#c29b38",
-        },
-      },
-    }}
-  />,
-];
+import { useFeaturePreferences } from "../../config/features";
 
 const MeasurementListHeader = () => {
   const translate = useTranslate();
@@ -59,6 +35,10 @@ const MeasurementListHeader = () => {
       sx={{
         p: { xs: 2, md: 2.5 },
         mb: 2.5,
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
         backgroundColor: "#faf7f2",
         border: "1px solid rgba(3, 37, 23, 0.18)",
         borderTop: "4px solid #1b3b2b",
@@ -70,11 +50,13 @@ const MeasurementListHeader = () => {
         gap: 2,
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
         <Box
+          aria-hidden="true"
           sx={{
             width: 44,
             height: 44,
+            flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
             color: "#fed269",
@@ -86,7 +68,7 @@ const MeasurementListHeader = () => {
         >
           <StraightenIcon fontSize="small" />
         </Box>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="h5"
             sx={{
@@ -95,6 +77,8 @@ const MeasurementListHeader = () => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              fontSize: { xs: "20px", sm: "24px" },
+              overflowWrap: "anywhere",
             }}
           >
             {translate("measurement_list.title", {
@@ -111,6 +95,7 @@ const MeasurementListHeader = () => {
               fontSize: "11px",
               display: "block",
               mt: 0.3,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("measurement_list.subtitle", {
@@ -120,21 +105,30 @@ const MeasurementListHeader = () => {
         </Box>
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
         {isNutritionist && (
           <Chip
-            icon={<LocalPharmacyIcon fontSize="small" sx={{ color: "#1b3b2b !important" }} />}
+            icon={<LocalPharmacyIcon fontSize="small" sx={{ color: "#1b3b2b !important", flexShrink: 0 }} />}
             label={translate("auth.specialist_assigned", {
               _: "Asignado a su consulta profesional",
             })}
             size="small"
             sx={{
+              maxWidth: "100%",
+              height: "auto",
+              py: 0.4,
               backgroundColor: "rgba(27, 59, 43, 0.08)",
               border: "1px solid rgba(27, 59, 43, 0.3)",
               color: "#1b3b2b",
               fontFamily: "'Inter', sans-serif",
               fontWeight: 600,
               fontSize: "11.5px",
+              "& .MuiChip-label": {
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                display: "block",
+                py: 0.2,
+              },
             }}
           />
         )}
@@ -145,6 +139,8 @@ const MeasurementListHeader = () => {
           })}
           size="small"
           sx={{
+            maxWidth: "100%",
+            height: "auto",
             backgroundColor: "rgba(194, 155, 56, 0.15)",
             color: "#775a00",
             border: "1px solid rgba(194, 155, 56, 0.4)",
@@ -154,6 +150,10 @@ const MeasurementListHeader = () => {
             px: 1,
             py: 0.5,
             borderRadius: "2px",
+            "& .MuiChip-label": {
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+            },
           }}
         />
       </Box>
@@ -217,20 +217,84 @@ const MeasurementListLedgerFooter = () => {
 export const MeasurementList = (props) => {
   const isSmall = useMediaQuery((theme) => theme.breakpoints.down("sm"));
   const { permissions } = usePermissions();
+  const translate = useTranslate();
+  const { isFeatureEnabled } = useFeaturePreferences();
 
+  const measurementFilters = React.useMemo(
+    () => [
+      <TextInput
+        key="search"
+        label={translate("ra.action.search", { _: "Buscar" })}
+        source="notes@_ilike"
+        alwaysOn
+        slotProps={{
+          htmlInput: {
+            spellCheck: false,
+            autoCorrect: "off",
+            autoCapitalize: "none",
+            inputMode: "search",
+            enterKeyHint: "search",
+          },
+        }}
+        sx={{
+          "& .MuiOutlinedInput-root": {
+            backgroundColor: "#fcf9f4",
+            borderRadius: "2px",
+            fontFamily: "'Inter', sans-serif",
+            "& fieldset": {
+              borderColor: "rgba(3, 37, 23, 0.25)",
+            },
+            "&:hover fieldset": {
+              borderColor: "#1b3b2b",
+            },
+            "&.Mui-focused fieldset": {
+              borderColor: "#c29b38",
+            },
+          },
+        }}
+      />,
+    ],
+    [translate]
+  );
+
+  const { embedded = false, ...listProps } = props;
   const isNutritionist = permissions?.role === "nutritionist";
   const mergedFilter =
     isNutritionist && permissions?.nutritionistId
-      ? { ...(props.filter || {}), nutritionist_id: permissions.nutritionistId }
-      : props.filter;
+      ? { ...(listProps.filter || {}), nutritionist_id: permissions.nutritionistId }
+      : listProps.filter;
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2 }, width: "100%", maxWidth: "100%", boxSizing: "border-box" }}>
-      <List {...props} filters={measurementFilters} filter={mergedFilter} component="div">
-        <MeasurementListHeader />
+    <Box
+      sx={{
+        p: embedded ? 0 : { xs: 1, sm: 2 },
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
+      }}
+    >
+      <List
+        {...listProps}
+        hasCreate={embedded ? false : listProps.hasCreate}
+        filters={measurementFilters}
+        filter={mergedFilter}
+        component="div"
+      >
+        {!embedded && <MeasurementListHeader />}
         {isSmall ? (
           <SimpleList
-            primaryText={(record) => (
+            sx={{
+              width: "100%",
+              maxWidth: "100%",
+              minWidth: 0,
+              "& .MuiListItemText-root": {
+                minWidth: 0,
+                overflowWrap: "anywhere",
+                wordBreak: "break-word",
+              },
+            }}
+            primaryText={() => (
               <ReferenceField source="user_id" reference="user" link={false} />
             )}
             secondaryText={(record) =>
@@ -265,6 +329,11 @@ export const MeasurementList = (props) => {
             }}
           >
             <Box
+              role="region"
+              tabIndex={0}
+              aria-label={translate("measurement_list.title", {
+                _: "Índice de Evaluaciones Antropométricas",
+              })}
               className="vintage-table-container"
               sx={{
                 width: "100%",
@@ -365,38 +434,40 @@ export const MeasurementList = (props) => {
               <TextField source="notes" />
               <TextField source="training_period" />
               <DateField source="created_at" />
-              <FunctionField
-                label="Resultados"
-                render={(record) => (
-                  <Button
-                    component={RouterLink}
-                    to={`/results/${record.id}`}
-                    variant="contained"
-                    size="small"
-                    startIcon={<AnalyticsIcon fontSize="small" />}
-                    onClick={(e) => e.stopPropagation()}
-                    sx={{
-                      backgroundColor: "#1b3b2b",
-                      color: "#fed269",
-                      fontFamily: "'EB Garamond', Georgia, serif",
-                      fontWeight: 700,
-                      fontSize: "12.5px",
-                      textTransform: "none",
-                      whiteSpace: "nowrap",
-                      py: 0.3,
-                      px: 1.2,
-                      border: "1px solid #c29b38",
-                      boxShadow: "none",
-                      "&:hover": {
-                        backgroundColor: "#032517",
-                        color: "#fff",
-                      },
-                    }}
-                  >
-                    Resultados
-                  </Button>
-                )}
-              />
+              {isFeatureEnabled("results_analytics") && (
+                <FunctionField
+                  label={translate("myroot.results", { _: "Resultados" })}
+                  render={(record) => (
+                    <Button
+                      component={RouterLink}
+                      to={`/results/${record.id}`}
+                      variant="contained"
+                      size="small"
+                      startIcon={<AnalyticsIcon fontSize="small" />}
+                      onClick={(e) => e.stopPropagation()}
+                      sx={{
+                        backgroundColor: "#1b3b2b",
+                        color: "#fed269",
+                        fontFamily: "'EB Garamond', Georgia, serif",
+                        fontWeight: 700,
+                        fontSize: "12.5px",
+                        textTransform: "none",
+                        whiteSpace: "nowrap",
+                        py: 0.3,
+                        px: 1.2,
+                        border: "1px solid #c29b38",
+                        boxShadow: "none",
+                        "&:hover": {
+                          backgroundColor: "#032517",
+                          color: "#fff",
+                        },
+                      }}
+                    >
+                      {translate("myroot.results", { _: "Resultados" })}
+                    </Button>
+                  )}
+                />
+              )}
               <EditButton />
               <DeleteButton className="delete-button" />
             </Datagrid>

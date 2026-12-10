@@ -1,16 +1,16 @@
 // Initialize the dataProvider before rendering react-admin resources.
 import React, { useState, useEffect } from 'react';
 import buildHasuraProvider from 'ra-data-hasura';
-import { customBuildFields } from './Providers/dataProvider';
+import { customBuildFields, customBuildVariables } from './Providers/dataProvider';
 import { Admin, CustomRoutes, Resource } from 'react-admin';
-import { ApolloClient, InMemoryCache } from '@apollo/client';
+import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/client';
 import { Route } from 'react-router-dom';
 
 import UserIcon from '@mui/icons-material/Group';
 import NearMeIcon from '@mui/icons-material/NearMe';
 import StraightenIcon from '@mui/icons-material/Straighten';
 import LocalPharmacyIcon from '@mui/icons-material/LocalPharmacy';
-import authProvider from './Providers/authProvider';
+import authProvider, { getHasuraHeaders } from './Providers/authProvider';
 import { i18nProvider } from './Providers/i18nProvider';
 
 import { MeasurementList } from './Components/Measurements/MeasurementList';
@@ -40,34 +40,35 @@ import { vintageTheme } from './theme/vintageTheme';
 import './theme/vintage.css';
 import { useFeaturePreferences } from './config/features';
 
-
-
-const isLoginEnabled = process.env.REACT_APP_ENABLE_LOGIN;
-
-const getHasuraHeaders = () => {
-  const adminSecret = (
-    process.env.REACT_APP_HASURA_ADMIN_SECRET ||
-    process.env.REACT_APP_HASURA_API_KEY ||
-    process.env.REACT_APP_HASHURA_API_KEY ||
-    ''
-  ).trim();
-
-  const headers = {};
-  if (adminSecret) {
-    headers['x-hasura-admin-secret'] = adminSecret;
-  }
-  return headers;
+export const shouldBypassLogin = () => {
+  const enableLogin = (process.env.REACT_APP_ENABLE_LOGIN || '').trim().toLowerCase();
+  const bypassLogin = (process.env.REACT_APP_BYPASS_LOGIN || '').trim().toLowerCase();
+  return enableLogin === 'false' || bypassLogin === 'true';
 };
 
-const hasuraUri =
-  process.env.REACT_APP_HASURA_GRAPHQL_URL ||
-  'https://nutrition-app.hasura.app/v1/graphql';
+export const createApolloClient = () => {
+  const hasuraUri =
+    process.env.REACT_APP_HASURA_GRAPHQL_URL ||
+    'https://nutrition-app.hasura.app/v1/graphql';
 
-const myClientWithAuth = new ApolloClient({
-  uri: hasuraUri,
-  cache: new InMemoryCache(),
-  headers: getHasuraHeaders(),
-});
+  const authLink = new ApolloLink((operation, forward) => {
+    operation.setContext(({ headers = {} }) => ({
+      headers: {
+        ...headers,
+        ...getHasuraHeaders(),
+      },
+    }));
+    return forward(operation);
+  });
+
+  const httpLink = new HttpLink({ uri: hasuraUri });
+
+  return new ApolloClient({
+    link: authLink.concat(httpLink),
+    cache: new InMemoryCache(),
+    headers: getHasuraHeaders(),
+  });
+};
 
 const App = () => {
   const [dataProvider, setDataProvider] = useState(null);
@@ -75,40 +76,89 @@ const App = () => {
   const { isFeatureEnabled } = useFeaturePreferences();
 
   useEffect(() => {
-    const buildDataProvider = async (customBuildFields) => {
+    let isMounted = true;
+    const buildDataProvider = async () => {
       try {
+        const client = createApolloClient();
         const provider = await buildHasuraProvider(
-          {
-            client: myClientWithAuth,
-          },
-          customBuildFields
+          { client },
+          { buildFields: customBuildFields },
+          customBuildVariables
         );
-        setDataProvider(() => provider);
+        if (isMounted) {
+          setDataProvider(() => provider);
+        }
       } catch (err) {
         console.error('Failed to initialize Hasura data provider:', err);
-        setError(err);
+        if (isMounted) {
+          setError(err);
+        }
       }
     };
-    buildDataProvider({ buildFields: customBuildFields });
+    buildDataProvider();
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   if (error) {
     return (
-      <div style={{ padding: '2rem', fontFamily: 'sans-serif', maxWidth: '600px', margin: 'auto' }}>
-        <h2>Error Initializing Data Provider</h2>
-        <p style={{ color: '#d32f2f' }}>{error.message || 'Could not connect to Hasura GraphQL backend.'}</p>
-        <p>Please ensure that <code>REACT_APP_HASHURA_API_KEY</code> is set in your <code>.env</code> file if required by your Hasura backend.</p>
-      </div>
+      <main
+        style={{
+          padding: '2rem',
+          fontFamily: "var(--font-sans, 'Inter', sans-serif)",
+          color: 'var(--vintage-ink, #1c1c19)',
+          backgroundColor: 'var(--vintage-parchment, #fcf9f4)',
+          maxWidth: '600px',
+          margin: '2rem auto',
+          border: '2px solid #ba1a1a',
+          borderRadius: '4px',
+        }}
+        role="alert"
+      >
+        <h1
+          style={{
+            fontFamily: "var(--font-serif, 'EB Garamond', Georgia, serif)",
+            color: '#ba1a1a',
+            marginTop: 0,
+          }}
+        >
+          Error Initializing Data Provider
+        </h1>
+        <p style={{ color: '#ba1a1a', fontWeight: 600 }}>
+          {error.message || 'Could not connect to Hasura GraphQL backend.'}
+        </p>
+        <p>
+          Please ensure that your Hasura endpoint and authentication configuration (JWT or{' '}
+          <code>REACT_APP_HASURA_ADMIN_SECRET</code>) are properly set in your <code>.env</code>{' '}
+          file.
+        </p>
+      </main>
     );
   }
 
-  if (!dataProvider) return <p style={{ padding: '2rem', fontFamily: 'sans-serif' }}>Loading Anthropometry App...</p>;
+  if (!dataProvider) {
+    return (
+      <main
+        aria-busy="true"
+        style={{
+          padding: '2rem',
+          fontFamily: "var(--font-serif, 'EB Garamond', Georgia, serif)",
+          color: 'var(--vintage-forest-green, #1b3b2b)',
+        }}
+      >
+        <p>Loading Anthropometry App...</p>
+      </main>
+    );
+  }
+
+  const activeAuthProvider = shouldBypassLogin() ? byPassAuthProvider : authProvider;
 
   return (
     <Admin
       theme={vintageTheme}
       layout={NutritionAppLayout}
-      authProvider={isLoginEnabled === 'false' ? byPassAuthProvider : authProvider}
+      authProvider={activeAuthProvider}
       i18nProvider={i18nProvider}
       dataProvider={dataProvider}
       loginPage={LoginPage}

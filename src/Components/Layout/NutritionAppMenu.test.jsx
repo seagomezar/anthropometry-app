@@ -8,6 +8,8 @@ import {
 } from 'react-admin';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { NutritionAppMenu } from './NutritionAppMenu';
+import { NutritionAppBar } from './NutritionAppLayout';
+import { TOUR_STORAGE_KEY } from '../Tour/AtelierTour';
 import { setFeatureEnabled, resetFeatures } from '../../config/features';
 
 const mockDefinitions = {
@@ -27,8 +29,9 @@ const renderMenu = () => {
   );
 };
 
-describe('NutritionAppMenu with Feature Preferences', () => {
+describe('NutritionAppMenu & NutritionAppBar', () => {
   beforeEach(() => {
+    localStorage.clear();
     resetFeatures();
   });
 
@@ -60,5 +63,31 @@ describe('NutritionAppMenu with Feature Preferences', () => {
     expect(
       screen.getByText('Configuración de Módulos & Funcionalidades')
     ).toBeInTheDocument();
+  });
+
+  it('persists atelier_tour_completed when skipping the auto-opened initial tour and exposes mobile profile trigger', async () => {
+    render(
+      <AdminContext i18nProvider={defaultI18nProvider}>
+        <NutritionAppBar />
+      </AdminContext>
+    );
+
+    // Auto-opened tour appears on mount when localStorage is empty
+    const skipBtn = await screen.findByLabelText(/Saltar Tutorial/i);
+    fireEvent.click(skipBtn);
+
+    expect(localStorage.getItem(TOUR_STORAGE_KEY)).toBe('true');
+
+    // Mobile profile IconButton is rendered with accessible label
+    expect(screen.getByLabelText(/Mi Perfil Profesional/i)).toBeInTheDocument();
+
+    // Language toggle button preserves exact visible text at the start of its accessible name (WCAG 2.5.3 Label in Name)
+    const localeBtn = await screen.findByRole('button', { name: /^EN — Cambiar a Español$/i });
+    expect(localeBtn).toHaveTextContent('EN');
+    expect(localeBtn).toHaveAttribute('type', 'button');
+
+    // Duplicate React-Admin default toolbar/userMenu controls are suppressed to prevent AppBar overflow
+    expect(screen.queryByLabelText(/^Refresh$/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Profile$/i)).not.toBeInTheDocument();
   });
 });

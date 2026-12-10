@@ -1,40 +1,69 @@
-import { buildFields } from "ra-data-hasura";
-import gql from "graphql-tag";
+import { buildFields, buildVariables } from 'ra-data-hasura';
 
-const extractFieldsFromQuery = (queryAst) => {
-  return queryAst.definitions[0].selectionSet.selections;
+/**
+ * Normalizes a search pattern for SQL LIKE / ILIKE queries so values are
+ * wrapped cleanly in single `%...%` wildcards without duplicating `%`.
+ */
+export const formatLikeWildcard = (value) => {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim().replace(/^%+/, '').replace(/%+$/, '');
+  return trimmed ? `%${trimmed}%` : '';
 };
 
-// Define the additional fields that we want.
-const EXTENDED_GET_ONE_PLAN = gql`
-  {
-    plan_aggregate {
-      nodes {
-        prescribed_foods {
-          food {
-            chos
-            fat
-            description
-            calories
-            protein
-          }
-        }
+const sanitizeFilterObject = (filter = {}) => {
+  if (!filter || typeof filter !== 'object') return filter;
+  return Object.entries(filter).reduce((acc, [key, value]) => {
+    if (typeof value === 'string' && (key.includes('@_ilike') || key.includes('@_like'))) {
+      const core = value.trim().replace(/^%+/, '').replace(/%+$/, '');
+      if (core.length > 0) {
+        acc[key] = core;
       }
+      return acc;
     }
+    acc[key] = value;
+    return acc;
+  }, {});
+};
+
+const ensureWildcardsInWhere = (node) => {
+  if (Array.isArray(node)) {
+    return node.map(ensureWildcardsInWhere);
   }
-`;
+  if (!node || typeof node !== 'object') {
+    return node;
+  }
+  return Object.entries(node).reduce((acc, [key, value]) => {
+    if ((key === '_ilike' || key === '_like') && typeof value === 'string') {
+      acc[key] = formatLikeWildcard(value);
+    } else {
+      acc[key] = ensureWildcardsInWhere(value);
+    }
+    return acc;
+  }, {});
+};
 
 export const customBuildFields = (type, fetchType) => {
-  const resourceName = type.name;
-
-  // First take the default fields (all, but no related or nested).
-  const defaultFields = buildFields(type, fetchType);
-
-  if (resourceName === "plans" && fetchType === "GET_ONE") {
-    const relatedEntities = extractFieldsFromQuery(EXTENDED_GET_ONE_PLAN);
-    defaultFields.push(...relatedEntities);
-  }
-  // Extend other queries for other resources/fetchTypes here...
-
-  return defaultFields;
+  return buildFields(type, fetchType);
 };
+
+export const customBuildVariables =
+  (introspectionResults) => (resource, aorFetchType, params, queryType) => {
+    const normalizedParams = params?.filter
+      ? { ...params, filter: sanitizeFilterObject(params.filter) }
+      : params;
+
+    const built = buildVariables(introspectionResults)(
+      resource,
+      aorFetchType,
+      normalizedParams,
+      queryType
+    );
+
+    if (built && built.where) {
+      return {
+        ...built,
+        where: ensureWildcardsInWhere(built.where),
+      };
+    }
+    return built;
+  };

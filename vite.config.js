@@ -2,25 +2,36 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '');
-  
-  const processEnvValues = Object.keys(env).reduce((acc, key) => {
-    if (key.startsWith('REACT_APP_') || key.startsWith('VITE_')) {
-      acc[`process.env.${key}`] = JSON.stringify(env[key]);
-    }
-    return acc;
-  }, {
-    'process.env.NODE_ENV': JSON.stringify(mode),
-  });
+  const isTest = mode === 'test';
+  const rawEnv = loadEnv(mode, process.cwd(), ['VITE_', 'REACT_APP_']);
+
+  const filteredEnv = Object.keys(rawEnv).reduce(
+    (acc, key) => {
+      if (key.startsWith('VITE_') || key.startsWith('REACT_APP_')) {
+        acc[key] = rawEnv[key];
+      }
+      return acc;
+    },
+    { NODE_ENV: mode }
+  );
+
+  const processEnvDefines = isTest
+    ? {}
+    : {
+        ...Object.keys(filteredEnv).reduce((acc, key) => {
+          acc[`process.env.${key}`] = JSON.stringify(filteredEnv[key]);
+          return acc;
+        }, {}),
+        'process.env': JSON.stringify(filteredEnv),
+      };
 
   return {
     base: './',
     plugins: [react()],
     define: {
       __DEV__: JSON.stringify(mode !== 'production'),
-      global: 'window',
-      ...processEnvValues,
-      'process.env': JSON.stringify(env),
+      ...(isTest ? {} : { global: 'window' }),
+      ...processEnvDefines,
     },
     resolve: {
       alias: {
@@ -33,7 +44,7 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: 'dist',
-      sourcemap: true,
+      sourcemap: mode !== 'production',
     },
     test: {
       globals: true,

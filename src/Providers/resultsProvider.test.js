@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { generateResults } from './retultsProvider';
 
 describe('generateResults', () => {
@@ -46,14 +47,20 @@ describe('generateResults', () => {
     const weight = 80;
     const gender = 'male';
 
+    const expectedPonderal = 176.6 / Math.cbrt(80);
+    const expectedEcto = 0.732 * expectedPonderal - 28.58;
+    const expectedEndo = 3.7715057770957903;
+    const expectedMeso = 6.164339999999999;
+
     const expected = {
-      endomorph: 3.7715057770957903,
-      mesomorph: 6.164339999999999,
-      ectomorph: 1.4211879213862169,
-      resultX: -2.3503178557095734,
-      resultY: 7.135986301517992,
+      gender: true,
+      endomorph: expectedEndo,
+      mesomorph: expectedMeso,
+      ectomorph: expectedEcto,
+      resultX: expectedEcto - expectedEndo,
+      resultY: 2 * expectedMeso - (expectedEcto + expectedEndo),
       imc: 25.651253256105957,
-      desiredIMC: 20,
+      desiredIMC: 23,
       iaks: 1.207550612853105,
       complexion: 0,
       raizPT: 6.7305358813606455,
@@ -62,14 +69,14 @@ describe('generateResults', () => {
       sumaPlieguesEndo: 38.2,
       endoFactor: 36.81130237825595,
       yhaszFatPercentage: 11.3083,
-      ponderalIndex: 40.98522940080084,
+      ponderalIndex: expectedPonderal,
       faulknerFatPercentage: 14.901800000000001,
       parizcovaFatPercentage: 16.86432,
       fatWeight: 9.04664,
       freeFatWeight: 70.95336,
       activeMass: 66.508544,
-      residualWeight: 16.72,
-      desiredWeight: 62.375119999999995,
+      residualWeight: 80 * 0.241,
+      desiredWeight: 23 * ((176.6 / 100) * (176.6 / 100)),
       desiredFat2MethodPercentage: 76.70633513513513,
     };
 

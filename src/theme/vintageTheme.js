@@ -1,4 +1,34 @@
-import { createTheme } from '@mui/material/styles';
+import React from 'react';
+import FormControl from '@mui/material/FormControl';
+import { createTheme, styled } from '@mui/material/styles';
+
+const BaseTextFieldRoot = styled(FormControl, {
+  name: 'MuiTextField',
+  slot: 'Root',
+})({});
+
+const CleanTextFieldRoot = React.forwardRef(function CleanTextFieldRoot(
+  {
+    InputProps: _InputProps,
+    inputProps: _inputProps,
+    InputLabelProps: _InputLabelProps,
+    SelectProps: _SelectProps,
+    SelectDisplayProps: _SelectDisplayProps,
+    FormHelperTextProps: _FormHelperTextProps,
+    ownerState: _ownerState,
+    ...rest
+  },
+  ref
+) {
+  return React.createElement(BaseTextFieldRoot, { ref, ...rest });
+});
+
+const CleanCheckboxSpan = React.forwardRef(function CleanCheckboxSpan(
+  { inputProps: _inputProps, ...rest },
+  ref
+) {
+  return React.createElement('span', { ref, ...rest });
+});
 
 export const vintageTheme = createTheme({
   palette: {
@@ -45,6 +75,28 @@ export const vintageTheme = createTheme({
     borderRadius: 4,
   },
   components: {
+    MuiTextField: {
+      defaultProps: {
+        slots: {
+          root: CleanTextFieldRoot,
+        },
+      },
+    },
+    MuiCheckbox: {
+      defaultProps: {
+        component: CleanCheckboxSpan,
+      },
+    },
+    MuiButtonBase: {
+      styleOverrides: {
+        root: {
+          '&:focus-visible': {
+            outline: '2px solid #1b3b2b',
+            outlineOffset: 2,
+          },
+        },
+      },
+    },
     MuiAppBar: {
       styleOverrides: {
         root: {
@@ -52,6 +104,10 @@ export const vintageTheme = createTheme({
           color: '#fcf9f4',
           boxShadow: '0 2px 8px rgba(3, 37, 23, 0.15)',
           borderBottom: '1px solid rgba(194, 155, 56, 0.3)',
+          '& .MuiButtonBase-root:focus-visible': {
+            outline: '2px solid #fed269',
+            outlineOffset: 2,
+          },
         },
       },
     },
@@ -78,6 +134,14 @@ export const vintageTheme = createTheme({
         root: {
           borderRadius: 3,
           padding: '8px 16px',
+          minHeight: 36,
+          '&:focus-visible': {
+            outline: '2px solid #1b3b2b',
+            outlineOffset: 2,
+          },
+        },
+        sizeSmall: {
+          minHeight: 36,
         },
         containedPrimary: {
           backgroundColor: '#1b3b2b',
@@ -92,6 +156,23 @@ export const vintageTheme = createTheme({
             backgroundColor: 'rgba(27, 59, 43, 0.05)',
             borderColor: '#032517',
           },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          minWidth: 36,
+          minHeight: 36,
+          '&:focus-visible': {
+            outline: '2px solid #1b3b2b',
+            outlineOffset: 2,
+          },
+        },
+        sizeSmall: {
+          minWidth: 36,
+          minHeight: 36,
+          padding: 6,
         },
       },
     },
@@ -113,6 +194,10 @@ export const vintageTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: 3,
+          '&:focus-visible': {
+            outline: '2px solid #1b3b2b',
+            outlineOffset: 2,
+          },
         },
       },
     },

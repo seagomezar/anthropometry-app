@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   TextInput,
-  List,
   SimpleList,
   ReferenceField,
   Datagrid,
@@ -17,6 +16,7 @@ import {
   SelectInput,
   FunctionField,
 } from "react-admin";
+import { SafeList as List } from "../Layout/SafeList";
 import { useMediaQuery, Box, Typography, Paper, Chip, Button } from "@mui/material";
 import FolderSharedIcon from "@mui/icons-material/FolderShared";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
@@ -43,42 +43,47 @@ const filterInputStyles = {
   },
 };
 
-const userFilters = [
-  <TextInput
-    key="search"
-    label="Search"
-    source="firstname@_like"
-    alwaysOn
-    sx={filterInputStyles}
-  />,
-];
+const searchInputSlotProps = {
+  htmlInput: {
+    spellCheck: false,
+    autoCorrect: "off",
+    autoCapitalize: "none",
+    inputMode: "search",
+    enterKeyHint: "search",
+  },
+};
 
-const adminUserFilters = [
-  <TextInput
-    key="search"
-    label="Search"
-    source="firstname@_like"
-    alwaysOn
-    sx={filterInputStyles}
-  />,
-  <ReferenceInput
-    key="nutritionist_filter"
-    label="Filtrar por Especialista"
-    source="nutritionist_id"
-    reference="nutritionist"
-    sx={{ minWidth: 200, ...filterInputStyles }}
-  >
-    <SelectInput
-      optionText={(r) => `${r.firstname || ""} ${r.lastname || ""}`}
-    />
-  </ReferenceInput>,
-];
+export const isMaleUserGender = (gender) => {
+  if (typeof gender === "boolean") return gender;
+  if (gender === null || gender === undefined) return false;
+  const normalized = String(gender).trim().toLowerCase();
+  return ["m", "male", "masculino", "true"].includes(normalized);
+};
+
+export const formatUserGender = (gender, translate) => {
+  if (gender === null || gender === undefined || gender === "") {
+    return "—";
+  }
+  if (typeof gender === "boolean") {
+    return gender
+      ? translate("myroot.male", { _: "Masculino" })
+      : translate("myroot.female", { _: "Femenino" });
+  }
+  const normalized = String(gender).trim().toLowerCase();
+  if (["f", "female", "femenino", "false"].includes(normalized)) {
+    return translate("myroot.female", { _: "Femenino" });
+  }
+  if (["m", "male", "masculino", "true"].includes(normalized)) {
+    return translate("myroot.male", { _: "Masculino" });
+  }
+  return String(gender);
+};
 
 const UserListHeader = ({ onOpenImport }) => {
   const translate = useTranslate();
   const { total, data } = useListContext();
   const { permissions } = usePermissions();
-  const count = total !== undefined ? total : (data ? Object.keys(data).length : 0);
+  const count = total !== undefined ? total : data ? Object.keys(data).length : 0;
   const isNutritionist = permissions?.role === "nutritionist";
 
   return (
@@ -87,6 +92,10 @@ const UserListHeader = ({ onOpenImport }) => {
       sx={{
         p: { xs: 2, md: 2.5 },
         mb: 2.5,
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
         backgroundColor: "#faf7f2",
         border: "1px solid rgba(3, 37, 23, 0.18)",
         borderTop: "4px solid #1b3b2b",
@@ -98,11 +107,13 @@ const UserListHeader = ({ onOpenImport }) => {
         gap: 2,
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
         <Box
+          aria-hidden="true"
           sx={{
             width: 44,
             height: 44,
+            flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
             color: "#fed269",
@@ -114,7 +125,7 @@ const UserListHeader = ({ onOpenImport }) => {
         >
           <FolderSharedIcon fontSize="small" />
         </Box>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="h5"
             sx={{
@@ -123,6 +134,8 @@ const UserListHeader = ({ onOpenImport }) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              fontSize: { xs: "20px", sm: "24px" },
+              overflowWrap: "anywhere",
             }}
           >
             {translate("user_list.title", { _: "Registro Histórico de Sujetos" })}
@@ -137,6 +150,7 @@ const UserListHeader = ({ onOpenImport }) => {
               fontSize: "11px",
               display: "block",
               mt: 0.3,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("user_list.subtitle", {
@@ -146,7 +160,7 @@ const UserListHeader = ({ onOpenImport }) => {
         </Box>
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
         {onOpenImport && (
           <Button
             variant="outlined"
@@ -154,6 +168,7 @@ const UserListHeader = ({ onOpenImport }) => {
             onClick={onOpenImport}
             startIcon={<UploadFileIcon />}
             sx={{
+              minHeight: 36,
               borderColor: "#c29b38",
               color: "#032517",
               fontFamily: "'Inter', sans-serif",
@@ -172,18 +187,27 @@ const UserListHeader = ({ onOpenImport }) => {
         )}
         {isNutritionist && (
           <Chip
-            icon={<LocalPharmacyIcon fontSize="small" sx={{ color: "#1b3b2b !important" }} />}
+            icon={<LocalPharmacyIcon fontSize="small" sx={{ color: "#1b3b2b !important", flexShrink: 0 }} />}
             label={translate("auth.specialist_assigned", {
               _: "Asignado a su consulta profesional",
             })}
             size="small"
             sx={{
+              maxWidth: "100%",
+              height: "auto",
+              py: 0.4,
               backgroundColor: "rgba(27, 59, 43, 0.08)",
               border: "1px solid rgba(27, 59, 43, 0.3)",
               color: "#1b3b2b",
               fontFamily: "'Inter', sans-serif",
               fontWeight: 600,
               fontSize: "11.5px",
+              "& .MuiChip-label": {
+                whiteSpace: "normal",
+                overflowWrap: "anywhere",
+                display: "block",
+                py: 0.2,
+              },
             }}
           />
         )}
@@ -194,6 +218,8 @@ const UserListHeader = ({ onOpenImport }) => {
           })}
           size="small"
           sx={{
+            maxWidth: "100%",
+            height: "auto",
             backgroundColor: "rgba(194, 155, 56, 0.15)",
             color: "#775a00",
             border: "1px solid rgba(194, 155, 56, 0.4)",
@@ -203,6 +229,10 @@ const UserListHeader = ({ onOpenImport }) => {
             px: 1,
             py: 0.5,
             borderRadius: "2px",
+            "& .MuiChip-label": {
+              whiteSpace: "normal",
+              overflowWrap: "anywhere",
+            },
           }}
         />
       </Box>
@@ -213,7 +243,7 @@ const UserListHeader = ({ onOpenImport }) => {
 const UserListLedgerFooter = () => {
   const translate = useTranslate();
   const { total, data } = useListContext();
-  const count = total !== undefined ? total : (data ? Object.keys(data).length : 0);
+  const count = total !== undefined ? total : data ? Object.keys(data).length : 0;
 
   return (
     <Box
@@ -267,7 +297,52 @@ export const UserList = (props) => {
   const isSmall = useMediaQuery((theme) => theme.breakpoints.down("sm"));
   const { isFeatureEnabled } = useFeaturePreferences();
   const { permissions } = usePermissions();
+  const translate = useTranslate();
   const [importOpen, setImportOpen] = useState(false);
+
+  const searchLabel = translate("ra.action.search", { _: "Buscar" });
+  const filterSpecialistLabel = translate("auth.filter_by_nutritionist", {
+    _: "Filtrar por Especialista",
+  });
+
+  const userFilters = useMemo(
+    () => [
+      <TextInput
+        key="search"
+        label={searchLabel}
+        source="firstname@_ilike"
+        alwaysOn
+        slotProps={searchInputSlotProps}
+        sx={filterInputStyles}
+      />,
+    ],
+    [searchLabel]
+  );
+
+  const adminUserFilters = useMemo(
+    () => [
+      <TextInput
+        key="search"
+        label={searchLabel}
+        source="firstname@_ilike"
+        alwaysOn
+        slotProps={searchInputSlotProps}
+        sx={filterInputStyles}
+      />,
+      <ReferenceInput
+        key="nutritionist_filter"
+        label={filterSpecialistLabel}
+        source="nutritionist_id"
+        reference="nutritionist"
+        sx={{ minWidth: { xs: 0, sm: 200 }, ...filterInputStyles }}
+      >
+        <SelectInput
+          optionText={(r) => `${r.firstname || ""} ${r.lastname || ""}`}
+        />
+      </ReferenceInput>,
+    ],
+    [searchLabel, filterSpecialistLabel]
+  );
 
   const isNutritionist = permissions?.role === "nutritionist";
   const permanentFilter =
@@ -276,7 +351,7 @@ export const UserList = (props) => {
       : undefined;
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2 }, width: "100%", maxWidth: "100%", boxSizing: "border-box" }}>
+    <Box sx={{ p: { xs: 1, sm: 2 }, width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box" }}>
       <List
         {...props}
         filters={permissions?.role === "admin" ? adminUserFilters : userFilters}
@@ -286,6 +361,16 @@ export const UserList = (props) => {
         <UserListHeader onOpenImport={() => setImportOpen(true)} />
         {isSmall ? (
           <SimpleList
+            sx={{
+              width: "100%",
+              maxWidth: "100%",
+              minWidth: 0,
+              "& .MuiListItemText-root": {
+                minWidth: 0,
+                overflowWrap: "anywhere",
+                wordBreak: "break-word",
+              },
+            }}
             primaryText={(record) => `${record.firstname || ""} ${record.lastname || ""}`}
             linkType="show"
             secondaryText={(record) => record.email || record.phone || ""}
@@ -293,10 +378,9 @@ export const UserList = (props) => {
             rowStyle={(record) => ({
               backgroundColor: "#fcf9f4",
               border: "1px solid rgba(3, 37, 23, 0.18)",
-              borderLeft:
-                record.gender === "male" || record.gender === true
-                  ? "4px solid #1b3b2b"
-                  : "4px solid #c29b38",
+              borderLeft: isMaleUserGender(record.gender)
+                ? "4px solid #1b3b2b"
+                : "4px solid #c29b38",
               borderRadius: "3px",
               margin: "10px 0",
               padding: "12px 14px",
@@ -318,6 +402,11 @@ export const UserList = (props) => {
             }}
           >
             <Box
+              role="region"
+              tabIndex={0}
+              aria-label={translate("user_list.title", {
+                _: "Registro Histórico de Sujetos",
+              })}
               className="vintage-table-container"
               sx={{
                 width: "100%",
@@ -332,123 +421,128 @@ export const UserList = (props) => {
                   width: "100%",
                   minWidth: 1050,
                   boxShadow: "none",
-                "& .MuiTableCell-head": {
-                  fontWeight: 700,
-                  backgroundColor: "#1b3b2b",
-                  color: "#fcf9f4",
-                  fontFamily: "'EB Garamond', Georgia, serif",
-                  fontSize: "14.5px",
-                  letterSpacing: "0.05em",
-                  borderBottom: "2px solid #c29b38",
-                  borderRight: "1px solid rgba(252, 249, 244, 0.12)",
-                  padding: "12px 14px",
-                  textTransform: "uppercase",
-                  "& .MuiTableSortLabel-root": {
-                    color: "#fcf9f4 !important",
-                    "& .MuiTableSortLabel-icon": {
-                      color: "#fed269 !important",
+                  "& .MuiTableCell-head": {
+                    fontWeight: 700,
+                    backgroundColor: "#1b3b2b",
+                    color: "#fcf9f4",
+                    fontFamily: "'EB Garamond', Georgia, serif",
+                    fontSize: "14.5px",
+                    letterSpacing: "0.05em",
+                    borderBottom: "2px solid #c29b38",
+                    borderRight: "1px solid rgba(252, 249, 244, 0.12)",
+                    padding: "12px 14px",
+                    textTransform: "uppercase",
+                    "& .MuiTableSortLabel-root": {
+                      color: "#fcf9f4 !important",
+                      "& .MuiTableSortLabel-icon": {
+                        color: "#fed269 !important",
+                      },
                     },
                   },
-                },
-                "& .MuiTableCell-body": {
-                  fontFamily: "'Inter', sans-serif",
-                  fontSize: "13px",
-                  color: "#1c1c19",
-                  padding: "10px 14px",
-                  borderBottom: "1px solid rgba(27, 59, 43, 0.09)",
-                  borderRight: "1px solid rgba(27, 59, 43, 0.05)",
-                  verticalAlign: "middle",
-                },
-                "& .MuiTableRow-root:hover": {
-                  backgroundColor: "rgba(245, 239, 230, 0.95) !important",
-                  borderLeft: "4px solid #c29b38",
-                },
-                "& .MuiTableRow-root:nth-of-type(even)": {
-                  backgroundColor: "#faf7f2",
-                },
-                "& .column-id span": {
-                  display: "inline-block",
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontWeight: 700,
-                  fontSize: "12px",
-                  backgroundColor: "#fcf9f4",
-                  border: "1px solid #1b3b2b",
-                  boxShadow: "1px 1px 0px rgba(27, 59, 43, 0.7)",
-                  px: 0.8,
-                  py: 0.2,
-                  borderRadius: "1px",
-                  color: "#032517",
-                },
-                "& .column-phone, & .column-birthday, & .column-created_at, & .column-updated_at": {
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize: "12.5px",
-                },
-                "& .column-gender span": {
-                  display: "inline-block",
-                  px: 1,
-                  py: 0.2,
-                  borderRadius: "1px",
-                  fontSize: "11px",
-                  fontFamily: "'Inter', sans-serif",
-                  fontWeight: 600,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                  border: "1px solid rgba(194, 155, 56, 0.5)",
-                  backgroundColor: "rgba(194, 155, 56, 0.12)",
-                  color: "#775a00",
-                },
-              }}
-            >
-              <TextField source="id" />
-              <TextField source="firstname" />
-              <TextField source="lastname" />
-              <EmailField source="email" />
-              <TextField source="phone" />
-              <TextField source="address" />
-              <TextField source="birthday" />
-              <TextField source="gender" />
-              {isFeatureEnabled("nutritionist") && (
-                <ReferenceField source="nutritionist_id" reference="nutritionist" />
-              )}
-              <DateField source="created_at" />
-              <FunctionField
-                label="Evaluación"
-                render={(record) => (
-                  <Button
-                    component={RouterLink}
-                    to={`/measurement/create?user_id=${record.id}`}
-                    variant="contained"
-                    size="small"
-                    startIcon={<PostAddIcon fontSize="small" />}
-                    onClick={(e) => e.stopPropagation()}
-                    sx={{
-                      backgroundColor: "#1b3b2b",
-                      color: "#fed269",
-                      fontFamily: "'EB Garamond', Georgia, serif",
-                      fontWeight: 700,
-                      fontSize: "12.5px",
-                      textTransform: "none",
-                      whiteSpace: "nowrap",
-                      py: 0.3,
-                      px: 1.2,
-                      border: "1px solid #c29b38",
-                      boxShadow: "none",
-                      "&:hover": {
-                        backgroundColor: "#032517",
-                        color: "#fff",
-                      },
-                    }}
-                  >
-                    + Medición
-                  </Button>
+                  "& .MuiTableCell-body": {
+                    fontFamily: "'Inter', sans-serif",
+                    fontSize: "13px",
+                    color: "#1c1c19",
+                    padding: "10px 14px",
+                    borderBottom: "1px solid rgba(27, 59, 43, 0.09)",
+                    borderRight: "1px solid rgba(27, 59, 43, 0.05)",
+                    verticalAlign: "middle",
+                  },
+                  "& .MuiTableRow-root:hover": {
+                    backgroundColor: "rgba(245, 239, 230, 0.95) !important",
+                    borderLeft: "4px solid #c29b38",
+                  },
+                  "& .MuiTableRow-root:nth-of-type(even)": {
+                    backgroundColor: "#faf7f2",
+                  },
+                  "& .column-id span": {
+                    display: "inline-block",
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontWeight: 700,
+                    fontSize: "12px",
+                    backgroundColor: "#fcf9f4",
+                    border: "1px solid #1b3b2b",
+                    boxShadow: "1px 1px 0px rgba(27, 59, 43, 0.7)",
+                    px: 0.8,
+                    py: 0.2,
+                    borderRadius: "1px",
+                    color: "#032517",
+                  },
+                  "& .column-phone, & .column-birthday, & .column-created_at, & .column-updated_at": {
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: "12.5px",
+                  },
+                  "& .column-gender span": {
+                    display: "inline-block",
+                    px: 1,
+                    py: 0.2,
+                    borderRadius: "1px",
+                    fontSize: "11px",
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 600,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                    border: "1px solid rgba(194, 155, 56, 0.5)",
+                    backgroundColor: "rgba(194, 155, 56, 0.12)",
+                    color: "#775a00",
+                  },
+                }}
+              >
+                <TextField source="id" />
+                <TextField source="firstname" />
+                <TextField source="lastname" />
+                <EmailField source="email" />
+                <TextField source="phone" />
+                <TextField source="address" />
+                <TextField source="birthday" />
+                <FunctionField
+                  source="gender"
+                  render={(record) => formatUserGender(record?.gender, translate)}
+                />
+                {isFeatureEnabled("nutritionist") && (
+                  <ReferenceField source="nutritionist_id" reference="nutritionist" />
                 )}
-              />
-              <EditButton />
-              <DeleteButton />
-            </Datagrid>
-          </Box>
-          <UserListLedgerFooter />
-        </Paper>
+                <DateField source="created_at" />
+                {isFeatureEnabled("measurement") && (
+                  <FunctionField
+                    label={translate("user_list.evaluation", { _: "Evaluación" })}
+                    render={(record) => (
+                      <Button
+                        component={RouterLink}
+                        to={`/measurement/create?user_id=${record.id}`}
+                        variant="contained"
+                        size="small"
+                        startIcon={<PostAddIcon fontSize="small" />}
+                        onClick={(e) => e.stopPropagation()}
+                        sx={{
+                          backgroundColor: "#1b3b2b",
+                          color: "#fed269",
+                          fontFamily: "'EB Garamond', Georgia, serif",
+                          fontWeight: 700,
+                          fontSize: "12.5px",
+                          textTransform: "none",
+                          whiteSpace: "nowrap",
+                          py: 0.3,
+                          px: 1.2,
+                          border: "1px solid #c29b38",
+                          boxShadow: "none",
+                          "&:hover": {
+                            backgroundColor: "#032517",
+                            color: "#fff",
+                          },
+                        }}
+                      >
+                        {translate("user_list.add_measurement", { _: "+ Medición" })}
+                      </Button>
+                    )}
+                  />
+                )}
+                <EditButton />
+                <DeleteButton />
+              </Datagrid>
+            </Box>
+            <UserListLedgerFooter />
+          </Paper>
         )}
       </List>
 
@@ -459,4 +553,3 @@ export const UserList = (props) => {
     </Box>
   );
 };
-

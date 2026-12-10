@@ -1,10 +1,8 @@
 import React from "react";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import {
-  DateField,
   useTranslate,
   Show,
-  ReferenceField,
   useShowContext,
   useDataProvider,
   usePermissions,
@@ -19,20 +17,16 @@ import {
   Divider,
 } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
-import RemoveRedEyeIcon from "@mui/icons-material/RemoveRedEye";
 import StraightenIcon from "@mui/icons-material/Straighten";
-import FitnessCenterIcon from "@mui/icons-material/FitnessCenter";
 import MonitorWeightIcon from "@mui/icons-material/MonitorWeight";
 import HeightIcon from "@mui/icons-material/Height";
 import ShieldIcon from "@mui/icons-material/Shield";
 import AnalyticsIcon from "@mui/icons-material/Analytics";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
-import ScienceIcon from "@mui/icons-material/Science";
-import PersonIcon from "@mui/icons-material/Person";
 import PostAddIcon from "@mui/icons-material/PostAdd";
 import { Link as RouterLink } from "react-router-dom";
 
-import { generateResults } from "../../Providers/retultsProvider";
+import { generateResults, isMaleGender } from "../../Providers/retultsProvider";
 import { ExportablePDF } from "./ExportablePDF";
 import { useFeaturePreferences } from "../../config/features";
 import "./MeasurementShow.css";
@@ -43,8 +37,11 @@ const MetricItem = ({ label, value, unit = "" }) => (
       display: "flex",
       justifyContent: "space-between",
       alignItems: "center",
+      flexWrap: "wrap",
+      gap: 1,
+      minWidth: 0,
       py: 1,
-      px: 1.5,
+      px: { xs: 1.25, sm: 1.5 },
       borderBottom: "1px solid rgba(27, 59, 43, 0.08)",
       "&:last-child": { borderBottom: "none" },
       "&:nth-of-type(even)": { backgroundColor: "#faf7f2" },
@@ -52,7 +49,7 @@ const MetricItem = ({ label, value, unit = "" }) => (
         backgroundColor: "rgba(245, 239, 230, 0.95) !important",
         borderLeft: "3px solid #c29b38",
       },
-      transition: "all 0.15s ease",
+      transition: "background-color 0.15s ease, border-color 0.15s ease",
     }}
   >
     <Typography
@@ -61,6 +58,9 @@ const MetricItem = ({ label, value, unit = "" }) => (
         color: "#424843",
         fontSize: "13px",
         fontFamily: "'Inter', sans-serif",
+        minWidth: 0,
+        flex: "1 1 130px",
+        overflowWrap: "anywhere",
       }}
     >
       {label}
@@ -73,6 +73,11 @@ const MetricItem = ({ label, value, unit = "" }) => (
         color: "#1c1c19",
         fontSize: "13.5px",
         fontVariantNumeric: "tabular-nums",
+        minWidth: 0,
+        maxWidth: "100%",
+        textAlign: "right",
+        overflowWrap: "anywhere",
+        wordBreak: "break-word",
       }}
     >
       {value !== undefined && value !== null ? `${value} ${unit}`.trim() : "—"}
@@ -86,22 +91,33 @@ export const MeasurementShowLayout = React.memo(() => {
   const { permissions } = usePermissions();
   const { isFeatureEnabled } = useFeaturePreferences();
 
-  const [user, setUser] = React.useState({});
-  const [referencedSomatotype, setReferencedSomatotype] = React.useState({});
+  const [relData, setRelData] = React.useState({
+    user: null,
+    nutritionist: null,
+    referencedSomatotype: null,
+  });
   const [loadingRel, setLoadingRel] = React.useState(true);
-  const [nutritionist, setNutritionist] = React.useState({});
   const dataProvider = useDataProvider();
 
   React.useEffect(() => {
     if (!record) return;
+    let cancelled = false;
+    setLoadingRel(true);
 
+    const nextRel = {
+      user: null,
+      nutritionist: null,
+      referencedSomatotype: null,
+    };
     const promises = [];
 
     if (record.user_id) {
       promises.push(
         dataProvider
           .getOne("user", { id: record.user_id })
-          .then((res) => setUser(res.data || res))
+          .then((res) => {
+            nextRel.user = res.data || res;
+          })
           .catch((e) => console.warn(e))
       );
     }
@@ -110,7 +126,9 @@ export const MeasurementShowLayout = React.memo(() => {
       promises.push(
         dataProvider
           .getOne("nutritionist", { id: record.nutritionist_id })
-          .then((res) => setNutritionist(res.data || res))
+          .then((res) => {
+            nextRel.nutritionist = res.data || res;
+          })
           .catch((e) => console.warn(e))
       );
     }
@@ -121,14 +139,23 @@ export const MeasurementShowLayout = React.memo(() => {
           .getOne("referenced_somatotype", {
             id: record.referenced_somatotype_id,
           })
-          .then((res) => setReferencedSomatotype(res.data || res))
+          .then((res) => {
+            nextRel.referencedSomatotype = res.data || res;
+          })
           .catch((e) => console.warn(e))
       );
     }
 
     Promise.allSettled(promises).finally(() => {
-      setLoadingRel(false);
+      if (!cancelled) {
+        setRelData(nextRel);
+        setLoadingRel(false);
+      }
     });
+
+    return () => {
+      cancelled = true;
+    };
   }, [record, dataProvider]);
 
   if (isLoading || !record) {
@@ -148,7 +175,7 @@ export const MeasurementShowLayout = React.memo(() => {
 
   if (error) {
     return (
-      <Box sx={{ p: 4, textAlign: "center", color: "#ba1a1a" }}>
+      <Box role="alert" sx={{ p: 4, textAlign: "center", color: "#ba1a1a" }}>
         <Typography variant="h6">
           {translate("measurement_show.error", {
             _: "Error al cargar la evaluación.",
@@ -167,6 +194,7 @@ export const MeasurementShowLayout = React.memo(() => {
     return (
       <Box sx={{ p: 4, maxWidth: 600, margin: "40px auto", textAlign: "center" }}>
         <Paper
+          role="alert"
           elevation={0}
           sx={{
             p: 4,
@@ -219,15 +247,37 @@ export const MeasurementShowLayout = React.memo(() => {
     );
   }
 
-  const results = generateResults(record, record.height, record.weight, true);
+  const user = relData.user || {};
+  const nutritionist = relData.nutritionist || {};
+  const referencedSomatotype = relData.referencedSomatotype || {};
+  const results = generateResults(
+    record,
+    record.height,
+    record.weight,
+    relData.user ? isMaleGender(relData.user.gender) : true
+  );
 
   return (
-    <Box sx={{ p: { xs: 1.5, md: 3 }, maxWidth: 1280, margin: "0 auto" }}>
+    <Box
+      sx={{
+        p: { xs: 1, sm: 2, md: 3 },
+        width: "100%",
+        maxWidth: 1280,
+        minWidth: 0,
+        boxSizing: "border-box",
+        margin: "0 auto",
+        overflowX: "hidden",
+      }}
+    >
       {/* Header Ledger Banner matching Stitch Heritage Laboratory */}
       <Paper
         sx={{
-          p: { xs: 2, sm: 3 },
+          p: { xs: 1.75, sm: 3 },
           mb: 3,
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           backgroundColor: "#f6f3ee",
           border: "1px solid rgba(3, 37, 23, 0.2)",
           borderTop: "4px solid #1b3b2b",
@@ -242,28 +292,32 @@ export const MeasurementShowLayout = React.memo(() => {
             flexWrap: "wrap",
             gap: 2,
             mb: 2,
+            minWidth: 0,
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
             <Box
               sx={{
                 bgcolor: "rgba(3, 37, 23, 0.1)",
-                p: 1.2,
+                p: 1.1,
                 borderRadius: 1,
                 color: "#1b3b2b",
                 display: "flex",
+                flexShrink: 0,
               }}
             >
-              <StraightenIcon sx={{ fontSize: 32 }} />
+              <StraightenIcon sx={{ fontSize: { xs: 26, sm: 32 } }} />
             </Box>
-            <div>
+            <Box sx={{ minWidth: 0 }}>
               <Typography
                 variant="h5"
                 sx={{
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
                   color: "#032517",
-                  fontSize: { xs: "20px", sm: "24px" },
+                  fontSize: { xs: "19px", sm: "24px" },
+                  lineHeight: 1.2,
+                  overflowWrap: "anywhere",
                 }}
               >
                 {translate("measurement_show.title", {
@@ -275,7 +329,9 @@ export const MeasurementShowLayout = React.memo(() => {
                 sx={{
                   fontFamily: "'JetBrains Mono', monospace",
                   color: "#775a00",
-                  letterSpacing: "0.1em",
+                  letterSpacing: "0.08em",
+                  display: "block",
+                  overflowWrap: "anywhere",
                 }}
               >
                 {translate("measurement_show.protocol", {
@@ -283,11 +339,11 @@ export const MeasurementShowLayout = React.memo(() => {
                   _: `PROTOCOLO ISAK — CONTROL #${record.control || record.id}`,
                 })}
               </Typography>
-            </div>
+            </Box>
           </Box>
 
           {/* Action Buttons */}
-          <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+          <Box sx={{ display: "flex", gap: 1.25, flexWrap: "wrap", width: { xs: "100%", sm: "auto" }, minWidth: 0 }}>
             {isFeatureEnabled("pdf_export") && (
               <PDFDownloadLink
                 document={
@@ -295,15 +351,15 @@ export const MeasurementShowLayout = React.memo(() => {
                     record={record}
                     results={results}
                     translate={translate}
-                    user={user}
-                    nutritionist={nutritionist}
-                    referencedSomatotype={referencedSomatotype}
+                    user={relData.user}
+                    nutritionist={relData.nutritionist}
+                    referencedSomatotype={relData.referencedSomatotype}
                   />
                 }
                 fileName={`${user.firstname || "Atleta"} ${
                   user.lastname || ""
                 } - Control ${record.control || record.id}`}
-                style={{ textDecoration: "none" }}
+                style={{ textDecoration: "none", display: "block", flex: "1 1 auto" }}
               >
                 {({ loading }) => (
                   <Button
@@ -311,6 +367,8 @@ export const MeasurementShowLayout = React.memo(() => {
                     disabled={loading || loadingRel}
                     startIcon={<DownloadIcon />}
                     sx={{
+                      width: { xs: "100%", sm: "auto" },
+                      minHeight: 38,
                       backgroundColor: "#1b3b2b",
                       color: "#fcf9f4",
                       fontFamily: "'Inter', sans-serif",
@@ -337,6 +395,8 @@ export const MeasurementShowLayout = React.memo(() => {
                 variant="contained"
                 startIcon={<AnalyticsIcon />}
                 sx={{
+                  width: { xs: "100%", sm: "auto" },
+                  minHeight: 38,
                   backgroundColor: "#c29b38",
                   color: "#032517",
                   fontFamily: "'EB Garamond', serif",
@@ -359,7 +419,7 @@ export const MeasurementShowLayout = React.memo(() => {
         </Box>
 
         {/* Metadata Badges */}
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 1 }}>
+        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", mt: 1, minWidth: 0 }}>
           <Chip
             label={
               user.firstname
@@ -370,10 +430,14 @@ export const MeasurementShowLayout = React.memo(() => {
             }
             size="small"
             sx={{
+              maxWidth: "100%",
+              height: "auto",
+              py: 0.25,
               backgroundColor: "#fff",
               border: "1px solid rgba(3, 37, 23, 0.2)",
               fontWeight: 600,
               fontFamily: "'Inter', sans-serif",
+              "& .MuiChip-label": { whiteSpace: "normal", overflowWrap: "anywhere" },
             }}
           />
           {record.height && (
@@ -405,10 +469,14 @@ export const MeasurementShowLayout = React.memo(() => {
               label={`${translate("measurement_show.nutritionist", { _: "Nutricionista" })}: ${nutritionist.firstname} ${nutritionist.lastname}`}
               size="small"
               sx={{
+                maxWidth: "100%",
+                height: "auto",
+                py: 0.25,
                 backgroundColor: "rgba(194, 155, 56, 0.15)",
                 color: "#775a00",
                 fontWeight: 600,
                 fontFamily: "'Inter', sans-serif",
+                "& .MuiChip-label": { whiteSpace: "normal", overflowWrap: "anywhere" },
               }}
             />
           )}
@@ -420,17 +488,22 @@ export const MeasurementShowLayout = React.memo(() => {
         sx={{
           display: "grid",
           gridTemplateColumns: {
-            xs: "1fr",
-            md: "repeat(2, 1fr)",
-            lg: "repeat(2, 1fr)",
+            xs: "minmax(0, 1fr)",
+            md: "repeat(2, minmax(0, 1fr))",
+            lg: "repeat(2, minmax(0, 1fr))",
           },
-          gap: 2.5,
+          gap: { xs: 2, sm: 2.5 },
+          minWidth: 0,
         }}
       >
         {/* Card 1: Datos Básicos & Generales */}
         <Paper
           sx={{
-            p: 2.5,
+            p: { xs: 1.75, sm: 2.5 },
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             border: "1px solid rgba(3, 37, 23, 0.15)",
             borderTop: "3px solid #1b3b2b",
             borderRadius: 1,
@@ -490,7 +563,11 @@ export const MeasurementShowLayout = React.memo(() => {
         {/* Card 2: Pliegues Cutáneos (ISAK) */}
         <Paper
           sx={{
-            p: 2.5,
+            p: { xs: 1.75, sm: 2.5 },
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             border: "1px solid rgba(3, 37, 23, 0.15)",
             borderTop: "3px solid #c29b38",
             borderRadius: 1,
@@ -577,7 +654,11 @@ export const MeasurementShowLayout = React.memo(() => {
         {/* Card 3: Perímetros Corporales */}
         <Paper
           sx={{
-            p: 2.5,
+            p: { xs: 1.75, sm: 2.5 },
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             border: "1px solid rgba(3, 37, 23, 0.15)",
             borderTop: "3px solid #1b3b2b",
             borderRadius: 1,
@@ -650,7 +731,11 @@ export const MeasurementShowLayout = React.memo(() => {
         {/* Card 4: Diámetros Óseos & Somatotipo de Referencia */}
         <Paper
           sx={{
-            p: 2.5,
+            p: { xs: 1.75, sm: 2.5 },
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             border: "1px solid rgba(3, 37, 23, 0.15)",
             borderTop: "3px solid #c29b38",
             borderRadius: 1,
@@ -710,7 +795,11 @@ export const MeasurementShowLayout = React.memo(() => {
         {/* Card 5: Coordenadas, Somatotipo & Indicadores Calculados */}
         <Paper
           sx={{
-            p: 2.5,
+            p: { xs: 1.75, sm: 2.5 },
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             border: "1px solid rgba(3, 37, 23, 0.15)",
             borderTop: "3px solid #1b3b2b",
             borderRadius: 1,
@@ -753,20 +842,20 @@ export const MeasurementShowLayout = React.memo(() => {
               />
               <MetricItem
                 label="Coordenada X (Somatocarta)"
-                value={results.resultX ? results.resultX.toFixed(2) : (record.x ?? null)}
+                value={results.resultX != null ? results.resultX.toFixed(2) : (record.x ?? null)}
               />
               <MetricItem
                 label="Coordenada Y (Somatocarta)"
-                value={results.resultY ? results.resultY.toFixed(2) : (record.y ?? null)}
+                value={results.resultY != null ? results.resultY.toFixed(2) : (record.y ?? null)}
               />
               <MetricItem
-                label="Masa Grasa Estimada (Yhasz)"
-                value={results.yhaszFatPercentage ? results.yhaszFatPercentage.toFixed(1) : null}
+                label="Masa Grasa Estimada (Yuhasz)"
+                value={results.yhaszFatPercentage != null ? results.yhaszFatPercentage.toFixed(1) : null}
                 unit="%"
               />
               <MetricItem
                 label="Masa Grasa Estimada (Faulkner)"
-                value={results.faulknerFatPercentage ? results.faulknerFatPercentage.toFixed(1) : null}
+                value={results.faulknerFatPercentage != null ? results.faulknerFatPercentage.toFixed(1) : null}
                 unit="%"
               />
               <MetricItem
@@ -785,7 +874,11 @@ export const MeasurementShowLayout = React.memo(() => {
         {/* Card 6: Exámenes Paraclínicos & Laboratorio */}
         <Paper
           sx={{
-            p: 2.5,
+            p: { xs: 1.75, sm: 2.5 },
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             border: "1px solid rgba(3, 37, 23, 0.15)",
             borderTop: "3px solid #c29b38",
             borderRadius: 1,
@@ -849,7 +942,11 @@ export const MeasurementShowLayout = React.memo(() => {
       <Paper
         sx={{
           mt: 3.5,
-          p: 2.5,
+          p: { xs: 2, sm: 2.5 },
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           backgroundColor: "#faf7f2",
           border: "2px solid #1b3b2b",
           borderRadius: 1,
@@ -860,13 +957,14 @@ export const MeasurementShowLayout = React.memo(() => {
           gap: 2,
         }}
       >
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="subtitle1"
             sx={{
               fontFamily: "'EB Garamond', serif",
               fontWeight: 700,
               color: "#032517",
+              overflowWrap: "anywhere",
             }}
           >
             Diagnóstico Morfológico & Análisis de Resultados
@@ -877,12 +975,13 @@ export const MeasurementShowLayout = React.memo(() => {
               color: "#424843",
               fontSize: "13px",
               fontFamily: "'Inter', sans-serif",
+              overflowWrap: "anywhere",
             }}
           >
             Consulte la Somatocarta interactiva, distribución de masas corporales y gráficos comparativos.
           </Typography>
         </Box>
-        <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap" }}>
+        <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", width: { xs: "100%", sm: "auto" }, minWidth: 0 }}>
           {isFeatureEnabled("results_analytics") && (
             <Button
               component={RouterLink}
@@ -890,13 +989,15 @@ export const MeasurementShowLayout = React.memo(() => {
               variant="contained"
               startIcon={<AnalyticsIcon />}
               sx={{
+                width: { xs: "100%", sm: "auto" },
+                minHeight: 38,
                 backgroundColor: "#1b3b2b",
                 color: "#fed269",
                 fontFamily: "'EB Garamond', serif",
                 fontSize: "15px",
                 fontWeight: 700,
                 border: "1px solid #c29b38",
-                px: 2.5,
+                px: 2,
                 py: 1,
                 "&:hover": { backgroundColor: "#032517", color: "#fff" },
               }}
@@ -911,6 +1012,8 @@ export const MeasurementShowLayout = React.memo(() => {
               variant="outlined"
               startIcon={<PostAddIcon />}
               sx={{
+                width: { xs: "100%", sm: "auto" },
+                minHeight: 38,
                 borderColor: "#1b3b2b",
                 color: "#1b3b2b",
                 backgroundColor: "#fff",
@@ -930,7 +1033,15 @@ export const MeasurementShowLayout = React.memo(() => {
 
 export const MeasurementShowPageTable = React.memo(() => {
   return (
-    <Show>
+    <Show
+      component="div"
+      sx={{
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
+      }}
+    >
       <MeasurementShowLayout />
     </Show>
   );

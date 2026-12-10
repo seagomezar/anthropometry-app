@@ -15,9 +15,21 @@ import {
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
 
-import { SomatocartaSVG } from './SomatocartaSVG';
+import {
+  SomatocartaSVG,
+  hasNumericValue,
+  resolveSomatotypeNumber,
+} from './SomatocartaSVG';
 import { SomatotypeMetricCard } from './SomatotypeMetricCard';
 import { MorphologicalAnalysis } from './MorphologicalAnalysis';
+import { computeHeathCarterCoordinates } from './ReferencedSomatotypeForm';
+
+const isMaleReferenceGender = (gender) => {
+  if (typeof gender === 'boolean') return gender;
+  if (gender === null || gender === undefined) return false;
+  const normalized = String(gender).trim().toLowerCase();
+  return ['m', 'male', 'masculino', 'true'].includes(normalized);
+};
 
 const SomatotypeHeader = ({ record: propRecord }) => {
   const contextRecord = useRecordContext();
@@ -26,52 +38,62 @@ const SomatotypeHeader = ({ record: propRecord }) => {
 
   if (!record) return null;
 
-  const isMale = record.gender === 'male' || record.gender === true || record.gender === 'MASCULINO';
-  const sportName = record.sport ? record.sport.toUpperCase() : 'SUBACUÁTICAS';
-  const displayId = `2024-X${record.id || '17'}`;
+  const isMale = isMaleReferenceGender(record.gender);
+  const sportName =
+    typeof record.sport === 'string' && record.sport.trim()
+      ? record.sport.trim()
+      : translate('somatotype.unspecified_sport', { _: 'Disciplina Deportiva' });
 
   return (
     <Paper
       elevation={0}
       sx={{
-        p: 3,
+        p: { xs: 2, sm: 3 },
         mb: 3,
-        borderRadius: 4,
-        border: '1px solid #e2e8f0',
-        backgroundColor: '#ffffff',
+        width: '100%',
+        maxWidth: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box',
+        borderRadius: '4px',
+        border: '1px solid rgba(3, 37, 23, 0.18)',
+        borderTop: '4px solid #1b3b2b',
+        backgroundColor: '#faf7f2',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: 2,
-        boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
       }}
     >
-      <Box>
+      <Box sx={{ minWidth: 0 }}>
         <Typography
           variant="caption"
           sx={{
-            color: '#0284c7',
-            fontWeight: 800,
-            letterSpacing: 1.5,
+            color: '#775a00',
+            fontFamily: "'JetBrains Mono', monospace",
+            fontWeight: 700,
+            letterSpacing: '0.12em',
             display: 'block',
             mb: 0.5,
             fontSize: '0.75rem',
+            textTransform: 'uppercase',
           }}
         >
-          {translate('somatotype.main_activity', { _: 'ACTIVIDAD PRINCIPAL' })}
+          {translate('somatotype.main_activity', { _: 'DISCIPLINA DEPORTIVA' })}
         </Typography>
         <Typography
           variant="h3"
           sx={{
-            fontWeight: 800,
-            color: '#0f172a',
-            fontSize: { xs: '1.75rem', sm: '2.25rem' },
-            letterSpacing: '-0.5px',
+            fontFamily: "'EB Garamond', Georgia, serif",
+            fontWeight: 700,
+            color: '#032517',
+            fontSize: { xs: '1.6rem', sm: '2.25rem' },
+            lineHeight: 1.15,
             mb: 1,
+            overflowWrap: 'anywhere',
           }}
         >
-          {sportName.startsWith('ACT.') ? sportName : `Act. ${sportName}`}
+          {sportName}
         </Typography>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
           <Chip
@@ -82,17 +104,30 @@ const SomatotypeHeader = ({ record: propRecord }) => {
                 : translate('somatotype.female', { _: 'FEMENINO' })
             }
             sx={{
-              bgcolor: isMale ? 'rgba(56, 189, 248, 0.12)' : 'rgba(236, 72, 153, 0.12)',
-              color: isMale ? '#0284c7' : '#db2777',
-              fontWeight: 800,
+              bgcolor: isMale ? 'rgba(27, 59, 43, 0.12)' : 'rgba(194, 155, 56, 0.18)',
+              color: isMale ? '#032517' : '#775a00',
+              border: isMale
+                ? '1px solid rgba(27, 59, 43, 0.3)'
+                : '1px solid rgba(194, 155, 56, 0.45)',
+              fontWeight: 700,
               fontSize: '0.7rem',
-              letterSpacing: 0.5,
-              borderRadius: 1.5,
+              letterSpacing: '0.06em',
+              borderRadius: '2px',
             }}
           />
-          <Typography variant="body2" sx={{ color: '#64748b', fontWeight: 600 }}>
-            • ID: {displayId}
-          </Typography>
+          {record.id !== undefined && record.id !== null && (
+            <Typography
+              variant="body2"
+              sx={{
+                color: '#424843',
+                fontFamily: "'JetBrains Mono', monospace",
+                fontWeight: 600,
+                fontSize: '0.8rem',
+              }}
+            >
+              • ID #{record.id}
+            </Typography>
+          )}
         </Box>
       </Box>
 
@@ -101,17 +136,18 @@ const SomatotypeHeader = ({ record: propRecord }) => {
           label={translate('somatotype.edit', { _: 'EDITAR' })}
           icon={<EditIcon fontSize="small" />}
           sx={{
-            bgcolor: '#0284c7',
-            color: '#ffffff',
+            bgcolor: '#1b3b2b',
+            color: '#fcf9f4',
             fontWeight: 700,
             px: 3,
             py: 1,
-            borderRadius: 2.5,
+            borderRadius: '3px',
+            border: '1px solid #c29b38',
             textTransform: 'uppercase',
-            letterSpacing: 1,
-            boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)',
+            letterSpacing: '0.06em',
+            boxShadow: 'none',
             '&:hover': {
-              bgcolor: '#0369a1',
+              bgcolor: '#032517',
             },
           }}
         />
@@ -126,42 +162,95 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
   const translate = useTranslate();
   if (!record) return null;
 
-  const endo = record.endomorph || 4.33;
-  const meso = record.mesomorph || 5.08;
-  const ecto = record.ectomortph || record.ectomorph || 2.15;
-  const x = record.x || -0.85;
-  const y = record.y || 2.93;
+  const endo = resolveSomatotypeNumber(record.endomorph, 0);
+  const meso = resolveSomatotypeNumber(record.mesomorph, 0);
+  const ecto = hasNumericValue(record.ectomorph)
+    ? Number(record.ectomorph)
+    : resolveSomatotypeNumber(record.ectomortph, 0);
+
+  const derivedCoords = computeHeathCarterCoordinates(endo, meso, ecto);
+  const x = hasNumericValue(record.x) ? Number(record.x) : derivedCoords.x;
+  const y = hasNumericValue(record.y) ? Number(record.y) : derivedCoords.y;
 
   return (
-    <Box>
+    <Box
+      sx={{
+        width: '100%',
+        maxWidth: 1180,
+        minWidth: 0,
+        boxSizing: 'border-box',
+        mx: 'auto',
+        p: { xs: 1, sm: 2 },
+        overflowX: 'hidden',
+      }}
+    >
       <SomatotypeHeader record={record} />
 
       {/* Main Grid Row: Somatocarta Chart (Left) + Metric Cards (Right) */}
-      <Grid container spacing={3} sx={{ mb: 3 }}>
+      <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ mb: 3, minWidth: 0 }}>
         {/* Left Column: Somatocarta Chart */}
-        <Grid item xs={12} lg={8}>
+        <Grid size={{ xs: 12, lg: 8 }} sx={{ minWidth: 0 }}>
           <Paper
             elevation={0}
             sx={{
-              p: 3,
-              borderRadius: 4,
-              border: '1px solid #e2e8f0',
+              p: { xs: 2, sm: 3 },
+              width: '100%',
+              maxWidth: '100%',
+              minWidth: 0,
+              boxSizing: 'border-box',
+              borderRadius: '4px',
+              border: '1px solid rgba(3, 37, 23, 0.16)',
+              backgroundColor: '#ffffff',
               height: '100%',
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
             }}
           >
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
-              <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a', letterSpacing: 0.5 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                mb: 2,
+                flexWrap: 'wrap',
+                gap: 1,
+              }}
+            >
+              <Typography
+                variant="h6"
+                sx={{
+                  fontFamily: "'EB Garamond', Georgia, serif",
+                  fontWeight: 700,
+                  color: '#032517',
+                  letterSpacing: '0.03em',
+                }}
+              >
                 {translate('somatotype.chart_title', { _: 'GRÁFICO DE SOMATOCARTA' })}
               </Typography>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                <Typography variant="caption" sx={{ color: '#0f172a', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#0284c7', display: 'inline-block' }}></span> {translate('somatotype.current_profile', { _: 'Perfil Actual' })}
-                </Typography>
-                <Typography variant="caption" sx={{ color: '#0f172a', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.8 }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#8b5cf6', display: 'inline-block' }}></span> {translate('somatotype.projected_ideal', { _: 'Ideal Proyectado' })}
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: '#032517',
+                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.8,
+                  }}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      width: 9,
+                      height: 9,
+                      borderRadius: '50%',
+                      backgroundColor: '#1b3b2b',
+                      border: '1.5px solid #c29b38',
+                      display: 'inline-block',
+                    }}
+                  />{' '}
+                  {translate('somatotype.reference_point', { _: 'Referencia Canónica' })}
                 </Typography>
               </Box>
             </Box>
@@ -171,27 +260,34 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
         </Grid>
 
         {/* Right Column: 3 Metric Cards */}
-        <Grid item xs={12} lg={4}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+        <Grid size={{ xs: 12, lg: 4 }} sx={{ minWidth: 0 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0 }}>
             <SomatotypeMetricCard
               title={translate('resources.result.fields.endomorph', { _: 'Endomorfo' })}
               value={endo}
               type="endo"
-              targetText={translate('somatotype.target_min', { _: 'MÍN: 1.0' })}
-              detailRight={translate('somatotype.target_max', { _: 'MÁX: 10.0' })}
+              targetText={translate('somatotype.component_endo_desc', {
+                _: 'Adiposidad Relativa (Componente I)',
+              })}
+              detailRight={translate('somatotype.scale_range', { _: 'ESCALA HEATH-CARTER' })}
             />
             <SomatotypeMetricCard
               title={translate('resources.result.fields.mesomorph', { _: 'Mesomorfo' })}
               value={meso}
               type="meso"
-              targetText={translate('somatotype.target_goal', { _: 'OBJETIVO: 5.5' })}
-              detailRight={translate('somatotype.to_goal', { _: '+0.42 PARA META' })}
+              targetText={translate('somatotype.component_meso_desc', {
+                _: 'Robustez Musculoesquelética (Componente II)',
+              })}
+              detailRight={translate('somatotype.scale_range', { _: 'ESCALA HEATH-CARTER' })}
             />
             <SomatotypeMetricCard
               title={translate('resources.result.fields.ectomorph', { _: 'Ectomorfo' })}
               value={ecto}
               type="ecto"
-              targetText={translate('somatotype.lean_mass_opt', { _: 'OPTIMIZACIÓN DE MASA MAGRA' })}
+              targetText={translate('somatotype.component_ecto_desc', {
+                _: 'Linealidad Relativa (Componente III)',
+              })}
+              detailRight={translate('somatotype.scale_range', { _: 'ESCALA HEATH-CARTER' })}
             />
           </Box>
         </Grid>
@@ -205,48 +301,71 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
         ectomorph={ecto}
       />
 
-      {/* High Performance Sports Center Facility Banner */}
+      {/* Self-contained Atelier Antropometría Laboratory Ledger Footer */}
       <Paper
         elevation={0}
         sx={{
-          position: 'relative',
-          borderRadius: 4,
-          overflow: 'hidden',
-          minHeight: 220,
-          backgroundImage: 'linear-gradient(180deg, rgba(15, 23, 42, 0.2) 0%, rgba(15, 23, 42, 0.85) 100%), url(https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=1200&auto=format&fit=crop)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          p: 4,
+          width: '100%',
+          maxWidth: '100%',
+          minWidth: 0,
+          boxSizing: 'border-box',
+          borderRadius: '4px',
+          backgroundColor: '#1b3b2b',
+          border: '1px solid #032517',
+          borderTop: '3px solid #c29b38',
+          p: { xs: 2, sm: 3.5 },
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: { xs: 'column', sm: 'row' },
           justifyContent: 'space-between',
-          color: '#ffffff',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: 2,
+          color: '#fcf9f4',
         }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <Chip
-            label={translate('somatotype.certification', { _: 'CERTIFICACIÓN VITALITY' })}
+        <Box sx={{ minWidth: 0 }}>
+          <Typography
+            variant="h5"
             sx={{
-              backgroundColor: 'rgba(255, 255, 255, 0.2)',
-              backdropFilter: 'blur(10px)',
-              color: '#ffffff',
-              fontWeight: 800,
-              fontSize: '0.7rem',
-              letterSpacing: 1.2,
-              border: '1px solid rgba(255, 255, 255, 0.3)',
+              fontFamily: "'EB Garamond', Georgia, serif",
+              fontWeight: 700,
+              color: '#fcf9f4',
+              mb: 0.4,
             }}
-          />
+          >
+            {translate('somatotype.center_title', { _: 'Atelier Antropometría' })}
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'rgba(252, 249, 244, 0.78)',
+              fontFamily: "'Inter', sans-serif",
+            }}
+          >
+            {translate('somatotype.center_subtitle', {
+              _: 'Laboratorio de Biometría, Cineantropometría & Somatotipo ISAK',
+            })}
+          </Typography>
         </Box>
 
-        <Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, color: '#ffffff', mb: 0.5, letterSpacing: '-0.5px' }}>
-            {translate('somatotype.center_title', { _: 'Centro de Alto Rendimiento' })}
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#cbd5e1', fontWeight: 500 }}>
-            {translate('somatotype.center_subtitle', { _: 'Sede Central - Departamento de Biomecánica & Nutrición' })}
-          </Typography>
-        </Box>
+        <Chip
+          label={translate('somatotype.protocol_badge', {
+            _: 'PROTOCOLO HEATH-CARTER • ISAK',
+          })}
+          sx={{
+            maxWidth: '100%',
+            height: 'auto',
+            py: 0.4,
+            backgroundColor: 'rgba(254, 210, 105, 0.14)',
+            color: '#fed269',
+            fontFamily: "'JetBrains Mono', monospace",
+            fontWeight: 700,
+            fontSize: '0.72rem',
+            letterSpacing: '0.08em',
+            border: '1px solid rgba(194, 155, 56, 0.5)',
+            borderRadius: '2px',
+            '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere' },
+          }}
+        />
       </Paper>
     </Box>
   );
@@ -259,8 +378,25 @@ export const ReferencedSomatotypeShow = (props) => {
   }
 
   return (
-    <Show component="div" {...props} sx={{ '& .RaShow-card': { boxShadow: 'none', backgroundColor: 'transparent' } }}>
-      <SimpleShowLayout sx={{ p: 0 }}>
+    <Show
+      component="div"
+      {...props}
+      sx={{
+        width: '100%',
+        maxWidth: '100%',
+        minWidth: 0,
+        boxSizing: 'border-box',
+        '& .RaShow-main, & .RaShow-card': {
+          boxShadow: 'none',
+          backgroundColor: 'transparent',
+          width: '100%',
+          maxWidth: '100%',
+          minWidth: 0,
+          boxSizing: 'border-box',
+        },
+      }}
+    >
+      <SimpleShowLayout sx={{ p: 0, width: '100%', maxWidth: '100%', minWidth: 0 }}>
         <SomatotypeDashboardContent />
       </SimpleShowLayout>
     </Show>

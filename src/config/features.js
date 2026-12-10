@@ -36,7 +36,7 @@ export const FEATURE_DEFINITIONS = [
   {
     key: 'results_analytics',
     name: 'Analítica, Somatocarta y Gráficos',
-    description: 'Cálculo automatizado de coordenadas (X, Y), composición corporal y gráficos de dispersión polar y radar.',
+    description: 'Cálculo automatizado de coordenadas (X, Y), somatocarta Heath-Carter, composición corporal y gráficos comparativos.',
     icon: 'analytics',
     default: true,
   },
@@ -142,7 +142,7 @@ export const saveStoredFeaturePreferences = (newPreferences) => {
  */
 export const isFeatureEnabled = (featureKey) => {
   const prefs = getStoredFeaturePreferences();
-  return prefs[featureKey] !== false;
+  return Object.hasOwn(prefs, featureKey) ? prefs[featureKey] !== false : true;
 };
 
 /**
@@ -162,8 +162,10 @@ export const setFeatureEnabled = (featureKey, isEnabled) => {
  * Apply a preset configuration
  */
 export const applyPreset = (presetKey) => {
+  if (!Object.hasOwn(PRESETS, presetKey)) {
+    throw new Error(`Unknown preset: ${presetKey}`);
+  }
   const preset = PRESETS[presetKey];
-  if (!preset) throw new Error(`Unknown preset: ${presetKey}`);
   saveStoredFeaturePreferences(preset.features);
   return preset.features;
 };
@@ -212,7 +214,7 @@ export const useFeaturePreferences = () => {
   }, []);
 
   const toggleFeature = (key) => {
-    setFeatureEnabled(key, !preferences[key]);
+    setFeatureEnabled(key, !isFeatureEnabled(key));
   };
 
   const setFeature = (key, value) => {
@@ -229,7 +231,8 @@ export const useFeaturePreferences = () => {
 
   return {
     preferences,
-    isFeatureEnabled: (key) => preferences[key] !== false,
+    isFeatureEnabled: (key) =>
+      Object.hasOwn(preferences, key) ? preferences[key] !== false : true,
     toggleFeature,
     setFeature,
     applyPreset: applyNamedPreset,

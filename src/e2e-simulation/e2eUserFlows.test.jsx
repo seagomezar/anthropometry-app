@@ -1,15 +1,12 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { AdminContext, ShowContextProvider, ListContextProvider } from 'react-admin';
+import { MemoryRouter } from 'react-router-dom';
+import { AdminContext, ShowContextProvider } from 'react-admin';
 import { describe, it, expect, beforeEach } from 'vitest';
 
 import { MeasurementShowLayout } from '../Components/Measurements/MeasurementShow';
-import { UserList } from '../Components/Users/UserList';
-import { MeasurementList } from '../Components/Measurements/MeasurementList';
-import { Results } from '../Components/Results/Results';
 import { generateResults } from '../Providers/retultsProvider';
 import { i18nProvider } from '../Providers/i18nProvider';
 
@@ -221,7 +218,10 @@ describe('End-to-End User Flow Simulations (Ground Truth)', () => {
     // Render MeasurementShow with in-memory provider
     render(
       <ThemeProvider theme={theme}>
-        <MemoryRouter initialEntries={[`/measurement/${measurementRecord.id}/show`]}>
+        <MemoryRouter
+          initialEntries={[`/measurement/${measurementRecord.id}/show`]}
+          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+        >
           <AdminContext dataProvider={backend.dataProvider} i18nProvider={i18nProvider}>
             <ShowContextProvider value={{ record: measurementRecord, isPending: false }}>
               <MeasurementShowLayout />
@@ -231,7 +231,8 @@ describe('End-to-End User Flow Simulations (Ground Truth)', () => {
       </ThemeProvider>
     );
 
-    // Verify ISAK sections display
+    // Verify ISAK sections display and wait for async relational lookups to settle
+    expect(await screen.findByText(/Atleta: Esteban Gomez/i)).toBeInTheDocument();
     expect(screen.getByText(/Ficha de Evaluación Antropométrica/i)).toBeInTheDocument();
     expect(screen.getByText(/Sección A: Datos Básicos & Evaluación/i)).toBeInTheDocument();
     expect(screen.getByText(/Sección B: Pliegues Cutáneos/i)).toBeInTheDocument();
@@ -328,7 +329,10 @@ describe('End-to-End User Flow Simulations (Ground Truth)', () => {
     // Render MeasurementShow with partial data
     render(
       <ThemeProvider theme={theme}>
-        <MemoryRouter initialEntries={[`/measurement/${partialMeasurement.id}/show`]}>
+        <MemoryRouter
+          initialEntries={[`/measurement/${partialMeasurement.id}/show`]}
+          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+        >
           <AdminContext dataProvider={backend.dataProvider} i18nProvider={i18nProvider}>
             <ShowContextProvider value={{ record: partialMeasurement, isPending: false }}>
               <MeasurementShowLayout />
@@ -338,7 +342,8 @@ describe('End-to-End User Flow Simulations (Ground Truth)', () => {
       </ThemeProvider>
     );
 
-    // Entered fields display their numeric value
+    // Entered fields display their numeric value after relational lookup settles
+    expect(await screen.findByText(/Atleta: Esteban Gomez/i)).toBeInTheDocument();
     expect(screen.getAllByText(/172 cm/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/68 kg/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/12 mm/i)).toBeInTheDocument();

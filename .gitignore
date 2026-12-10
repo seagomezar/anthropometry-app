@@ -26,6 +26,12 @@ yarn-debug.log*
 yarn-error.log*
 
 /cypress/videos
+/cypress/screenshots
+
+# Local recordings, audit reports & temporary directories
+/videos
+/*_DRIFT_REPORT.md
+.tmp-*
 
 # Stitch mockups & local scratch
 /detalle_de_somatotipo

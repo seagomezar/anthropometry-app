@@ -32,12 +32,25 @@ export const UserCreate = (props) => {
   };
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 800, margin: "0 auto" }}>
+    <Box
+      sx={{
+        p: { xs: 1, sm: 3 },
+        width: "100%",
+        maxWidth: 800,
+        minWidth: 0,
+        boxSizing: "border-box",
+        margin: "0 auto",
+      }}
+    >
       <Paper
         elevation={0}
         sx={{
           p: { xs: 2, md: 2.5 },
           mb: 3,
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           backgroundColor: "#faf7f2",
           border: "1px solid rgba(3, 37, 23, 0.18)",
           borderTop: "4px solid #1b3b2b",
@@ -51,6 +64,7 @@ export const UserCreate = (props) => {
           sx={{
             width: 48,
             height: 48,
+            flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
             color: "#fed269",
@@ -60,9 +74,9 @@ export const UserCreate = (props) => {
             border: "2px solid #c29b38",
           }}
         >
-          <PersonAddAlt1Icon fontSize="medium" />
+          <PersonAddAlt1Icon aria-hidden="true" fontSize="medium" />
         </Box>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="h5"
             sx={{
@@ -71,6 +85,7 @@ export const UserCreate = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("user_show.title", { _: "Expediente del Atleta" })}
@@ -85,6 +100,7 @@ export const UserCreate = (props) => {
               fontSize: "11px",
               display: "block",
               mt: 0.3,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("user_list.subtitle", {
@@ -98,6 +114,10 @@ export const UserCreate = (props) => {
         <SimpleForm
           defaultValues={defaultValues}
           sx={{
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             backgroundColor: "#fff",
             border: "1px solid rgba(3, 37, 23, 0.16)",
             borderLeft: "4px solid #1b3b2b",
@@ -117,11 +137,16 @@ export const UserCreate = (props) => {
           >
             {translate("myroot.identity")}
           </Typography>
-          <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-            <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
-              <TextInput source="firstname" isRequired fullWidth />
+          <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <TextInput
+                source="firstname"
+                autoComplete="given-name"
+                isRequired
+                fullWidth
+              />
             </Box>
-            <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
               <SelectInput
                 source="gender"
                 fullWidth
@@ -132,12 +157,17 @@ export const UserCreate = (props) => {
               />
             </Box>
           </Box>
-          <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-            <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
-              <TextInput source="lastname" isRequired fullWidth />
+          <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <TextInput
+                source="lastname"
+                autoComplete="family-name"
+                isRequired
+                fullWidth
+              />
             </Box>
             {!isNutritionist && (
-              <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
                 <ReferenceInput
                   label={translate("resources.user.fields.nutritionist")}
                   source="nutritionist_id"
@@ -148,12 +178,26 @@ export const UserCreate = (props) => {
             )}
           </Box>
           <Separator />
-          <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-            <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
-              <TextInput type="email" source="email" isRequired fullWidth />
+          <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <TextInput
+                type="email"
+                source="email"
+                autoComplete="email"
+                isRequired
+                fullWidth
+                slotProps={{
+                  htmlInput: {
+                    inputMode: "email",
+                    spellCheck: false,
+                    autoCapitalize: "none",
+                    autoCorrect: "off",
+                  },
+                }}
+              />
             </Box>
-            <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
-              <DateInput source="birthday" fullWidth />
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <DateInput source="birthday" autoComplete="bday" fullWidth />
             </Box>
           </Box>
           <Separator />
@@ -169,8 +213,25 @@ export const UserCreate = (props) => {
           >
             {translate("myroot.addressAndPhone")}
           </Typography>
-          <TextInput source="address" multiline fullWidth helperText={false} />
-          <TextInput source="phone" fullWidth helperText={false} />
+          <TextInput
+            source="address"
+            autoComplete="street-address"
+            multiline
+            fullWidth
+            helperText={false}
+          />
+          <TextInput
+            type="tel"
+            source="phone"
+            autoComplete="tel"
+            fullWidth
+            helperText={false}
+            slotProps={{
+              htmlInput: {
+                inputMode: "tel",
+              },
+            }}
+          />
         </SimpleForm>
       </Create>
     </Box>

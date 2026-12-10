@@ -1,19 +1,25 @@
-import { useTranslate, CreateButton } from "react-admin";
-import { Typography, Box } from "@mui/material";
+import React, { useId } from 'react';
+import { useTranslate, CreateButton } from 'react-admin';
+import { Typography, Box } from '@mui/material';
 
 export const Empty = () => {
   const translate = useTranslate();
+  const headingId = useId();
+
   return (
     <Box
-      textAlign="center"
-      m={1}
-      border={1}
-      borderColor="lightgrey"
       role="region"
-      aria-labelledby="empty-region-label"
+      aria-labelledby={headingId}
+      sx={{
+        textAlign: 'center',
+        m: 1,
+        p: 3,
+        border: 1,
+        borderColor: 'divider',
+      }}
     >
-      <Typography variant="h6" paragraph id="empty-region-label">
-        {translate("myroot.empty")}
+      <Typography variant="h6" component="h2" id={headingId} sx={{ mb: 2 }}>
+        {translate('myroot.empty')}
       </Typography>
       <CreateButton />
     </Box>

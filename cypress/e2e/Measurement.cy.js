@@ -1,241 +1,540 @@
 /// <reference types="cypress" />
 
-let hasDeleteBeingReach = false;
-const measurement = {
-  control: "1",
-  created_at: "2023-04-19T00:00:00Z",
-  creatinine: 1.2,
-  dm_elbow: 10,
-  dm_knee: 10,
-  dm_wrist: 10,
-  evaluation_date: "2023-04-19",
-  fitness_level: "Principiante",
-  height: 175,
-  id: 224,
-  notes: "test",
-  nutritionist_id: 1,
-  plg_abdominal: 10,
-  plg_armpit: 10,
-  plg_bicep: 10,
-  plg_calf: 10,
-  plg_chest: 10,
-  plg_subscapular: 10,
-  plg_suprailiac: 10,
-  plg_supraspinal: 10,
-  plg_thigh: 10,
-  plg_triceps: 10,
-  prm_arm: 30,
-  prm_arm_contracted: 32,
-  prm_calf: 36,
-  prm_chest: 90,
-  prm_hip: 100,
-  prm_thigh: 60,
-  prm_waist: 80,
-  referenced_somatotype_id: 2,
-  t3_t4: 3.5,
-  training_period: "2023-06-19",
-  triglycerides: 150,
-  updated_at: "2023-04-19T00:00:00Z",
-  uric_acid: 5.5,
-  user_id: 312,
-  weight: 75,
-  x: 1,
-  y: 1,
-}
+import { buildSchema, graphqlSync } from 'graphql';
+import { signSession } from '../../src/Providers/authProvider';
 
-describe('Measurement', () => {
+const HASURA_SDL = `
+  scalar timestamptz
+  scalar date
+  scalar numeric
+
+  input String_comparison_exp { _eq: String _ilike: String _like: String }
+  input Int_comparison_exp { _eq: Int _in: [Int!] }
+  input Boolean_comparison_exp { _eq: Boolean }
+  type AggregateFields { count: Int! }
+
+  input user_bool_exp {
+    _and: [user_bool_exp!]
+    id: Int_comparison_exp
+    firstname: String_comparison_exp
+    nutritionist_id: Int_comparison_exp
+  }
+  input user_order_by { id: String firstname: String }
+  type user {
+    id: Int!
+    firstname: String
+    lastname: String
+    email: String
+    gender: Boolean
+    nutritionist_id: Int
+    birthday: date
+    created_at: timestamptz
+    updated_at: timestamptz
+  }
+  type user_aggregate { aggregate: AggregateFields }
+
+  input nutritionist_bool_exp {
+    _and: [nutritionist_bool_exp!]
+    id: Int_comparison_exp
+    email: String_comparison_exp
+  }
+  input nutritionist_order_by { id: String }
+  type nutritionist {
+    id: Int!
+    firstname: String
+    lastname: String
+    email: String
+    password: String
+    created_at: timestamptz
+    updated_at: timestamptz
+  }
+  type nutritionist_aggregate { aggregate: AggregateFields }
+
+  input referenced_somatotype_bool_exp {
+    _and: [referenced_somatotype_bool_exp!]
+    id: Int_comparison_exp
+    sport: String_comparison_exp
+  }
+  input referenced_somatotype_order_by { id: String sport: String }
+  type referenced_somatotype {
+    id: Int!
+    sport: String
+    gender: Boolean
+    endomorph: numeric
+    mesomorph: numeric
+    ectomorph: numeric
+    x: numeric
+    y: numeric
+    created_at: timestamptz
+    updated_at: timestamptz
+  }
+  type referenced_somatotype_aggregate { aggregate: AggregateFields }
+
+  input measurement_bool_exp {
+    _and: [measurement_bool_exp!]
+    _or: [measurement_bool_exp!]
+    id: Int_comparison_exp
+    user_id: Int_comparison_exp
+    nutritionist_id: Int_comparison_exp
+    notes: String_comparison_exp
+  }
+  input measurement_insert_input {
+    user_id: Int
+    nutritionist_id: Int
+    referenced_somatotype_id: Int
+    control: numeric
+    training_period: String
+    evaluation_date: date
+    notes: String
+    weight: numeric
+    height: numeric
+    plg_triceps: numeric
+    plg_bicep: numeric
+    plg_subscapular: numeric
+    plg_suprailiac: numeric
+    plg_supraspinal: numeric
+    plg_abdominal: numeric
+    plg_thigh: numeric
+    plg_calf: numeric
+    plg_chest: numeric
+    plg_armpit: numeric
+    prm_arm: numeric
+    prm_arm_contracted: numeric
+    prm_wrist: numeric
+    prm_waist: numeric
+    prm_hip: numeric
+    prm_calf: numeric
+    prm_chest: numeric
+    prm_thigh: numeric
+    dm_elbow: numeric
+    dm_knee: numeric
+    dm_wrist: numeric
+    x: numeric
+    y: numeric
+    fitness_level: numeric
+    blood_pressure: String
+    glucose: String
+    hba1c: String
+    hemoglobin: String
+    cholesterol_total: String
+    cholesterol_hdl: String
+    cholesterol_ldl: String
+    triglycerides: String
+    creatinine: String
+    uric_acid: String
+    t3_t4: String
+    paraclinicals_notes: String
+  }
+  input measurement_set_input {
+    notes: String
+    weight: numeric
+    height: numeric
+  }
+  input measurement_pk_columns_input { id: Int! }
+  input measurement_order_by { id: String evaluation_date: String created_at: String }
+  type measurement {
+    id: Int!
+    user_id: Int
+    nutritionist_id: Int
+    referenced_somatotype_id: Int
+    control: numeric
+    training_period: String
+    evaluation_date: date
+    notes: String
+    weight: numeric
+    height: numeric
+    plg_triceps: numeric
+    plg_bicep: numeric
+    plg_subscapular: numeric
+    plg_suprailiac: numeric
+    plg_supraspinal: numeric
+    plg_abdominal: numeric
+    plg_thigh: numeric
+    plg_calf: numeric
+    plg_chest: numeric
+    plg_armpit: numeric
+    prm_arm: numeric
+    prm_arm_contracted: numeric
+    prm_wrist: numeric
+    prm_waist: numeric
+    prm_hip: numeric
+    prm_calf: numeric
+    prm_chest: numeric
+    prm_thigh: numeric
+    dm_elbow: numeric
+    dm_knee: numeric
+    dm_wrist: numeric
+    x: numeric
+    y: numeric
+    fitness_level: numeric
+    creatinine: String
+    uric_acid: String
+    triglycerides: String
+    t3_t4: String
+    created_at: timestamptz
+    updated_at: timestamptz
+  }
+  type measurement_aggregate { aggregate: AggregateFields }
+  type measurement_mutation_response { returning: [measurement!]! }
+
+  type Query {
+    user(where: user_bool_exp, limit: Int, offset: Int, order_by: [user_order_by!]): [user!]!
+    user_aggregate(where: user_bool_exp): user_aggregate!
+    nutritionist(where: nutritionist_bool_exp, limit: Int, offset: Int, order_by: [nutritionist_order_by!]): [nutritionist!]!
+    nutritionist_aggregate(where: nutritionist_bool_exp): nutritionist_aggregate!
+    referenced_somatotype(where: referenced_somatotype_bool_exp, limit: Int, offset: Int, order_by: [referenced_somatotype_order_by!]): [referenced_somatotype!]!
+    referenced_somatotype_aggregate(where: referenced_somatotype_bool_exp): referenced_somatotype_aggregate!
+    measurement(where: measurement_bool_exp, limit: Int, offset: Int, order_by: [measurement_order_by!]): [measurement!]!
+    measurement_aggregate(where: measurement_bool_exp): measurement_aggregate!
+  }
+
+  type Mutation {
+    insert_measurement(objects: [measurement_insert_input!]!): measurement_mutation_response
+    update_measurement_by_pk(pk_columns: measurement_pk_columns_input!, _set: measurement_set_input): measurement
+    delete_measurement(where: measurement_bool_exp!): measurement_mutation_response
+  }
+`;
+
+const HASURA_SCHEMA = buildSchema(HASURA_SDL);
+
+const extractSearchNeedle = (where) => {
+  if (!where) return '';
+  const serialized = JSON.stringify(where);
+  const match = serialized.match(/"_(?:i?like)"\s*:\s*"%?([^"%]+)%?"/i);
+  return match ? match[1].toLowerCase() : '';
+};
+
+const seedVerifiedSession = (win, payload) => {
+  const signed = signSession(payload);
+  const secret = window.sessionStorage.getItem('anthropometry_session_secret');
+  if (secret) {
+    win.sessionStorage.setItem('anthropometry_session_secret', secret);
+  }
+  win.localStorage.setItem('anthropometry_session', JSON.stringify(signed));
+  win.localStorage.setItem('atelier_tour_completed', 'true');
+  win.localStorage.removeItem('atelier_feature_preferences');
+};
+
+describe('Measurement E2E (Atelier Antropometría)', () => {
+  let measurements;
+
+  const users = [
+    {
+      id: 1,
+      firstname: 'Cypress',
+      lastname: 'User',
+      email: 'ejemplo@ejemplo.com',
+      gender: false,
+      birthday: '2002-03-02',
+      nutritionist_id: 1,
+      created_at: '2025-01-19T00:00:00Z',
+      updated_at: '2025-01-19T00:00:00Z',
+      __typename: 'user',
+    },
+  ];
+
+  const nutritionists = [
+    {
+      id: 1,
+      firstname: 'Andres',
+      lastname: 'Perez',
+      email: 'andres.perez@atelier.com',
+      password: null,
+      created_at: '2025-01-19T00:00:00Z',
+      updated_at: '2025-01-19T00:00:00Z',
+      __typename: 'nutritionist',
+    },
+  ];
+
+  const referencedSomatotypes = [
+    {
+      id: 1,
+      sport: 'Baloncesto',
+      gender: false,
+      endomorph: 2.5,
+      mesomorph: 4.2,
+      ectomorph: 3.1,
+      x: 0.6,
+      y: 2.8,
+      created_at: '2025-01-19T00:00:00Z',
+      updated_at: '2025-01-19T00:00:00Z',
+      __typename: 'referenced_somatotype',
+    },
+  ];
+
+  const baseMeasurement = {
+    id: 224,
+    user_id: 1,
+    nutritionist_id: 1,
+    referenced_somatotype_id: 1,
+    control: 1,
+    training_period: 'GENERAL',
+    evaluation_date: '2025-03-19',
+    notes: 'Control Inicial',
+    weight: 64.5,
+    height: 168.0,
+    plg_triceps: 11.2,
+    plg_bicep: 5.4,
+    plg_subscapular: 10.5,
+    plg_suprailiac: 12.4,
+    plg_supraspinal: 8.8,
+    plg_abdominal: 14.0,
+    plg_thigh: 16.2,
+    plg_calf: 9.5,
+    plg_chest: 6.5,
+    plg_armpit: 6.0,
+    prm_arm: 28.5,
+    prm_arm_contracted: 30.2,
+    prm_wrist: 15.4,
+    prm_waist: 70.0,
+    prm_hip: 95.0,
+    prm_calf: 35.5,
+    prm_chest: 88.0,
+    prm_thigh: 55.0,
+    dm_elbow: 6.2,
+    dm_knee: 8.9,
+    dm_wrist: 5.1,
+    x: 0.4,
+    y: 2.6,
+    fitness_level: 7,
+    creatinine: '0.9',
+    uric_acid: '4.5',
+    triglycerides: '95',
+    t3_t4: '2.1',
+    created_at: '2025-03-19T00:00:00Z',
+    updated_at: '2025-03-19T00:00:00Z',
+    __typename: 'measurement',
+  };
+
   beforeEach(() => {
-    cy.intercept('POST', 'https://nutrition-app.hasura.app/v1/graphql', (req) => {
-      console.log(req.body.operationName, req);
-      if (req.body.operationName === 'nutritionist') {
+    measurements = [{ ...baseMeasurement }];
+
+    cy.intercept('POST', '**/v1/graphql', (req) => {
+      const op = req.body?.operationName;
+      const query = req.body?.query || '';
+
+      if (op === 'IntrospectionQuery' || query.includes('__schema')) {
+        req.reply(
+          graphqlSync({
+            schema: HASURA_SCHEMA,
+            source: query,
+            variableValues: req.body?.variables,
+          })
+        );
+        return;
+      }
+
+      if (op === 'FindNutritionist') {
+        req.reply({ data: { nutritionist: nutritionists } });
+        return;
+      }
+
+      if (op === 'user') {
         req.reply({
-          data: {
-            items: (!hasDeleteBeingReach) ? [
-              {
-                address: 'calle26',
-                created_at: '2023-04-19T00:00:00',
-                email: 'ejemplo@gmail.com',
-                firstname: 'andres',
-                id: 1000,
-                lastname: 'perez',
-                password: null,
-                phone: '3122332344',
-                updated_at: '2023-04-19T00:00:00',
-                __typename: 'nutritionist',
-              },
-            ] : [],
-            total: {
-              aggregate: {
-                count: (!hasDeleteBeingReach) ? 1 : 0,
-                __typename: 'nutritionist_aggregate_fields',
-              },
-              __typename: 'nutritionist_aggregate',
-            },
-          },
-        });
-      } else if (req.body.operationName === 'user') {
-        console.log({ hasDeleteBeingReach })
-        req.reply({
-          data: {
-            items: (!hasDeleteBeingReach) ? [
-              {
-                address: 'cll 28c#3823',
-                birthday: '2002-03-02',
-                created_at: '2023-04-19T00:00:00',
-                email: 'ejemplo@ejemplo.com',
-                firstname: 'Cypress',
-                gender: 'F',
-                id: 1,
-                image: null,
-                lastname: 'User',
-                nutritionist_id: 1,
-                password: 'hashed_password',
-                phone: '311232234',
-                updated_at: '2023-04-19T00:00:00',
-                __typename: 'user',
-              },
-            ] : [],
-            total: {
-              aggregate: {
-                count: (!hasDeleteBeingReach) ? 1 : 0,
-                __typename: 'user_aggregate_fields',
-              },
-              __typename: 'user_aggregate',
-            },
-          },
-        });
-      } else if (req.body.operationName === 'referenced_somatotype') {
-        req.reply({
-          data: {
-            items: (!hasDeleteBeingReach) ? [
-              {
-                created_at: '2023-04-19T00:00:00',
-                ectomorph: 1,
-                endomorph: 1,
-                gender: 'F',
-                id: 1,
-                mesomorph: 1,
-                sport: 'Basketball',
-                updated_at: '2023-04-19T00:00:00',
-                x: 10,
-                y: 20,
-                __typename: 'referenced_somatotype',
-              },
-            ] : [],
-            total: {
-              aggregate: {
-                count: (!hasDeleteBeingReach) ? 1 : 0,
-                __typename: 'referenced_somatotype_aggregate_fields',
-              },
-              __typename: 'referenced_somatotype_aggregate',
-            },
-          },
-        });
-      } else if (req.body.operationName === 'delete_measurement') {
-        hasDeleteBeingReach = true;
-        req.reply({
-          data: {
-            data: {
-              returning: [
-                {
-                  ...measurement,
-                  __typename: 'measurement',
+          data: query.includes('returning:')
+            ? { returning: users }
+            : {
+                items: users,
+                total: {
+                  aggregate: { count: users.length, __typename: 'user_aggregate_fields' },
+                  __typename: 'user_aggregate',
                 },
-              ],
-              __typename: 'measurement_mutation_response',
-            },
-          },
+              },
         });
-      } else if (req.body.operationName === 'insert_measurement') {
+        return;
+      }
+
+      if (op === 'nutritionist') {
         req.reply({
-          data: {
-            data: {
-              returning: [
-                {
-                  ...measurement,
-                  __typename: 'measurement',
+          data: query.includes('returning:')
+            ? { returning: nutritionists }
+            : {
+                items: nutritionists,
+                total: {
+                  aggregate: { count: nutritionists.length, __typename: 'nutritionist_aggregate_fields' },
+                  __typename: 'nutritionist_aggregate',
                 },
-              ],
-              __typename: 'measurement_mutation_response',
-            },
-          },
+              },
         });
-      } else if (req.body.operationName === 'measurement') {
+        return;
+      }
+
+      if (op === 'referenced_somatotype') {
+        req.reply({
+          data: query.includes('returning:')
+            ? { returning: referencedSomatotypes }
+            : {
+                items: referencedSomatotypes,
+                total: {
+                  aggregate: {
+                    count: referencedSomatotypes.length,
+                    __typename: 'referenced_somatotype_aggregate_fields',
+                  },
+                  __typename: 'referenced_somatotype_aggregate',
+                },
+              },
+        });
+        return;
+      }
+
+      if (op === 'measurement') {
+        if (query.includes('returning:')) {
+          const targetId = Number(req.body?.variables?.where?.id?._eq);
+          const found = targetId ? measurements.filter((m) => m.id === targetId) : [];
+          req.reply({ data: { returning: found.length ? found : measurements.slice(0, 1) } });
+          return;
+        }
+        const needle = extractSearchNeedle(req.body?.variables?.where);
+        const filtered = needle
+          ? measurements.filter((m) => (m.notes || '').toLowerCase().includes(needle))
+          : measurements;
         req.reply({
           data: {
-            items: (!hasDeleteBeingReach) ? [
-              {
-                ...measurement,
-                __typename: 'measurement'
-              },
-            ] : [],
+            items: filtered,
             total: {
-              aggregate: {
-                count: (!hasDeleteBeingReach) ? 1 : 0,
-                __typename: 'measurement_aggregate_fields',
-              },
+              aggregate: { count: filtered.length, __typename: 'measurement_aggregate_fields' },
               __typename: 'measurement_aggregate',
             },
           },
         });
+        return;
       }
-    });
-    cy.visit('http://localhost:3000/nutrition-app#/measurements')
-  })
 
-  it('Measurement On Desktop', () => {
-    cy.viewport('macbook-13');
-    cy.get("#root > div > div > div > div > main > div.MuiDrawer-root.MuiDrawer-docked.RaSidebar-docked.css-9lo51-MuiDrawer-docked-RaSidebar-root > div > div > ul > a:nth-child(2)").click();
-    cy.get("#main-content > div > div > div.MuiToolbar-root.MuiToolbar-gutters.MuiToolbar-regular.css-vunk5k-MuiToolbar-root-RaListToolbar-root > div > a").click();
-    cy.get("#user_id").click();
-    cy.get("#user_id-option-0").click();
-    cy.get("#referenced_somatotype_id").click();
-    cy.get("#referenced_somatotype_id-option-0").click();
-    cy.get("#control").type("1");
-    cy.get("#nutritionist_id").click();
-    cy.get("#nutritionist_id-option-0").click();
-    cy.get("#training_period").type("AUMENTO DE M.M");
-    cy.get("#evaluation_date").type("2022-11-10");
-    cy.get("#notes").type("test");
-    cy.get("#weight").type("79.6");
-    cy.get("#height").type("181.3");
-    cy.get("#plg_triceps").type("7.8");
-    cy.get("#plg_bicep").type("4.3");
-    cy.get("#plg_subscapular").type("10.8");
-    cy.get("#plg_suprailiac").type("13.4");
-    cy.get("#plg_supraspinal").type("7.8");
-    cy.get("#plg_abdominal").type("13");
-    cy.get("#plg_thigh").type("7.4");
-    cy.get("#plg_calf").type("6.4");
-    cy.get("#plg_chest").type("0");
-    cy.get("#plg_armpit").type("0");
-    cy.get("#prm_arm").type("36.5");
-    cy.get("#prm_arm_contracted").type("39");
-    cy.get("#prm_wrist").type("0");
-    cy.get("#prm_waist").type("80");
-    cy.get("#prm_hip").type("99");
-    cy.get("#prm_calf").type("37");
-    cy.get("#prm_chest").type("0");
-    cy.get("#prm_thigh").type("0");
-    cy.get("#dm_elbow").type("7.5");
-    cy.get("#dm_knee").type("10.5");
-    cy.get("#dm_wrist").type("6.5");
-    cy.get("#x").type("-0.2");
-    cy.get("#y").type("8.3");
-    cy.get("#creatinine").type("0");
-    cy.get("#fitness_level").type("0");
-    cy.get("#t3_t4").type("0");
-    cy.get("#triglycerides").type("0");
-    cy.get("#uric_acid").type("0");
-    cy.get("#main-content > div > div > div > form > div.MuiToolbar-root.MuiToolbar-gutters.MuiToolbar-regular.RaToolbar-desktopToolbar.css-qmvuda-MuiToolbar-root-RaToolbar-root > div > button").click();
-    cy.get("#root > div > div > div > div > main > div.MuiDrawer-root.MuiDrawer-docked.RaSidebar-docked.css-9lo51-MuiDrawer-docked-RaSidebar-root > div > div > ul > a.MuiButtonBase-root.MuiMenuItem-root.MuiMenuItem-gutters.MuiMenuItem-root.MuiMenuItem-gutters.RaMenuItemLink-active.css-krc73u-MuiButtonBase-root-MuiMenuItem-root-RaMenuItemLink-root").click();
-    cy.get("#" + Cypress.$.escapeSelector("notes@_like")).click();
-    cy.get("#" + Cypress.$.escapeSelector("notes@_like")).type("test");
-    cy.get("#main-content > div > div > div.MuiPaper-root.MuiPaper-elevation.MuiPaper-rounded.MuiPaper-elevation1.MuiCard-root.RaList-content.css-bhp9pd-MuiPaper-root-MuiCard-root > ul > li > a > div").should('have.length', 1);
-    cy.get("#main-content > div > div > div.MuiPaper-root.MuiPaper-elevation.MuiPaper-rounded.MuiPaper-elevation1.MuiCard-root.RaList-content.css-bhp9pd-MuiPaper-root-MuiCard-root > ul > li > a > div").click();
-    cy.get("#main-content > div > div.MuiToolbar-root.MuiToolbar-gutters.MuiToolbar-regular.css-1q2ae6k-MuiToolbar-root-RaTopToolbar-root > a").click();
-    cy.get("#main-content > div > div.RaEdit-main > div > form > div.MuiToolbar-root.MuiToolbar-gutters.MuiToolbar-regular.RaToolbar-mobileToolbar.css-qmvuda-MuiToolbar-root-RaToolbar-root > div > button.MuiButtonBase-root.MuiIconButton-root.MuiIconButton-colorPrimary.MuiIconButton-sizeLarge.ra-delete-button.css-tt06me-MuiButtonBase-root-MuiIconButton-root-RaDeleteWithUndoButton-root").click();
-    cy.get("#main-content > div > div > div.MuiPaper-root.MuiPaper-elevation.MuiPaper-rounded.MuiPaper-elevation1.MuiCard-root.RaList-content.css-bhp9pd-MuiPaper-root-MuiCard-root > ul > li > a > div").should('have.length', 0);
+      if (op === 'insert_measurement') {
+        const input = req.body?.variables?.objects?.[0] || {};
+        const created = {
+          ...baseMeasurement,
+          ...input,
+          id: 225,
+          notes: input.notes || 'Control ISAK Abril',
+          __typename: 'measurement',
+        };
+        measurements = [...measurements, created];
+        req.reply({
+          data: {
+            data: {
+              returning: [created],
+              __typename: 'measurement_mutation_response',
+            },
+          },
+        });
+        return;
+      }
+
+      if (op === 'delete_measurement') {
+        const targetId = Number(req.body?.variables?.where?.id?._eq);
+        const deleted = measurements.filter((m) => !targetId || m.id === targetId);
+        measurements = targetId ? measurements.filter((m) => m.id !== targetId) : [];
+        req.reply({
+          data: {
+            data: {
+              returning: deleted,
+              __typename: 'measurement_mutation_response',
+            },
+          },
+        });
+      }
+    }).as('graphql');
   });
 
-})
+  it('creates, filters, and deletes an anthropometric measurement on desktop', () => {
+    cy.viewport(1280, 800);
+    cy.visit('/#/measurement', {
+      onBeforeLoad(win) {
+        seedVerifiedSession(win, {
+          id: 1,
+          fullName: 'Andres Perez',
+          email: 'andres.perez@atelier.com',
+          role: 'nutritionist',
+          nutritionistId: 1,
+        });
+      },
+    });
+
+    cy.contains('tbody tr', 'Control Inicial').should('be.visible');
+    cy.get('a[href="#/measurement/create"]').first().click();
+
+    cy.get('.ra-input-user_id input[role="combobox"]').click();
+    cy.get('[role="listbox"] [role="option"]').first().click();
+
+    cy.get('.ra-input-referenced_somatotype_id input[role="combobox"]').click();
+    cy.get('[role="listbox"] [role="option"]').first().click();
+
+    cy.get('input[name="control"]').type('2');
+    cy.get('input[name="training_period"]').type('COMPETITIVO');
+    cy.get('input[name="evaluation_date"]').type('2025-04-10');
+    cy.get('textarea[name="notes"], input[name="notes"]').first().type('Control ISAK Abril');
+    cy.get('input[name="weight"]').type('74.5');
+    cy.get('input[name="height"]').type('176.5');
+
+    cy.get('input[name="plg_triceps"]').type('8.2');
+    cy.get('input[name="plg_bicep"]').type('4.5');
+    cy.get('input[name="plg_subscapular"]').type('10.2');
+    cy.get('input[name="plg_suprailiac"]').type('12.0');
+    cy.get('input[name="plg_supraspinal"]').type('7.6');
+    cy.get('input[name="plg_abdominal"]').type('13.5');
+    cy.get('input[name="plg_thigh"]').type('9.4');
+    cy.get('input[name="plg_calf"]').type('6.8');
+    cy.get('input[name="plg_chest"]').type('6.0');
+    cy.get('input[name="plg_armpit"]').type('5.8');
+
+    cy.get('input[name="prm_arm"]').type('34.5');
+    cy.get('input[name="prm_arm_contracted"]').type('37.0');
+    cy.get('input[name="prm_wrist"]').type('16.8');
+    cy.get('input[name="prm_waist"]').type('78.0');
+    cy.get('input[name="prm_hip"]').type('96.0');
+    cy.get('input[name="prm_calf"]').type('37.5');
+    cy.get('input[name="prm_chest"]').type('98.0');
+    cy.get('input[name="prm_thigh"]').type('57.5');
+
+    cy.get('input[name="dm_elbow"]').type('7.0');
+    cy.get('input[name="dm_knee"]').type('9.6');
+    cy.get('input[name="dm_wrist"]').type('5.5');
+
+    cy.get('input[name="x"]').type('-0.4');
+    cy.get('input[name="y"]').type('5.2');
+    cy.get('input[name="fitness_level"]').type('8');
+
+    cy.get('input[name="creatinine"]').type('1.0');
+    cy.get('input[name="uric_acid"]').type('5.1');
+    cy.get('input[name="triglycerides"]').type('105');
+    cy.get('input[name="t3_t4"]').type('2.2');
+
+    cy.get('form button[type="submit"]:visible').first().click();
+
+    cy.hash().should('include', '/measurement/225');
+    cy.get('a[href="#/measurement"]').first().click();
+    cy.get('input[name="notes@_ilike"], input[name="notes@_like"]')
+      .first()
+      .clear()
+      .type('Control ISAK Abril');
+
+    cy.contains('tbody tr', 'Control ISAK Abril').should('be.visible');
+    cy.contains('tbody tr', 'Control ISAK Abril')
+      .find('.ra-delete-button')
+      .first()
+      .click();
+
+    cy.contains('tbody tr', 'Control ISAK Abril').should('not.exist');
+  });
+
+  it('renders MeasurementShow and Results without horizontal overflow at 320x568', () => {
+    cy.viewport(320, 568);
+    cy.visit('/#/results/224', {
+      onBeforeLoad(win) {
+        seedVerifiedSession(win, {
+          id: 1,
+          fullName: 'Andres Perez',
+          email: 'andres.perez@atelier.com',
+          role: 'nutritionist',
+          nutritionistId: 1,
+        });
+      },
+    });
+
+    cy.contains(/CONTROL #1/i).should('be.visible');
+    cy.window().then((win) => {
+      expect(win.document.documentElement.scrollWidth).to.be.at.most(win.innerWidth);
+    });
+  });
+});

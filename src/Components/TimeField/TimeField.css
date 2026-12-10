@@ -1,3 +1,7 @@
+.time-field {
+  font-variant-numeric: tabular-nums;
+}
+
 .placeholder {
-    color: purple;
+  color: var(--vintage-ink-muted, #424843);
 }

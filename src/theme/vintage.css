@@ -1,7 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
-
 /* Heritage Laboratory Core Variables */
 :root {
+  color-scheme: light;
   --vintage-parchment: #fcf9f4;
   --vintage-surface-low: #f6f3ee;
   --vintage-surface-container: #f0ede9;
@@ -13,12 +12,30 @@
   --vintage-ink: #1c1c19;
   --vintage-ink-muted: #424843;
   --vintage-ledger-border: rgba(3, 37, 23, 0.2);
+  accent-color: var(--vintage-forest-green);
+}
+
+/* Accessible Visually-Hidden Utility (.sr-only / .visually-hidden) */
+.sr-only:where(:not(:focus-within, :active)),
+.visually-hidden:where(:not(:focus-within, :active)),
+input.sr-only,
+input.visually-hidden {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
 }
 
 html, body {
   background-color: var(--vintage-parchment);
   color: var(--vintage-ink);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size-adjust: from-font;
   margin: 0;
   padding: 0;
   max-width: 100%;
@@ -30,13 +47,21 @@ html, body {
   overflow-x: hidden;
 }
 
-/* React-Admin Layout Containment - Prevents Flexbox Min-Width Auto Blowout */
+canvas {
+  display: block;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+/* React-Admin Layout Containment - Prevents Flexbox Min-Width Auto Blowout & 100vw Scrollbar Overflow */
 .RaLayout-root,
 div.layout,
 [class*="RaLayout-root"] {
   min-width: 0 !important;
   width: 100% !important;
-  max-width: 100vw !important;
+  max-width: 100% !important;
+  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden !important;
   box-sizing: border-box !important;
 }
@@ -46,6 +71,8 @@ div.layout,
   min-width: 0 !important;
   width: 100% !important;
   max-width: 100% !important;
+  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden !important;
   box-sizing: border-box !important;
 }
@@ -64,15 +91,37 @@ div.layout,
   flex: 1 1 0% !important;
   min-width: 0 !important;
   max-width: 100% !important;
+  overflow-x: hidden !important;
   box-sizing: border-box !important;
   padding: 16px 20px !important;
 }
 
+.RaSidebar-fixed,
+[class*="RaSidebar-fixed"] {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow-x: hidden !important;
+}
+
+.list-page,
+.show-page,
+.edit-page,
+.create-page,
 .RaList-main,
 .RaList-content,
+.RaShow-main,
+.RaShow-card,
+.RaEdit-main,
+.RaEdit-card,
+.RaCreate-main,
+.RaCreate-card,
 [class*="RaList-main"],
-[class*="RaList-content"] {
+[class*="RaList-content"],
+[class*="RaShow-"],
+[class*="RaEdit-"],
+[class*="RaCreate-"] {
   min-width: 0 !important;
+  width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
 }
@@ -80,43 +129,119 @@ div.layout,
 @media (max-width: 600px) {
   .RaLayout-content,
   [class*="RaLayout-content"] {
-    padding: 10px 8px !important;
+    padding: 8px 6px !important;
   }
 }
 
-/* Vintage Inner Table Scroll Container */
+/* Keep Floating Create Fab Below Modals & Hidden When Any Dialog Is Open */
+.RaCreateButton-floating,
+a.RaCreateButton-floating {
+  z-index: 900 !important;
+}
+
+body:has([role="dialog"]) .RaCreateButton-floating,
+body:has(.MuiDialog-root) .RaCreateButton-floating,
+body:has(.MuiModal-root) .RaCreateButton-floating {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Keyboard Focus Indicators (>=3:1 Non-Text Contrast on Light & Dark Surfaces) */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--vintage-forest-green);
+  outline-offset: 2px;
+}
+
+header.MuiAppBar-root :focus-visible,
+.MuiAppBar-root :focus-visible {
+  outline-color: var(--vintage-brass-light);
+}
+
+/* Touch & Pointer Target Minimum Sizing (WCAG 2.5.8 >=24px floor, >=36px compact controls, >=44px coarse pointer content controls) */
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), [role="button"], nav a) {
+  min-block-size: 24px;
+  min-inline-size: 24px;
+}
+
+.MuiIconButton-root,
+.MuiAutocomplete-popupIndicator,
+.MuiAutocomplete-clearIndicator {
+  min-width: 36px !important;
+  min-height: 36px !important;
+}
+
+@media (pointer: coarse) {
+  .RaLayout-content :where(button, [role="button"], select),
+  .RaSidebar-fixed .MuiMenuItem-root,
+  .brass-toggle {
+    min-block-size: 44px;
+  }
+}
+
+.MuiAutocomplete-hasPopupIcon.MuiAutocomplete-root .MuiAutocomplete-endAdornment,
+.MuiAutocomplete-hasClearIcon.MuiAutocomplete-root .MuiAutocomplete-endAdornment {
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+}
+
+/* Vintage Inner Table Scroll Container (Standard CSS Scrollbars + High-Contrast + Legacy Fallback) */
 .vintage-table-container {
+  --scrollbar-thumb: var(--vintage-brass-dark);
+  --scrollbar-track: #f6f3ee;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
 }
 
-.vintage-table-container::-webkit-scrollbar {
-  height: 8px;
+@media (prefers-contrast: more) {
+  .vintage-table-container {
+    --scrollbar-thumb: var(--vintage-forest-dark);
+    --scrollbar-track: #ffffff;
+  }
 }
 
-.vintage-table-container::-webkit-scrollbar-track {
-  background-color: #f6f3ee;
+@supports not (scrollbar-color: auto) {
+  .vintage-table-container::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  .vintage-table-container::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .vintage-table-container::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+  }
+
+  .vintage-table-container::-webkit-scrollbar-thumb:hover {
+    background: var(--vintage-forest-dark);
+  }
 }
 
-.vintage-table-container::-webkit-scrollbar-thumb {
-  background-color: var(--vintage-brass-gold);
-  border-radius: 4px;
-}
-
-.vintage-table-container::-webkit-scrollbar-thumb:hover {
-  background-color: var(--vintage-brass-dark);
-}
-
-/* Headings font */
+/* Headings, Body Copy Wrapping & Fallback Metric Stability */
 h1, h2, h3, h4, h5, h6, .vintage-serif {
   font-family: 'EB Garamond', Georgia, serif;
+  font-size-adjust: from-font;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  text-wrap: balance;
+}
+
+p, blockquote, li {
+  text-wrap: pretty;
 }
 
 /* Monospaced Metrics & Coordinates */
 .vintage-mono, .metric-number {
   font-family: 'JetBrains Mono', monospace;
+  font-size-adjust: from-font;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Ledger Borders & Plinth Cards */
@@ -131,38 +256,59 @@ h1, h2, h3, h4, h5, h6, .vintage-serif {
   border-radius: 4px;
 }
 
-/* Tactile Brass Toggle Switch from Stitch */
+/* Tactile Brass Toggle Switch from Stitch (48x36px Accessible Touch Hitbox) */
 .brass-toggle {
   appearance: none;
   -webkit-appearance: none;
-  width: 46px;
-  height: 24px;
-  background: #e5e2dd;
-  border-radius: 12px;
+  width: 48px;
+  height: 36px;
+  min-width: 48px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
   position: relative;
   outline: none;
   cursor: pointer;
-  border: 1px solid rgba(119, 90, 0, 0.35);
-  transition: background 0.25s ease, border-color 0.25s ease;
   vertical-align: middle;
   display: inline-block;
+  flex-shrink: 0;
+}
+
+.brass-toggle::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 1px;
+  width: 46px;
+  height: 24px;
+  box-sizing: border-box;
+  background: #e5e2dd;
+  border-radius: 12px;
+  border: 1px solid rgba(119, 90, 0, 0.35);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .brass-toggle::after {
   content: '';
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
+  top: 8px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
   background: linear-gradient(135deg, #ffdf99 0%, #ecc15a 50%, #c29b38 100%);
   border-radius: 50%;
   border: 1px solid #775a00;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.6);
-  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
 }
 
-.brass-toggle:checked {
+.brass-toggle:checked::before {
   background: #c7ebd4;
   border-color: var(--vintage-forest-green);
 }
@@ -172,9 +318,10 @@ h1, h2, h3, h4, h5, h6, .vintage-serif {
   background: linear-gradient(135deg, #ffeaad 0%, #fed269 50%, #d4a737 100%);
 }
 
-.brass-toggle:focus {
-  outline: 2px solid rgba(194, 155, 56, 0.5);
+.brass-toggle:focus-visible {
+  outline: 2px solid var(--vintage-forest-green);
   outline-offset: 2px;
+  border-radius: 12px;
 }
 
 /* Status Pill Badges */
@@ -219,6 +366,8 @@ div.RaList-actions,
   justify-content: space-between !important;
   gap: 10px !important;
   box-sizing: border-box !important;
+  width: 100% !important;
+  min-width: 0 !important;
   max-width: 100% !important;
   min-height: auto !important;
 }
@@ -235,24 +384,35 @@ div.RaList-actions,
   flex-wrap: wrap !important;
   align-items: center !important;
   gap: 10px !important;
-  flex: 1 1 auto !important;
+  flex: 1 1 180px !important;
   margin: 0 !important;
   padding: 0 !important;
-  min-width: 200px !important;
+  min-width: 0 !important;
   max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.RaList-actions .filter-field,
+[class*="RaListToolbar-root"] .filter-field {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
 }
 
 .RaList-actions form .MuiFormControl-root,
 [class*="RaListToolbar-root"] form .MuiFormControl-root {
-  min-width: 180px;
+  min-width: 0 !important;
+  width: 220px;
   max-width: 100% !important;
   margin: 0 !important;
+  box-sizing: border-box !important;
 }
 
 .RaList-actions form .MuiOutlinedInput-root,
 [class*="RaListToolbar-root"] form .MuiOutlinedInput-root {
   background-color: #ffffff !important;
   border-radius: 2px !important;
+  max-width: 100% !important;
 }
 
 .RaList-actions .RaTopToolbar-root,
@@ -267,9 +427,16 @@ div.RaList-actions,
   margin: 0 !important;
   display: flex !important;
   flex-direction: row !important;
+  flex-wrap: wrap !important;
+  flex: 0 1 auto !important;
   align-items: center !important;
+  justify-content: flex-end !important;
   gap: 8px !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
   min-height: unset !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
 }
 
 @media (max-width: 600px) {
@@ -277,6 +444,7 @@ div.RaList-actions,
   div.RaList-actions,
   [class*="RaListToolbar-root"] {
     flex-direction: column !important;
+    flex-wrap: nowrap !important;
     align-items: stretch !important;
     padding: 8px 10px !important;
     gap: 8px !important;
@@ -285,20 +453,39 @@ div.RaList-actions,
   .RaList-actions form,
   .RaList-actions [class*="RaFilterForm-root"],
   [class*="RaListToolbar-root"] form {
+    flex: 0 0 auto !important;
     width: 100% !important;
-    min-width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .RaList-actions .filter-field,
+  [class*="RaListToolbar-root"] .filter-field {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .RaList-actions .RaFilterFormInput-spacer,
+  [class*="RaListToolbar-root"] .RaFilterFormInput-spacer {
+    display: none !important;
   }
 
   .RaList-actions form .MuiFormControl-root,
   [class*="RaListToolbar-root"] form .MuiFormControl-root {
     width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
 
   .RaList-actions .RaTopToolbar-root,
   .RaList-actions [class*="RaTopToolbar-root"],
   .RaList-actions .MuiToolbar-root,
   [class*="RaListToolbar-root"] [class*="RaTopToolbar-root"] {
+    flex: 0 0 auto !important;
     width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
     justify-content: flex-end !important;
     padding: 4px 0 0 0 !important;
   }
@@ -316,4 +503,3 @@ div.RaList-actions,
   gap: 6px !important;
   padding: 8px 12px !important;
 }
-

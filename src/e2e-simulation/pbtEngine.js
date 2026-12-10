@@ -158,6 +158,9 @@ export class ArbitraryGenerators {
       cholesterol_ldl: this.prng.pick([90, 130, 160, null, undefined]),
       triglycerides: this.prng.pick([110, 150, 220, 0, null, undefined, '130']),
       hemoglobin: this.prng.pick([13.5, 15.0, 12.2, null, undefined]),
+      creatinine: this.prng.pick([0.8, 1.0, 1.2, 1.5, 0, null, undefined, '0.95']),
+      uric_acid: this.prng.pick([4.2, 5.5, 6.8, 7.5, 0, null, undefined, '5.1']),
+      t3_t4: this.prng.pick(['Normal', 'TSH 2.1 / T4L 1.2', '1.1 / 8.5', '', null, undefined]),
       paraclinicals_notes: this.prng.pick(['Perfil lipídico de control', 'Ayuno 12h', '', null, undefined]),
     };
   }
@@ -191,6 +194,7 @@ export class ArbitraryGenerators {
 
       m.prm_arm = this.perimeter();
       m.prm_arm_contracted = this.perimeter();
+      m.prm_wrist = this.perimeter();
       m.prm_waist = this.perimeter();
       m.prm_hip = this.perimeter();
       m.prm_calf = this.perimeter();

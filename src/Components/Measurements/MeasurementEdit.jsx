@@ -27,7 +27,7 @@ const MeasurementEditView = ({ isNutritionist, permissions }) => {
             backgroundColor: "#fffaf9",
           }}
         >
-          <ShieldIcon sx={{ fontSize: 56, color: "#ba1a1a", mb: 1.5 }} />
+          <ShieldIcon aria-hidden="true" sx={{ fontSize: 56, color: "#ba1a1a", mb: 1.5 }} />
           <Typography
             variant="h5"
             sx={{
@@ -90,25 +90,39 @@ export const MeasurementEdit = (props) => {
   const isNutritionist = permissions?.role === "nutritionist";
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 920, margin: "0 auto" }}>
+    <Box
+      sx={{
+        p: { xs: 1, sm: 3 },
+        width: "100%",
+        maxWidth: 920,
+        minWidth: 0,
+        boxSizing: "border-box",
+        margin: "0 auto",
+      }}
+    >
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 2, md: 2.5 },
+          p: { xs: 1.75, sm: 2, md: 2.5 },
           mb: 3,
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           backgroundColor: "#faf7f2",
           border: "1px solid rgba(3, 37, 23, 0.18)",
           borderTop: "4px solid #c29b38",
           borderRadius: "2px",
           display: "flex",
           alignItems: "center",
-          gap: 2,
+          gap: { xs: 1.5, sm: 2 },
         }}
       >
         <Box
           sx={{
-            width: 48,
-            height: 48,
+            width: { xs: 42, sm: 48 },
+            height: { xs: 42, sm: 48 },
+            flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
             color: "#fed269",
@@ -118,9 +132,9 @@ export const MeasurementEdit = (props) => {
             border: "2px solid #c29b38",
           }}
         >
-          <EditNoteIcon fontSize="medium" />
+          <EditNoteIcon aria-hidden="true" fontSize="medium" />
         </Box>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="h5"
             sx={{
@@ -129,6 +143,8 @@ export const MeasurementEdit = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              fontSize: { xs: "19px", sm: "24px" },
+              overflowWrap: "anywhere",
             }}
           >
             {translate("measurement_form.edit_title", {
@@ -145,6 +161,7 @@ export const MeasurementEdit = (props) => {
               fontSize: "11px",
               display: "block",
               mt: 0.3,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("measurement_form.subtitle", {

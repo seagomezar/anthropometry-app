@@ -7,20 +7,58 @@ import {
   useTranslate,
   required,
 } from "react-admin";
-import { Box, Typography, Paper } from "@mui/material";
+import { Box, Typography, Paper, Grid, FormControl } from "@mui/material";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import { Separator } from "../Separator/Separator";
+import { hashPassword } from "../../Utils/cryptoUtils";
+
+const CleanFormControl = React.forwardRef(function CleanFormControl(
+  {
+    InputProps: _InputProps,
+    inputProps: _inputProps,
+    InputLabelProps: _InputLabelProps,
+    SelectProps: _SelectProps,
+    FormHelperTextProps: _FormHelperTextProps,
+    ownerState: _ownerState,
+    ...rest
+  },
+  ref
+) {
+  return <FormControl ref={ref} {...rest} />;
+});
+const muiV9InputSlots = { root: CleanFormControl };
 
 export const NutritionistCreate = (props) => {
   const translate = useTranslate();
 
+  const transform = async (data) => {
+    const payload = { ...data };
+    if (payload.password) {
+      payload.password = await hashPassword(payload.password);
+    }
+    return payload;
+  };
+
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 800, margin: "0 auto" }}>
+    <Box
+      sx={{
+        p: { xs: 1, sm: 3 },
+        width: "100%",
+        maxWidth: 800,
+        minWidth: 0,
+        boxSizing: "border-box",
+        margin: "0 auto",
+      }}
+    >
       <Paper
         elevation={0}
         sx={{
           p: { xs: 2, md: 2.5 },
           mb: 3,
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
           backgroundColor: "#faf7f2",
           border: "1px solid rgba(3, 37, 23, 0.18)",
           borderTop: "4px solid #1b3b2b",
@@ -34,6 +72,7 @@ export const NutritionistCreate = (props) => {
           sx={{
             width: 48,
             height: 48,
+            flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
             color: "#fed269",
@@ -43,9 +82,9 @@ export const NutritionistCreate = (props) => {
             border: "2px solid #c29b38",
           }}
         >
-          <PersonAddAlt1Icon fontSize="medium" />
+          <PersonAddAlt1Icon aria-hidden="true" fontSize="medium" />
         </Box>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="h5"
             sx={{
@@ -54,6 +93,7 @@ export const NutritionistCreate = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("auth.create_specialist", {
@@ -70,6 +110,7 @@ export const NutritionistCreate = (props) => {
               fontSize: "11px",
               display: "block",
               mt: 0.3,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("nutritionist_list.subtitle", {
@@ -79,9 +120,13 @@ export const NutritionistCreate = (props) => {
         </Box>
       </Paper>
 
-      <Create component="div" {...props}>
+      <Create component="div" transform={transform} {...props}>
         <SimpleForm
           sx={{
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            boxSizing: "border-box",
             backgroundColor: "#fff",
             border: "1px solid rgba(3, 37, 23, 0.16)",
             borderLeft: "4px solid #1b3b2b",
@@ -102,50 +147,82 @@ export const NutritionistCreate = (props) => {
             {translate("myroot.identity", { _: "Identidad del Profesional" })}
           </Typography>
 
-          <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-            <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
+          <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
               <TextInput
                 source="firstname"
+                autoComplete="given-name"
                 validate={required()}
                 fullWidth
-                label="Nombre(s)"
+                slots={muiV9InputSlots}
+                label={translate("resources.nutritionist.fields.firstname", {
+                  _: "Nombre(s)",
+                })}
               />
-            </Box>
-            <Box flex={1} ml={{ xs: 0, sm: "0.5em" }}>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
               <TextInput
                 source="lastname"
+                autoComplete="family-name"
                 validate={required()}
                 fullWidth
-                label="Apellido(s)"
+                slots={muiV9InputSlots}
+                label={translate("resources.nutritionist.fields.lastname", {
+                  _: "Apellido(s)",
+                })}
               />
-            </Box>
-          </Box>
-
-          <Box display={{ xs: "block", sm: "flex", width: "100%" }}>
-            <Box flex={1} mr={{ xs: 0, sm: "0.5em" }}>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
               <TextInput
                 type="email"
                 source="email"
+                autoComplete="email"
                 validate={required()}
                 fullWidth
-                label="Correo Electrónico Oficial"
+                slots={muiV9InputSlots}
+                slotProps={{
+                  htmlInput: {
+                    inputMode: "email",
+                    spellCheck: false,
+                    autoCapitalize: "none",
+                    autoCorrect: "off",
+                  },
+                }}
+                label={translate("resources.nutritionist.fields.email", {
+                  _: "Correo Electrónico Oficial",
+                })}
               />
-            </Box>
-            <Box flex={1} ml={{ xs: 0, sm: "0.5em" }}>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
               <TextInput
+                type="tel"
                 source="phone"
+                autoComplete="tel"
                 fullWidth
-                label="Teléfono / Contacto"
+                slots={muiV9InputSlots}
+                slotProps={{
+                  htmlInput: {
+                    inputMode: "tel",
+                  },
+                }}
+                label={translate("resources.nutritionist.fields.phone", {
+                  _: "Teléfono / Contacto",
+                })}
               />
-            </Box>
-          </Box>
-
-          <TextInput
-            source="address"
-            multiline
-            fullWidth
-            label="Dirección de Consulta o Despacho"
-          />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextInput
+                source="address"
+                autoComplete="street-address"
+                multiline
+                fullWidth
+                slots={muiV9InputSlots}
+                label={translate("resources.nutritionist.fields.address", {
+                  _: "Dirección de Consulta o Despacho",
+                })}
+              />
+            </Grid>
+          </Grid>
 
           <Separator />
 
@@ -162,15 +239,23 @@ export const NutritionistCreate = (props) => {
             {translate("myroot.password", { _: "Credenciales de Acceso" })}
           </Typography>
 
-          <Box sx={{ maxWidth: 400 }}>
-            <PasswordInput
-              source="password"
-              validate={required()}
-              fullWidth
-              label="Contraseña Inicial"
-              helperText="El especialista utilizará esta contraseña para ingresar a su cuaderno de pacientes."
-            />
-          </Box>
+          <Grid container spacing={2} sx={{ width: "100%" }}>
+            <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
+              <PasswordInput
+                source="password"
+                autoComplete="new-password"
+                validate={required()}
+                fullWidth
+                slots={muiV9InputSlots}
+                label={translate("nutritionist_form.initial_password", {
+                  _: "Contraseña Inicial",
+                })}
+                helperText={translate("nutritionist_form.initial_password_help", {
+                  _: "El especialista utilizará esta contraseña para ingresar a su cuaderno de pacientes.",
+                })}
+              />
+            </Grid>
+          </Grid>
         </SimpleForm>
       </Create>
     </Box>

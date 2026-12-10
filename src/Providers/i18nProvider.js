@@ -6,7 +6,7 @@ import { en } from "./translations/en";
 const translations = { en, es };
 
 export const i18nProvider = polyglotI18nProvider(
-  (locale) => translations[locale],
+  (locale) => (Object.hasOwn(translations, locale) ? translations[locale] : es),
   "es", // default locale
   [
     { locale: "en", name: "English" },

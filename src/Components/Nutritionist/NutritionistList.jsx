@@ -5,7 +5,6 @@ import {
   Datagrid,
   DateField,
   EmailField,
-  List,
   TextField,
   EditButton,
   DeleteButton,
@@ -13,33 +12,42 @@ import {
   useTranslate,
   useListContext,
 } from "react-admin";
-import { useMediaQuery, Box, Typography, Paper, Chip } from "@mui/material";
+import { SafeList as List } from "../Layout/SafeList";
+import { useMediaQuery, Box, Typography, Paper, Chip, FormControl } from "@mui/material";
 import BadgeIcon from "@mui/icons-material/Badge";
 
-const nutricionistaFilters = [
-  <TextInput
-    key="search"
-    label="Search"
-    source="firstname@_like"
-    alwaysOn
-    sx={{
-      "& .MuiOutlinedInput-root": {
-        backgroundColor: "#fcf9f4",
-        borderRadius: "2px",
-        fontFamily: "'Inter', sans-serif",
-        "& fieldset": {
-          borderColor: "rgba(3, 37, 23, 0.25)",
-        },
-        "&:hover fieldset": {
-          borderColor: "#1b3b2b",
-        },
-        "&.Mui-focused fieldset": {
-          borderColor: "#c29b38",
-        },
-      },
-    }}
-  />,
-];
+const CleanFormControl = React.forwardRef(function CleanFormControl(
+  {
+    InputProps: _InputProps,
+    inputProps: _inputProps,
+    InputLabelProps: _InputLabelProps,
+    SelectProps: _SelectProps,
+    FormHelperTextProps: _FormHelperTextProps,
+    ownerState: _ownerState,
+    ...rest
+  },
+  ref
+) {
+  return <FormControl ref={ref} {...rest} />;
+});
+const muiV9InputSlots = { root: CleanFormControl };
+
+const filterInputStyles = {
+  "& .MuiOutlinedInput-root": {
+    backgroundColor: "#fcf9f4",
+    borderRadius: "2px",
+    fontFamily: "'Inter', sans-serif",
+    "& fieldset": {
+      borderColor: "rgba(3, 37, 23, 0.25)",
+    },
+    "&:hover fieldset": {
+      borderColor: "#1b3b2b",
+    },
+    "&.Mui-focused fieldset": {
+      borderColor: "#c29b38",
+    },
+  },
+};
 
 const NutritionistListHeader = () => {
   const translate = useTranslate();
@@ -52,6 +60,10 @@ const NutritionistListHeader = () => {
       sx={{
         p: { xs: 2, md: 2.5 },
         mb: 2.5,
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
         backgroundColor: "#faf7f2",
         border: "1px solid rgba(3, 37, 23, 0.18)",
         borderTop: "4px solid #c29b38",
@@ -63,11 +75,12 @@ const NutritionistListHeader = () => {
         gap: 2,
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
         <Box
           sx={{
             width: 44,
             height: 44,
+            flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
             color: "#fed269",
@@ -77,9 +90,9 @@ const NutritionistListHeader = () => {
             border: "2px solid #c29b38",
           }}
         >
-          <BadgeIcon fontSize="small" />
+          <BadgeIcon aria-hidden="true" fontSize="small" />
         </Box>
-        <Box>
+        <Box sx={{ minWidth: 0 }}>
           <Typography
             variant="h5"
             sx={{
@@ -88,6 +101,8 @@ const NutritionistListHeader = () => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              fontSize: { xs: "20px", sm: "24px" },
+              overflowWrap: "anywhere",
             }}
           >
             {translate("nutritionist_list.title", {
@@ -104,6 +119,7 @@ const NutritionistListHeader = () => {
               fontSize: "11px",
               display: "block",
               mt: 0.3,
+              overflowWrap: "anywhere",
             }}
           >
             {translate("nutritionist_list.subtitle", {
@@ -210,14 +226,45 @@ const NutritionistListLedgerFooter = () => {
 };
 
 export const NutritionistList = () => {
+  const translate = useTranslate();
   const isSmall = useMediaQuery((theme) => theme.breakpoints.down("sm"));
 
+  const nutricionistaFilters = [
+    <TextInput
+      key="search"
+      label={translate("ra.action.search", { _: "Buscar" })}
+      source="firstname@_ilike"
+      alwaysOn
+      slots={muiV9InputSlots}
+      slotProps={{
+        htmlInput: {
+          inputMode: "search",
+          spellCheck: false,
+          autoCapitalize: "none",
+          autoCorrect: "off",
+          enterKeyHint: "search",
+        },
+      }}
+      sx={filterInputStyles}
+    />,
+  ];
+
   return (
-    <Box sx={{ p: { xs: 1, sm: 2 }, width: "100%", maxWidth: "100%", boxSizing: "border-box" }}>
+    <Box sx={{ p: { xs: 1, sm: 2 }, width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box" }}>
       <List filters={nutricionistaFilters} component="div">
         <NutritionistListHeader />
         {isSmall ? (
           <SimpleList
+            sx={{
+              width: "100%",
+              maxWidth: "100%",
+              minWidth: 0,
+              "& .MuiListItemText-root": {
+                minWidth: 0,
+                overflowWrap: "anywhere",
+                wordBreak: "break-word",
+              },
+            }}
             primaryText={(record) => `${record.firstname || ""} ${record.lastname || ""}`}
             secondaryText={(record) => `${record.email || ""} • ${record.phone || ""}`}
             tertiaryText={(record) => (
@@ -249,6 +296,11 @@ export const NutritionistList = () => {
             }}
           >
             <Box
+              role="region"
+              tabIndex={0}
+              aria-label={translate("nutritionist_list.title", {
+                _: "Directorio del Cuerpo de Especialistas",
+              })}
               className="vintage-table-container"
               sx={{
                 width: "100%",
@@ -259,6 +311,7 @@ export const NutritionistList = () => {
             >
               <Datagrid
                 rowClick="show"
+                bulkActionButtons={false}
                 sx={{
                   width: "100%",
                   minWidth: 950,

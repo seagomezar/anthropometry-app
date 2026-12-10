@@ -9,15 +9,25 @@ vi.mock('react-admin', () => ({
 }));
 
 describe('ForgotPasswordModal Component', () => {
-  it('renders assistance modal when open', () => {
+  it('renders honest assistance modal when open with accessible dialog title and email hints', () => {
     render(<ForgotPasswordModal open={true} onClose={vi.fn()} />);
-    expect(screen.getByText(/Asistencia para Acceso/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/especialista@anthropometry.com/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: /Asistencia para Acceso/i })
+    ).toBeInTheDocument();
+
+    const emailInput = screen.getByPlaceholderText(/especialista@anthropometry.com/i);
+    expect(emailInput).toHaveAttribute('name', 'email');
+    expect(emailInput).toHaveAttribute('type', 'email');
+    expect(emailInput).toHaveAttribute('autocomplete', 'email');
+    expect(emailInput).toHaveAttribute('inputmode', 'email');
+    expect(emailInput).toHaveAttribute('spellcheck', 'false');
+    expect(emailInput).toHaveAttribute('enterkeyhint', 'send');
+    expect(screen.getByRole('button', { name: /Cancelar/i })).toHaveAttribute('type', 'button');
   });
 
-  it('submits email and displays registration confirmation', async () => {
-    vi.spyOn(authProvider, 'requestPasswordAssistance').mockResolvedValue({
-      recognized: true,
+  it('submits email without account enumeration and displays honest Clinic Administrator reset guidance', async () => {
+    const spy = vi.spyOn(authProvider, 'requestPasswordAssistance').mockResolvedValue({
+      status: 'manual_assistance_required',
       email: 'carolina.gomez@anthropometry.com',
     });
 
@@ -30,8 +40,14 @@ describe('ForgotPasswordModal Component', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByText(/Protocolo de Restablecimiento Registrado/i)).toBeInTheDocument();
-      expect(screen.getByText(/Canal de Soporte Directo/i)).toBeInTheDocument();
+      expect(spy).toHaveBeenCalledWith('carolina.gomez@anthropometry.com');
+      expect(
+        screen.getByText(/Solicite el Restablecimiento al Administrador/i)
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(/no envía enlaces ni notificaciones automáticas/i)
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Administración de la Clínica/i)).toBeInTheDocument();
     });
   });
 });
