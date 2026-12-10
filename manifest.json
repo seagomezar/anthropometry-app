@@ -1,6 +1,7 @@
 {
-  "short_name": "Rave Nutrición",
-  "name": "Rave Nutrition - Antropometría y Somatocarta",
+  "lang": "es",
+  "short_name": "Atelier",
+  "name": "Atelier Antropometría",
   "icons": [
     {
       "src": "./favicon.ico",
@@ -28,5 +29,5 @@
   "start_url": "./",
   "display": "standalone",
   "theme_color": "#1b3b2b",
-  "background_color": "#1b3b2b"
+  "background_color": "#fcf9f4"
 }
