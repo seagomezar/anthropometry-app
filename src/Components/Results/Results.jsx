@@ -105,7 +105,7 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
       >
         <Table size="small" sx={{ width: '100%', tableLayout: 'auto' }}>
           <caption id={captionId} className="sr-only">
-            {subtitle ? `${title} — ${subtitle}` : title}
+            {subtitle ? `${title} | ${subtitle}` : title}
           </caption>
           <TableHead>
             <TableRow>
@@ -195,7 +195,11 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                     overflowWrap: 'break-word',
                   }}
                 >
-                  <Typography variant="body2" component="span" sx={{ fontWeight: 500, fontSize: { xs: '12px', sm: '13px' } }}>
+                  <Typography
+                    variant="body2"
+                    component="span"
+                    sx={{ fontWeight: 500, fontSize: { xs: '12px', sm: '13px' } }}
+                  >
                     {row.label}
                   </Typography>
                 </TableCell>
@@ -260,38 +264,8 @@ export const Results = React.memo(() => {
     id: measurementId,
   });
   const { permissions } = usePermissions();
-  const [user, setUser] = React.useState();
-  const [result, setResult] = React.useState({
-    activeMass: null,
-    complexion: 0,
-    conicIndex: 0,
-    desiredFat2MethodPercentage: null,
-    desiredWeight: 0,
-    desiredIMC: 0,
-    ectomorph: 0,
-    endoFactor: 0,
-    endomorph: 0,
-    fatWeight: null,
-    faulknerFatPercentage: null,
-    freeFatWeight: null,
-    iaks: null,
-    imc: 0,
-    mesomorph: 0,
-    parizcovaFatPercentage: null,
-    ponderalIndex: 0,
-    raizPT: 0,
-    residualWeight: 0,
-    resultX: 0,
-    resultY: 0,
-    sumOfPlgs: 0,
-    sumaPlieguesEndo: 0,
-    yhaszFatPercentage: null,
-  });
-  const [referecedSomatotype, setReferencedSomatotype] =
-    React.useState({
-      x: 0,
-      y: 0,
-    });
+  const [user, setUser] = React.useState(null);
+  const [loadedRefSomatotype, setLoadedRefSomatotype] = React.useState(null);
   const dataProvider = useDataProvider();
 
   const formatMetric = (val, decimals = 2) =>
@@ -300,26 +274,19 @@ export const Results = React.memo(() => {
       : parseFloat(val).toFixed(decimals);
 
   React.useEffect(() => {
-    if (!data) return;
+    let active = true;
+    if (!data) return () => { active = false; };
 
     if (data.user_id) {
       dataProvider
         .getOne('user', { id: data.user_id })
         .then((res) => {
-          const userData = res.data || res;
-          setResult(
-            generateResults(
-              data,
-              data.height,
-              data.weight,
-              isMaleGender(userData?.gender)
-            )
-          );
-          setUser(userData);
+          if (!active) return;
+          setUser(res?.data || res || null);
         })
         .catch((err) => console.warn('Error fetching user for results:', err));
     } else {
-      setResult(generateResults(data, data.height, data.weight, true));
+      setUser(null);
     }
 
     if (data.referenced_somatotype_id) {
@@ -328,13 +295,38 @@ export const Results = React.memo(() => {
           id: data.referenced_somatotype_id,
         })
         .then((r) => {
-          setReferencedSomatotype(r.data || r);
+          if (!active) return;
+          const refRecord = r?.data || r || null;
+          setLoadedRefSomatotype(
+            refRecord && Object.keys(refRecord).length > 0 ? refRecord : null
+          );
         })
-        .catch((err) => console.warn('Error fetching somatotype for results:', err));
+        .catch((err) =>
+          console.warn('Error fetching somatotype for results:', err)
+        );
     } else {
-      setReferencedSomatotype({ x: 0, y: 0 });
+      setLoadedRefSomatotype(null);
     }
+
+    return () => {
+      active = false;
+    };
   }, [data, dataProvider]);
+
+  const result = React.useMemo(() => {
+    if (!data) {
+      return generateResults(null, 0, 0, true);
+    }
+    const genderVal = user ? isMaleGender(user.gender) : true;
+    return generateResults(data, data.height, data.weight, genderVal, {
+      birthday: user?.birthday,
+      evaluationDate: data?.evaluation_date,
+      userTargets: user,
+      referenceSomatotype: loadedRefSomatotype,
+    });
+  }, [data, user, loadedRefSomatotype]);
+
+  const scatterReferencePoint = loadedRefSomatotype || { x: 0, y: 0 };
 
   if (isLoading || !data) {
     return (
@@ -351,7 +343,8 @@ export const Results = React.memo(() => {
   const isNutritionist = permissions?.role === 'nutritionist';
   const isUnauthorized =
     isNutritionist &&
-    (!data.nutritionist_id || Number(data.nutritionist_id) !== Number(permissions?.nutritionistId));
+    (!data.nutritionist_id ||
+      Number(data.nutritionist_id) !== Number(permissions?.nutritionistId));
 
   if (isUnauthorized) {
     return (
@@ -410,6 +403,134 @@ export const Results = React.memo(() => {
       </Box>
     );
   }
+
+  const fractionationRows = [
+    {
+      key: 'leeMuscleMassKg',
+      label: translate('resources.result.fields.leeMuscleMassKg', {
+        _: 'Masa Muscular Esquelética (Lee)',
+      }),
+      value: formatMetric(result.leeMuscleMassKg),
+      unit: 'kg',
+    },
+    {
+      key: 'leeMuscleMassPct',
+      label: translate('resources.result.fields.leeMuscleMassPct', {
+        _: '% Masa Muscular (Lee)',
+      }),
+      value: formatMetric(result.leeMuscleMassPct),
+      unit: '%',
+    },
+    {
+      key: 'rochaBoneMassKg',
+      label: translate('resources.result.fields.rochaBoneMassKg', {
+        _: 'Masa Ósea (Rocha)',
+      }),
+      value: formatMetric(result.rochaBoneMassKg),
+      unit: 'kg',
+    },
+    {
+      key: 'rochaBoneMassPct',
+      label: translate('resources.result.fields.rochaBoneMassPct', {
+        _: '% Masa Ósea (Rocha)',
+      }),
+      value: formatMetric(result.rochaBoneMassPct),
+      unit: '%',
+    },
+    {
+      key: 'imoFractionation',
+      label: translate('resources.result.fields.imo', {
+        _: 'Índice Músculo-Óseo (IMO)',
+      }),
+      value: formatMetric(result.imo),
+      unit: translate('results.unit_index', { _: 'Índice' }),
+    },
+    {
+      key: 'kerrSkinKg',
+      label: translate('resources.result.fields.kerrSkinKg', {
+        _: 'Masa de Piel (Kerr)',
+      }),
+      value: formatMetric(result.kerr5Way?.skinKg ?? null),
+      unit: 'kg',
+    },
+    {
+      key: 'kerrAdiposeKg',
+      label: translate('resources.result.fields.kerrAdiposeKg', {
+        _: 'Masa Adiposa (Kerr)',
+      }),
+      value: formatMetric(result.kerr5Way?.adiposeKg ?? null),
+      unit: 'kg',
+    },
+    {
+      key: 'kerrMuscleKg',
+      label: translate('resources.result.fields.kerrMuscleKg', {
+        _: 'Masa Muscular (Kerr)',
+      }),
+      value: formatMetric(result.kerr5Way?.muscleKg ?? null),
+      unit: 'kg',
+    },
+    {
+      key: 'kerrBoneKg',
+      label: translate('resources.result.fields.kerrBoneKg', {
+        _: 'Masa Ósea (Kerr)',
+      }),
+      value: formatMetric(result.kerr5Way?.boneKg ?? null),
+      unit: 'kg',
+    },
+    {
+      key: 'kerrResidualKg',
+      label: translate('resources.result.fields.kerrResidualKg', {
+        _: 'Masa Residual (Kerr)',
+      }),
+      value: formatMetric(result.kerr5Way?.residualKg ?? null),
+      unit: 'kg',
+    },
+  ];
+
+  const kerrPercentRows = result.kerr5Way
+    ? [
+        {
+          key: 'kerrSkinPct',
+          label: translate('resources.result.fields.kerrSkinPct', {
+            _: '% Masa de Piel (Kerr)',
+          }),
+          value: formatMetric(result.kerr5Way.skinPct),
+          unit: '%',
+        },
+        {
+          key: 'kerrAdiposePct',
+          label: translate('resources.result.fields.kerrAdiposePct', {
+            _: '% Masa Adiposa (Kerr)',
+          }),
+          value: formatMetric(result.kerr5Way.adiposePct),
+          unit: '%',
+        },
+        {
+          key: 'kerrMusclePct',
+          label: translate('resources.result.fields.kerrMusclePct', {
+            _: '% Masa Muscular (Kerr)',
+          }),
+          value: formatMetric(result.kerr5Way.musclePct),
+          unit: '%',
+        },
+        {
+          key: 'kerrBonePct',
+          label: translate('resources.result.fields.kerrBonePct', {
+            _: '% Masa Ósea (Kerr)',
+          }),
+          value: formatMetric(result.kerr5Way.bonePct),
+          unit: '%',
+        },
+        {
+          key: 'kerrResidualPct',
+          label: translate('resources.result.fields.kerrResidualPct', {
+            _: '% Masa Residual (Kerr)',
+          }),
+          value: formatMetric(result.kerr5Way.residualPct),
+          unit: '%',
+        },
+      ]
+    : [];
 
   return (
     <Box
@@ -603,9 +724,31 @@ export const Results = React.memo(() => {
                 sx={{ backgroundColor: 'rgba(194, 155, 56, 0.15)', color: '#775a00', fontWeight: 600 }}
               />
             )}
+            {result.hasExactAge && result.ageYears !== null && (
+              <Chip
+                label={translate('results.age_exact_badge', {
+                  age: parseFloat(result.ageYears).toFixed(1),
+                  _: `Edad Exacta: ${parseFloat(result.ageYears).toFixed(1)} años`,
+                })}
+                size="small"
+                sx={{ backgroundColor: '#fff', border: '1px solid rgba(3, 37, 23, 0.15)' }}
+              />
+            )}
+            {result.isCustomTarget && (
+              <Chip
+                label={`${translate('results.custom_target_badge', { _: 'Meta Personalizada' })}: ${parseFloat(result.targetFatPercentage).toFixed(1)}%`}
+                size="small"
+                sx={{
+                  backgroundColor: '#1b3b2b',
+                  color: '#fed269',
+                  fontWeight: 600,
+                }}
+              />
+            )}
           </Box>
         )}
       </Paper>
+
       {/* Official Tabulated Data Ledger matching Stitch Heritage Laboratory */}
       <Accordion
         defaultExpanded
@@ -768,6 +911,14 @@ export const Results = React.memo(() => {
                 value: formatMetric(result.iaks),
                 unit: translate('results.unit_adimensional', { _: 'Adimensional' }),
               },
+              {
+                key: 'imo',
+                label: translate('resources.result.fields.imo', {
+                  _: 'Índice Músculo-Óseo (IMO)',
+                }),
+                value: formatMetric(result.imo),
+                unit: translate('results.unit_index', { _: 'Índice' }),
+              },
             ]}
             translate={translate}
           />
@@ -776,7 +927,7 @@ export const Results = React.memo(() => {
             title={translate('results.table_fat_models', {
               _: 'Tabla II: Modelos de Grasa & Masas Corporales',
             })}
-            subtitle="FAULKNER • YUHASZ • PARIZKOVA"
+            subtitle="FAULKNER • YUHASZ • PARIZKOVA • JACKSON & POLLOCK • DURNIN & WOMERSLEY"
             rows={[
               {
                 key: 'faulknerFatPercentage',
@@ -794,6 +945,38 @@ export const Results = React.memo(() => {
                 key: 'yhaszFatPercentage',
                 label: translate('resources.result.fields.yhaszFatPercentage', { _: '% de Grasa Yuhasz' }),
                 value: formatMetric(result.yhaszFatPercentage),
+                unit: '%',
+              },
+              {
+                key: 'jacksonPollock3FatPct',
+                label: translate('resources.result.fields.jacksonPollock3FatPct', {
+                  _: '% de Grasa Jackson & Pollock (3P)',
+                }),
+                value: formatMetric(result.jacksonPollock3FatPct),
+                unit: '%',
+              },
+              {
+                key: 'jacksonPollock7FatPct',
+                label: translate('resources.result.fields.jacksonPollock7FatPct', {
+                  _: '% de Grasa Jackson & Pollock (7P)',
+                }),
+                value: formatMetric(result.jacksonPollock7FatPct),
+                unit: '%',
+              },
+              {
+                key: 'durninWomersleyFatPct',
+                label: translate('resources.result.fields.durninWomersleyFatPct', {
+                  _: '% de Grasa Durnin & Womersley (4P)',
+                }),
+                value: formatMetric(result.durninWomersleyFatPct),
+                unit: '%',
+              },
+              {
+                key: 'targetFatPercentage',
+                label: translate('resources.result.fields.targetFatPercentage', {
+                  _: '% de Grasa Objetivo Aplicado',
+                }),
+                value: formatMetric(result.targetFatPercentage),
                 unit: '%',
               },
               {
@@ -846,7 +1029,7 @@ export const Results = React.memo(() => {
             title={translate('results.table_somatotype', {
               _: 'Tabla III: Parámetros del Somatotipo Heath-Carter',
             })}
-            subtitle="ENDOMORFIA • MESOMORFIA • ECTOMORFIA • COORDENADAS"
+            subtitle="ENDOMORFIA • MESOMORFIA • ECTOMORFIA • SDD / SAD"
             rows={[
               {
                 key: 'endomorph',
@@ -885,6 +1068,14 @@ export const Results = React.memo(() => {
                 unit: 'mm',
               },
               {
+                key: 'sumOf8Plgs',
+                label: translate('resources.result.fields.sumOf8Plgs', {
+                  _: 'Suma de 8 Pliegues ISAK',
+                }),
+                value: formatMetric(result.sumOf8Plgs),
+                unit: 'mm',
+              },
+              {
                 key: 'resultX',
                 label: translate('resources.result.fields.resultX', { _: 'Resultado X' }),
                 value: formatMetric(result.resultX),
@@ -896,11 +1087,45 @@ export const Results = React.memo(() => {
                 value: formatMetric(result.resultY),
                 unit: 'Coord Y',
               },
+              {
+                key: 'sdd',
+                label: translate('resources.result.fields.sdd', {
+                  _: 'Distancia de Dispersión (SDD)',
+                }),
+                value: formatMetric(result.sdd),
+                unit: translate('results.unit_sdd', { _: 'Unid. SDD' }),
+              },
+              {
+                key: 'sad',
+                label: translate('resources.result.fields.sad', {
+                  _: 'Distancia Actitudinal (SAD)',
+                }),
+                value: formatMetric(result.sad),
+                unit: translate('results.unit_sad', { _: 'Unid. SAD' }),
+              },
             ]}
+            translate={translate}
+          />
+
+          <TabulatedLedgerTable
+            title={translate('results.table_fractionation', {
+              _: 'Tabla IV: Fraccionamiento Corporal & Masas Estructurales',
+            })}
+            subtitle={
+              result.kerr5Way
+                ? translate('results.fractionation_kerr_subtitle', {
+                    _: 'MODELO ANATÓMICO PHANTOM DE 5 MASAS • DEBORAH KERR (1988)',
+                  })
+                : translate('results.fractionation_level1_subtitle', {
+                    _: 'COMPONENTES ESTRUCTURALES NIVEL 1 • LEE (2000) & ROCHA (1975)',
+                  })
+            }
+            rows={[...fractionationRows, ...kerrPercentRows]}
             translate={translate}
           />
         </AccordionDetails>
       </Accordion>
+
       {isFeatureEnabled('results_analytics') && (
         <>
           <Accordion
@@ -951,6 +1176,54 @@ export const Results = React.memo(() => {
                 boxSizing: 'border-box',
               }}
             >
+              {result.sdd !== null && (
+                <Box
+                  sx={{
+                    mb: 2.5,
+                    p: 1.5,
+                    backgroundColor: '#faf7f2',
+                    border: '1px solid rgba(194, 155, 56, 0.45)',
+                    borderLeft: result.isSignificantSdd
+                      ? '4px solid #c29b38'
+                      : '4px solid #1b3b2b',
+                    borderRadius: '2px',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 1.5,
+                  }}
+                >
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontFamily: "'Inter', sans-serif",
+                      color: '#032517',
+                      fontWeight: 600,
+                      fontSize: '13px',
+                    }}
+                  >
+                    {result.isSignificantSdd
+                      ? translate('results.sdd_significant', {
+                          _: 'Diferencia Significativa (SDD ≥ 2.0)',
+                        })
+                      : translate('results.sdd_aligned', {
+                          _: 'Alineado con Referencia (SDD < 2.0)',
+                        })}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontFamily: "'JetBrains Mono', monospace",
+                      color: '#775a00',
+                      fontWeight: 700,
+                      fontSize: '12px',
+                    }}
+                  >
+                    {`SDD: ${formatMetric(result.sdd)} | SAD: ${formatMetric(result.sad)}`}
+                  </Typography>
+                </Box>
+              )}
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, justifyContent: 'center', minWidth: 0 }}>
                 <Box sx={{ flex: '1 1 280px', minWidth: 0, width: '100%', maxWidth: 500 }}>
                   <PolarChart
@@ -978,8 +1251,8 @@ export const Results = React.memo(() => {
                     points={[
                       { x: result.resultX, y: result.resultY },
                       {
-                        x: referecedSomatotype.x,
-                        y: referecedSomatotype.y,
+                        x: scatterReferencePoint.x ?? 0,
+                        y: scatterReferencePoint.y ?? 0,
                       },
                     ]}
                     title={translate('resources.result.x_y_compairson', { _: 'Comparación X / Y' })}
@@ -1037,7 +1310,7 @@ export const Results = React.memo(() => {
                 boxSizing: 'border-box',
               }}
             >
-              <Box sx={{ width: '100%', maxWidth: 550, minWidth: 0, mx: 'auto' }}>
+              <Box sx={{ width: '100%', maxWidth: 650, minWidth: 0, mx: 'auto' }}>
                 <BarChart
                   x={[
                     translate('resources.result.fields.yhaszFatPercentage', {
@@ -1049,14 +1322,159 @@ export const Results = React.memo(() => {
                     translate('resources.result.fields.parizcovaFatPercentage', {
                       _: '% de Grasa Parizkova',
                     }),
+                    translate('resources.result.fields.jacksonPollock3FatPct', {
+                      _: '% de Grasa Jackson & Pollock (3P)',
+                    }),
+                    translate('resources.result.fields.jacksonPollock7FatPct', {
+                      _: '% de Grasa Jackson & Pollock (7P)',
+                    }),
+                    translate('resources.result.fields.durninWomersleyFatPct', {
+                      _: '% de Grasa Durnin & Womersley (4P)',
+                    }),
                   ]}
                   y={[
                     result.yhaszFatPercentage,
                     result.faulknerFatPercentage,
                     result.parizcovaFatPercentage,
+                    result.jacksonPollock3FatPct,
+                    result.jacksonPollock7FatPct,
+                    result.durninWomersleyFatPct,
                   ]}
                   title={translate('resources.result.fat_percentages', { _: '% de Grasa' })}
                 />
+              </Box>
+            </AccordionDetails>
+          </Accordion>
+
+          {/* Dedicated Body Fractionation Accordion (Kerr 5-Way / Structural Masses) */}
+          <Accordion
+            slotProps={{ transition: { unmountOnExit: true } }}
+            sx={{
+              width: '100%',
+              maxWidth: '100%',
+              minWidth: 0,
+              boxSizing: 'border-box',
+              overflow: 'hidden',
+              border: '1px solid rgba(27, 59, 43, 0.18)',
+              borderTop: '3px solid #c29b38',
+              borderRadius: '2px !important',
+              mb: 2.5,
+              backgroundColor: '#fff',
+              boxShadow: '0 2px 6px rgba(27, 59, 43, 0.05)',
+              '&:before': { display: 'none' },
+            }}
+          >
+            <AccordionSummary
+              expandIcon={<ExpandMoreIcon sx={{ color: '#1b3b2b' }} />}
+              aria-controls={`${accordionBaseId}-panel-kerr-content`}
+              id={`${accordionBaseId}-panel-kerr-header`}
+              sx={{
+                backgroundColor: '#faf7f2',
+                borderBottom: '1px solid rgba(27, 59, 43, 0.12)',
+                px: { xs: 1.5, sm: 2, md: 3 },
+              }}
+            >
+              <Typography
+                sx={{
+                  fontFamily: "'EB Garamond', Georgia, serif",
+                  fontWeight: 700,
+                  fontSize: '17px',
+                  color: '#032517',
+                }}
+              >
+                {translate('results.fractionation_accordion', {
+                  _: 'Fraccionamiento Corporal (Kerr 5 Componentes / Masas Estructurales)',
+                })}
+              </Typography>
+            </AccordionSummary>
+            <AccordionDetails
+              id={`${accordionBaseId}-panel-kerr-content`}
+              sx={{
+                p: { xs: 1.5, sm: 2, md: 3 },
+                width: '100%',
+                maxWidth: '100%',
+                minWidth: 0,
+                boxSizing: 'border-box',
+              }}
+            >
+              {!result.kerr5Way && (
+                <Typography
+                  variant="caption"
+                  sx={{
+                    display: 'block',
+                    mb: 2,
+                    p: 1.25,
+                    backgroundColor: '#faf7f2',
+                    border: '1px solid rgba(194, 155, 56, 0.45)',
+                    borderRadius: '2px',
+                    color: '#775a00',
+                    fontFamily: "'Inter', sans-serif",
+                    fontSize: '12.5px',
+                  }}
+                >
+                  {translate('results.kerr_incomplete_notice', {
+                    _: 'Protocolo ISAK Nivel 1 detectado. Complete las 5 medidas adicionales de Nivel 2 (talla sentado, cabeza, antebrazo, biacromial y biiliocrestal) para activar el fraccionamiento anatómico de 5 masas de Deborah Kerr (1988).',
+                  })}
+                </Typography>
+              )}
+              <Box sx={{ width: '100%', maxWidth: 650, minWidth: 0, mx: 'auto' }}>
+                {result.kerr5Way ? (
+                  <BarChart
+                    x={[
+                      translate('resources.result.fields.kerrSkinKg', {
+                        _: 'Masa de Piel (Kerr)',
+                      }),
+                      translate('resources.result.fields.kerrAdiposeKg', {
+                        _: 'Masa Adiposa (Kerr)',
+                      }),
+                      translate('resources.result.fields.kerrMuscleKg', {
+                        _: 'Masa Muscular (Kerr)',
+                      }),
+                      translate('resources.result.fields.kerrBoneKg', {
+                        _: 'Masa Ósea (Kerr)',
+                      }),
+                      translate('resources.result.fields.kerrResidualKg', {
+                        _: 'Masa Residual (Kerr)',
+                      }),
+                    ]}
+                    y={[
+                      result.kerr5Way.skinKg,
+                      result.kerr5Way.adiposeKg,
+                      result.kerr5Way.muscleKg,
+                      result.kerr5Way.boneKg,
+                      result.kerr5Way.residualKg,
+                    ]}
+                    title={translate('results.fractionation_accordion', {
+                      _: 'Fraccionamiento Corporal (Kerr 5 Componentes / Masas Estructurales)',
+                    })}
+                  />
+                ) : (
+                  <BarChart
+                    x={[
+                      translate('resources.result.fields.leeMuscleMassKg', {
+                        _: 'Masa Muscular Esquelética (Lee)',
+                      }),
+                      translate('resources.result.fields.rochaBoneMassKg', {
+                        _: 'Masa Ósea (Rocha)',
+                      }),
+                      translate('resources.result.fields.fatWeight', {
+                        _: 'Peso de Grasa',
+                      }),
+                      translate('resources.result.fields.residualWeight', {
+                        _: 'Peso Residual',
+                      }),
+                    ]}
+                    y={[
+                      result.leeMuscleMassKg,
+                      result.rochaBoneMassKg,
+                      result.fatWeight,
+                      result.residualWeight,
+                    ]}
+                    title={translate('results.fractionation_accordion', {
+                      _: 'Fraccionamiento Corporal (Kerr 5 Componentes / Masas Estructurales)',
+                    })}
+                  />
+                )}
               </Box>
             </AccordionDetails>
           </Accordion>
@@ -1070,7 +1488,7 @@ export const Results = React.memo(() => {
               boxSizing: 'border-box',
               overflow: 'hidden',
               border: '1px solid rgba(27, 59, 43, 0.18)',
-              borderTop: '3px solid #c29b38',
+              borderTop: '3px solid #1b3b2b',
               borderRadius: '2px !important',
               mb: 2.5,
               backgroundColor: '#fff',
@@ -1131,7 +1549,8 @@ export const Results = React.memo(() => {
               boxSizing: 'border-box',
               overflow: 'hidden',
               border: '1px solid rgba(27, 59, 43, 0.18)',
-              borderTop: '3px solid #1b3b2b',
+              borderTop: '3px solid #c29b2b',
+              borderTopColor: '#c29b38',
               borderRadius: '2px !important',
               mb: 2.5,
               backgroundColor: '#fff',
@@ -1170,7 +1589,12 @@ export const Results = React.memo(() => {
                 boxSizing: 'border-box',
               }}
             >
-              {user && <ResultsChart user={user.data || user} />}
+              {user && (
+                <ResultsChart
+                  user={user.data || user}
+                  referencedSomatotype={loadedRefSomatotype}
+                />
+              )}
             </AccordionDetails>
           </Accordion>
         </>

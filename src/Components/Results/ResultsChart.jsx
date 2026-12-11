@@ -4,32 +4,85 @@ import { Box, MenuItem, Select, Card, CardContent } from '@mui/material';
 import LineChart from '../LineChart/LineChart';
 import { generateResults, isMaleGender } from '../../Providers/retultsProvider';
 
-const RESULT_OPTIONS = [
+export const RESULT_OPTIONS = [
   'endomorph',
   'mesomorph',
   'ectomorph',
   'resultX',
   'resultY',
+  'sdd',
+  'sad',
   'imc',
   'iaks',
+  'imo',
   'complexion',
   'raizPT',
   'conicIndex',
   'sumOfPlgs',
+  'sumOf8Plgs',
   'sumaPlieguesEndo',
   'endoFactor',
   'yhaszFatPercentage',
-  'ponderalIndex',
   'faulknerFatPercentage',
   'parizcovaFatPercentage',
+  'jacksonPollock3FatPct',
+  'jacksonPollock7FatPct',
+  'durninWomersleyFatPct',
+  'targetFatPercentage',
+  'ponderalIndex',
   'fatWeight',
   'freeFatWeight',
   'activeMass',
   'residualWeight',
+  'leeMuscleMassKg',
+  'leeMuscleMassPct',
+  'rochaBoneMassKg',
+  'rochaBoneMassPct',
+  'kerrMuscleKg',
+  'kerrAdiposeKg',
+  'kerrBoneKg',
+  'kerrResidualKg',
+  'kerrSkinKg',
   'desiredWeight',
   'desiredIMC',
   'desiredFat2MethodPercentage',
 ];
+
+const RESULT_FALLBACK_LABELS = {
+  sumOf8Plgs: 'Suma de 8 Pliegues ISAK',
+  jacksonPollock3FatPct: '% de Grasa Jackson & Pollock (3P)',
+  jacksonPollock7FatPct: '% de Grasa Jackson & Pollock (7P)',
+  durninWomersleyFatPct: '% de Grasa Durnin & Womersley (4P)',
+  targetFatPercentage: '% de Grasa Objetivo Aplicado',
+  sdd: 'Distancia de Dispersión (SDD)',
+  sad: 'Distancia Actitudinal (SAD)',
+  leeMuscleMassKg: 'Masa Muscular Esquelética (Lee)',
+  leeMuscleMassPct: '% Masa Muscular (Lee)',
+  rochaBoneMassKg: 'Masa Ósea (Rocha)',
+  rochaBoneMassPct: '% Masa Ósea (Rocha)',
+  imo: 'Índice Músculo-Óseo (IMO)',
+  kerrSkinKg: 'Masa de Piel (Kerr)',
+  kerrAdiposeKg: 'Masa Adiposa (Kerr)',
+  kerrMuscleKg: 'Masa Muscular (Kerr)',
+  kerrBoneKg: 'Masa Ósea (Kerr)',
+  kerrResidualKg: 'Masa Residual (Kerr)',
+};
+
+const KERR_KEY_MAP = {
+  kerrSkinKg: 'skinKg',
+  kerrAdiposeKg: 'adiposeKg',
+  kerrMuscleKg: 'muscleKg',
+  kerrBoneKg: 'boneKg',
+  kerrResidualKg: 'residualKg',
+};
+
+const extractMetricValue = (res, key) => {
+  if (!res) return null;
+  if (Object.hasOwn(KERR_KEY_MAP, key)) {
+    return res.kerr5Way ? (res.kerr5Way[KERR_KEY_MAP[key]] ?? null) : null;
+  }
+  return res[key] ?? null;
+};
 
 const ISO_CALENDAR_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -60,7 +113,7 @@ const sortMeasurementsChronologically = (items) =>
     return (Number(a?.id) || 0) - (Number(b?.id) || 0);
   });
 
-const ResultsChart = ({ user }) => {
+const ResultsChart = ({ user, referencedSomatotype = null }) => {
   const translate = useTranslate();
   const [selectedOption, setSelectedOption] = React.useState('imc');
   const metricSelectLabel = translate('results.col_parameter', {
@@ -84,13 +137,18 @@ const ResultsChart = ({ user }) => {
     const sortedData = sortMeasurementsChronologically(data);
     const isMale = isMaleGender(user.gender);
     const results = sortedData.map((d) =>
-      generateResults(d, d.height, d.weight, isMale)
+      generateResults(d, d.height, d.weight, isMale, {
+        birthday: user?.birthday,
+        evaluationDate: d?.evaluation_date,
+        userTargets: user,
+        referenceSomatotype: referencedSomatotype,
+      })
     );
     return {
       dataX: sortedData.map((e) => e.evaluation_date),
-      dataY: results.map((e) => e[selectedOption]),
+      dataY: results.map((e) => extractMetricValue(e, selectedOption)),
     };
-  }, [data, user, selectedOption]);
+  }, [data, user, selectedOption, referencedSomatotype]);
 
   return (
     <Card
@@ -136,7 +194,9 @@ const ResultsChart = ({ user }) => {
         >
           {RESULT_OPTIONS.map((o) => (
             <MenuItem value={o} key={o}>
-              {translate('resources.result.fields.' + o, { _: o })}
+              {translate('resources.result.fields.' + o, {
+                _: RESULT_FALLBACK_LABELS[o] || o,
+              })}
             </MenuItem>
           ))}
         </Select>

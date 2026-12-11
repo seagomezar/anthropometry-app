@@ -1,14 +1,18 @@
 # Atelier Antropometría Blueprint
 
 ## System Overview
-**Atelier Antropometría** (`anthropometry`) is an open-source single-page web application for managing and monitoring standardized ISAK anthropometric evaluations and Heath-Carter body-composition analytics for athletes and clinical patients. Built with React 19, React-Admin 5, Material UI 9, Chart.js 4, `@react-pdf/renderer`, and Vite, it connects from the browser to a Hasura GraphQL backend via `ra-data-hasura` and Apollo Client.
+**Atelier Antropometría** (`anthropometry`) is an open-source v1.0 single-page SaaS & clinical laboratory web application for managing and monitoring standardized ISAK Level 1 & Level 2 anthropometric evaluations, multi-model body-composition analytics, Deborah Kerr (1988) 5-way anatomical fractionation, and Heath-Carter somatotyping for athletes and clinical patients. Built with React 19, React-Admin 5, Material UI 9, Chart.js 4, `@react-pdf/renderer`, and Vite, it operates against a Hasura Cloud GraphQL backend (with `nutritionist` Row-Level Security and an optional `$0/mo` Cloudflare Worker `HS256` JWT Auth Micro-Gateway) and includes a zero-network in-browser **Instant Demo Mode**.
 
-### Main Functional Modules
-1. **Users (`user`)**: Patient/athlete demographic dossiers, clinical history, longitudinal progression charts, and RFC-4180 CSV batch import.
-2. **Nutritionists (`nutritionist`)**: Specialist directory, PBKDF2-hashed account registration, and credential/profile management.
-3. **Anthropometric Measurements (`measurement`)**: Standardized ISAK skinfold, perimeter, bone breadth, and paraclinical logging with physiological validation and client-side A4 PDF sheet export.
-4. **Evaluation Results (`/results/:measurementId`)**: Real-time calculation of Heath-Carter somatotype components, `(X, Y)` Somatocarta coordinates, BMI/ponderal indices, Würch residual mass, and Yuhasz/Faulkner/Pařízková body-fat models.
-5. **Reference Somatotypes (`referenced_somatotype`)**: Canonical sport morphological profiles, live Heath-Carter coordinate derivation, and SVG Somatocarta views.
+### Main Functional Modules & v1.0 Capabilities
+1. **Public SaaS Onboarding, Instant Demo Mode & JWT Auth (`Login.jsx`, `RegisterModal.jsx`, `demoDataProvider.js`, `workers/auth-gateway/`)**:
+   - **1-Click Instant Demo (`demoDataProvider.js`)**: Zero-network interactive laboratory persisted in `sessionStorage['atelier_demo_db']` preloaded with 4 multi-sport athletes, 6 longitudinal controls (ISAK Level 1 & Level 2 Kerr, custom targets, paraclinicals), and 7 reference somatotypes.
+   - **Free Specialist Self-Registration (`RegisterModal.jsx`)**: Immediate account creation with PBKDF2-HMAC-SHA256 (100,000 iterations) credential security and PDF clinical letterhead customization (`clinic_name`, `professional_license`, `isak_certification`, `specialty_tagline`).
+   - **Cloudflare Worker JWT Micro-Gateway (`workers/auth-gateway/`)**: Zero-dependency WebCrypto serverless gateway issuing 12-hour `HS256` Hasura JWTs (`X-Hasura-Nutritionist-Id`) so client builds require zero admin secrets when `REACT_APP_AUTH_GATEWAY_URL` is configured.
+2. **Users (`user`)**: Patient/athlete demographic dossiers, sport discipline & default clinical targets (`sport_discipline`, `default_target_fat_pct`, `default_target_imc`, `default_target_weight`), longitudinal progression charts, and RFC-4180 CSV batch import.
+3. **Nutritionists (`nutritionist`)**: Specialist directory, PBKDF2-hashed account management, and personalized clinical letterhead profile (`NutritionistProfileModal.jsx`).
+4. **Anthropometric Measurements (`measurement`)**: Standardized ISAK Level 1 (Restricted) and **ISAK Level 2 (Full Kerr 5-Way)** skinfold, perimeter, bone breadth, sitting height, and paraclinical logging with physiological validation, Personalized Clinical Target presets, hands-free Gemma 4 / Web Speech voice dictation, automatic longitudinal `Δ` comparison against prior controls, and **Editorial Atelier v2 A4 PDF export** featuring a native vector `<Svg>` Heath-Carter Somatocarta (`PdfSomatocartaSvg.jsx`) and specialist letterhead (`ExportablePDF.jsx`).
+5. **Evaluation Results (`/results/:measurementId`)**: Real-time ISAK v2 calculation of Heath-Carter somatotype components, `(X, Y)` Somatocarta coordinates, `SDD` / `SAD` dispersion distances, exact decimal age at evaluation, Personalized Targets, `∑8` ISAK skinfolds, Yuhasz / Faulkner / Pařízková / **Jackson & Pollock (3-Site & 7-Site)** / **Durnin & Womersley (4-Site)** body-fat models, **Lee (2000)** skeletal muscle mass, **Rocha (1975)** bone mass, **Muscle-to-Bone Index (`IMO`)**, and **Deborah Kerr (1988) 5-Way Anatomical Fractionation** (Skin, Adipose, Muscle, Bone, Residual).
+6. **Reference Somatotypes (`referenced_somatotype`)**: Canonical sport morphological profiles, live Heath-Carter coordinate derivation, and SVG Somatocarta views.
 
 ### Quick Start & Developer Notes
 1. Clone the repository: `git clone https://github.com/seagomezar/anthropometry-app.git`
@@ -20,11 +24,11 @@
 - `dev` / `start`: Starts the Vite development server on port `3000`.
 - `build`: Builds the production bundle into `dist/` (with production sourcemaps disabled).
 - `preview`: Serves the built `dist/` bundle locally via Vite.
-- `test` / `test:watch`: Runs Vitest (`vitest run` / `vitest`) in `jsdom` (`32` test suites / `116` tests).
+- `test` / `test:watch`: Runs Vitest (`vitest run` / `vitest`) in `jsdom` (`40` test suites / `173` tests, including 15,000-iteration property-based invariants and `workers/auth-gateway` unit tests).
 - `lint`: Runs ESLint (`eslint src`) using [`eslint.config.js`](./eslint.config.js).
 - `config:features`: Runs `./scripts/configure-features.mjs` to toggle default module flags in `./src/config/features.json`.
 - `predeploy` / `deploy`: Builds and publishes `dist/` to GitHub Pages (`gh-pages -d dist`).
-- `e2e`: Opens the Cypress interactive E2E runner (`cypress open`; `npx cypress run` runs the 4 `cypress/e2e/*.cy.js` desktop/mobile viewport suites).
+- `e2e`: Opens the Cypress interactive E2E runner (`cypress open`; `npx cypress run` runs the 5 `cypress/e2e/*.cy.js` desktop/mobile viewport & v1.0 Public Launch suites).
 
 Contributions are welcome via fork and Pull Request. Distributed under the [MIT](./LICENCE.md) license.
 
@@ -35,15 +39,17 @@ Contributions are welcome via fork and Pull Request. Distributed under the [MIT]
 - `[vite.config.js:resolve.alias]`: Maps `'@blackbox-vision/ra-language-spanish'` directly to `'@blackbox-vision/ra-language-spanish/dist-web/index.js'`.
 - `[vite.config.js:server]` / `[vite.config.js:build]` / `[vite.config.js:test]`: Configures dev server `{ port: 3000, open: false }`, build `{ outDir: 'dist', sourcemap: mode !== 'production' }`, and Vitest `{ globals: true, environment: 'jsdom', setupFiles: './src/setupTests.js' }`.
 - `[eslint.config.js:module.exports]`: Flat ESLint v9 configuration (`eslint-plugin-react`, `eslint-plugin-react-hooks`, browser/Node/Vitest/Cypress globals) enforced by `[package.json:scripts.lint]` (`eslint src`).
-- `[cypress.config.js:module.exports]`: Cypress E2E configuration (`defineConfig`, [`./cypress.config.js`](./cypress.config.js)) targeting `http://localhost:3000` (`1280x800` default viewport, `video: false`) for the 4 `cypress/e2e/*.cy.js` suites (`Measurement.cy.js`, `Nutritionist.cy.js`, `ReferencedSomatotype.cy.js`, `user.cy.js`) using `graphqlSync` Hasura schema introspection and desktop/mobile viewport geometry assertions.
-- `[.env.example:(template)]`: Environment template ([`./.env.example`](./.env.example)) documenting `REACT_APP_HASURA_GRAPHQL_URL`, `REACT_APP_HASURA_ADMIN_SECRET`, `REACT_APP_ENABLE_LOGIN` / `REACT_APP_BYPASS_LOGIN`, `REACT_APP_ADMIN_EMAIL` / `REACT_APP_ADMIN_PASSWORD`, and `VITE_ENABLE_FEATURE_*`.
+- `[cypress.config.js:module.exports]`: Cypress E2E configuration (`defineConfig`, [`./cypress.config.js`](./cypress.config.js)) targeting `http://localhost:3000` (`1280x800` default viewport, `video: false`) for the 5 `cypress/e2e/*.cy.js` suites (`Measurement.cy.js`, `Nutritionist.cy.js`, `PublicLaunchV1.cy.js`, `ReferencedSomatotype.cy.js`, `user.cy.js`) using `graphqlSync` Hasura schema introspection, Instant Demo zero-network verification, `RegisterModal` onboarding, ISAK Level 1/2 Kerr + Custom Targets toggles, and desktop/mobile viewport geometry assertions.
+- `[.env.example:(template)]`: Environment template ([`./.env.example`](./.env.example)) documenting `REACT_APP_HASURA_GRAPHQL_URL`, `REACT_APP_AUTH_GATEWAY_URL`, `REACT_APP_HASURA_ADMIN_SECRET`, `REACT_APP_ENABLE_LOGIN` / `REACT_APP_BYPASS_LOGIN`, `REACT_APP_ADMIN_EMAIL` / `REACT_APP_ADMIN_PASSWORD`, and `VITE_ENABLE_FEATURE_*`.
 - `[.github/workflows/ci.yml:(workflow)]`: GitHub Actions CI/CD workflow ([`./.github/workflows/ci.yml`](./.github/workflows/ci.yml)) executing `npm run lint`, `npm test` (with isolated dummy env vars), and `npm run build` (`${{ secrets.REACT_APP_HASURA_ADMIN_SECRET }}`), deploying `dist/` to GitHub Pages on `main`.
 - `[spec.md:(specification)]`: Module design specification ([`./spec.md`](./spec.md)) for the Reference Somatotype (`referenced_somatotype`) CRUD, live Heath-Carter Somatocarta, and sport-agnostic morphological analysis views.
 - **Local Side Effects**: `[vite.config.js:loadEnv]` reads `VITE_*` and `REACT_APP_*` variables from `.env*` files in `process.cwd()` and host `process.env` when Vite or Vitest loads `vite.config.js`.
 
 ## Subdirectories & System Boundaries
-- [scripts](./scripts/README.md) - Node.js CLI utility (`configure-features.mjs`) for inspecting, toggling, applying presets to, and resetting static module flags in `./src/config/features.json`.
-- [src](./src/README.md) - React 19 + React-Admin 5 frontend application, Apollo/Hasura GraphQL provider bootstrap, anthropometric calculation engine, PBKDF2/HMAC cryptographic utilities, UI components, runtime feature flags, and property-based simulation harness.
+- [docs/ideas](./docs/ideas/public-launch-v1.md) - Executive v1.0 Public Launch product refinement brief (Problem Statement, Recommended Direction, Key Assumptions, MVP Scope, and Not Doing list).
+- [scripts](./scripts/README.md) - Node.js CLI utilities (`configure-features.mjs` for static module flags in `./src/config/features.json` and `apply-hasura-v1-migration.mjs` for idempotent Hasura Cloud v1.0 schema & RLS migration).
+- [src](./src/README.md) - React 19 + React-Admin 5 frontend application, Apollo/Hasura + Instant Demo `dataProvider` routing, ISAK v2 anthropometric calculation engine, editorial A4 vector PDF generator, PBKDF2/HMAC cryptographic utilities, UI components, runtime feature flags, and property-based simulation harness.
+- [workers/auth-gateway](./workers/auth-gateway/README.md) - Zero-dependency Cloudflare Worker WebCrypto `PBKDF2-HMAC-SHA256` + `HS256` JWT authentication micro-gateway for Hasura Cloud RLS.
 
 ## Global Invariants
 - **Feature-Flag Resolution (`src/config/features.js`, `scripts/configure-features.mjs`)**: Module keys (`user`, `measurement`, `nutritionist`, `referenced_somatotype`, `results_analytics`, `pdf_export`) evaluate to enabled unless explicitly set to `false` (`prefs[key] !== false`), merging `localStorage['atelier_feature_preferences']` over `src/config/features.json`.

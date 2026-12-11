@@ -31,6 +31,10 @@ const HASURA_SDL = `
     birthday: date
     gender: Boolean
     nutritionist_id: Int
+    sport_discipline: String
+    default_target_fat_pct: numeric
+    default_target_imc: numeric
+    default_target_weight: numeric
     password: String
     image: String
   }
@@ -43,6 +47,10 @@ const HASURA_SDL = `
     birthday: date
     gender: Boolean
     nutritionist_id: Int
+    sport_discipline: String
+    default_target_fat_pct: numeric
+    default_target_imc: numeric
+    default_target_weight: numeric
     password: String
   }
   input user_pk_columns_input { id: Int! }
@@ -58,6 +66,10 @@ const HASURA_SDL = `
     gender: Boolean
     image: String
     nutritionist_id: Int
+    sport_discipline: String
+    default_target_fat_pct: numeric
+    default_target_imc: numeric
+    default_target_weight: numeric
     password: String
     created_at: timestamptz
     updated_at: timestamptz
@@ -78,6 +90,10 @@ const HASURA_SDL = `
     email: String
     phone: String
     address: String
+    clinic_name: String
+    professional_license: String
+    isak_certification: String
+    specialty_tagline: String
     password: String
   }
   input nutritionist_set_input {
@@ -86,6 +102,10 @@ const HASURA_SDL = `
     email: String
     phone: String
     address: String
+    clinic_name: String
+    professional_license: String
+    isak_certification: String
+    specialty_tagline: String
     password: String
   }
   input nutritionist_pk_columns_input { id: Int! }
@@ -97,6 +117,10 @@ const HASURA_SDL = `
     email: String
     phone: String
     address: String
+    clinic_name: String
+    professional_license: String
+    isak_certification: String
+    specialty_tagline: String
     password: String
     created_at: timestamptz
     updated_at: timestamptz

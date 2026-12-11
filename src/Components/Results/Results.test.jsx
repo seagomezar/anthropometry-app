@@ -17,6 +17,7 @@ const mockMeasurement = {
   user_id: 1,
   referenced_somatotype_id: 1,
   control: 2,
+  evaluation_date: "2026-06-15",
   height: 175,
   weight: 70,
   triceps: 10,
@@ -33,11 +34,47 @@ const mockMeasurement = {
   calf: 36,
 };
 
+const mockLevel2Measurement = {
+  id: 20,
+  user_id: 1,
+  referenced_somatotype_id: 1,
+  control: 5,
+  evaluation_date: "2026-06-15",
+  height: 178,
+  weight: 75,
+  target_fat_pct: 9.5,
+  plg_triceps: 9,
+  plg_subscapular: 11,
+  plg_bicep: 4.5,
+  plg_suprailiac: 12,
+  plg_supraspinal: 8,
+  plg_abdominal: 14,
+  plg_thigh: 15,
+  plg_calf: 7.5,
+  plg_chest: 6.5,
+  plg_armpit: 8,
+  prm_arm: 32.5,
+  prm_arm_contracted: 35.2,
+  prm_chest: 98,
+  prm_waist: 79,
+  prm_thigh: 55.5,
+  prm_calf: 37,
+  dm_elbow: 7.0,
+  dm_knee: 9.7,
+  dm_wrist: 5.6,
+  height_sitting: 92.5,
+  prm_head: 56.8,
+  prm_forearm: 27.6,
+  dm_biacromial: 40.4,
+  dm_biiliocristal: 28.4,
+};
+
 const mockMaleUser = {
   id: 1,
   firstname: "Mateo",
   lastname: "Silva",
   gender: "Masculino",
+  birthday: "1996-06-15",
 };
 
 const mockFemaleUser = {
@@ -51,6 +88,9 @@ const mockSomatotype = {
   id: 1,
   sport: "Fútbol",
   gender: true,
+  endomorph: 2.2,
+  mesomorph: 5.4,
+  ectomorph: 2.8,
   x: -1.2,
   y: 4.1,
 };
@@ -81,9 +121,12 @@ const createMockDataProvider = (overrides = {}) => ({
 
 const routerFuture = { v7_startTransition: true, v7_relativeSplatPath: true };
 
-const renderResults = (dataProvider = createMockDataProvider()) => {
+const renderResults = (
+  dataProvider = createMockDataProvider(),
+  initialPath = "/results/10"
+) => {
   return render(
-    <MemoryRouter initialEntries={["/results/10"]} future={routerFuture}>
+    <MemoryRouter initialEntries={[initialPath]} future={routerFuture}>
       <AdminContext dataProvider={dataProvider} i18nProvider={i18nProvider}>
         <ThemeProvider theme={createTheme()}>
           <Routes>
@@ -140,6 +183,60 @@ describe("Results, ResultsChart, and ResultsFieldChart Components", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders ISAK v2 multi-model fat %, SDD/SAD, Lee/Rocha/IMO, custom targets, and Kerr 5-way fractionation chart", async () => {
+    const dp = createMockDataProvider({
+      getOne: (resource) => {
+        if (resource === "measurement") {
+          return Promise.resolve({ data: mockLevel2Measurement });
+        }
+        if (resource === "user") {
+          return Promise.resolve({ data: mockMaleUser });
+        }
+        if (resource === "referenced_somatotype") {
+          return Promise.resolve({ data: mockSomatotype });
+        }
+        return Promise.resolve({ data: {} });
+      },
+    });
+
+    renderResults(dp, "/results/20");
+
+    expect(
+      await screen.findByText(/Paciente: Mateo Silva/i)
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Edad Exacta: 30\.0 años/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Meta Personalizada: 9\.5%/i)
+    ).toBeInTheDocument();
+
+    // Verify new ISAK v2 metrics in Official Tabulated Ledger
+    expect(screen.getByText("Suma de 8 Pliegues ISAK")).toBeInTheDocument();
+    expect(screen.getByText("81.00")).toBeInTheDocument(); // sumOf8Plgs = 9+11+4.5+12+8+14+15+7.5
+    expect(screen.getByText("% de Grasa Jackson & Pollock (3P)")).toBeInTheDocument();
+    expect(screen.getByText("% de Grasa Jackson & Pollock (7P)")).toBeInTheDocument();
+    expect(screen.getByText("% de Grasa Durnin & Womersley (4P)")).toBeInTheDocument();
+    expect(screen.getByText("Distancia de Dispersión (SDD)")).toBeInTheDocument();
+    expect(screen.getByText("Distancia Actitudinal (SAD)")).toBeInTheDocument();
+    expect(screen.getByText("Masa Muscular Esquelética (Lee)")).toBeInTheDocument();
+    expect(screen.getByText("Masa Ósea (Rocha)")).toBeInTheDocument();
+    expect(screen.getAllByText("Índice Músculo-Óseo (IMO)").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Masa Muscular (Kerr)")).toBeInTheDocument();
+
+    // Expand dedicated Kerr 5-Way Body Fractionation Accordion -> renders visual BarChart
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /Fraccionamiento Corporal \(Kerr 5 Componentes/i,
+      })
+    );
+    expect(
+      await screen.findByRole("img", {
+        name: /Fraccionamiento Corporal \(Kerr 5 Componentes/i,
+      })
+    ).toBeInTheDocument();
+  });
+
   it("applies female equations when user.gender is boolean false and shows '—' for missing skinfolds", async () => {
     const noSkinfoldFemaleMeasurement = {
       id: 10,
@@ -186,7 +283,7 @@ describe("Results, ResultsChart, and ResultsFieldChart Components", () => {
     expect(screen.queryByText("Histórico de Resultados")).not.toBeInTheDocument();
   });
 
-  it("sorts chronologically without mutating input array and preserves selectedOption in ResultsChart & ResultsFieldChart", async () => {
+  it("sorts chronologically without mutating input array and exposes ISAK v2 metrics in ResultsChart", async () => {
     const unsortedHistory = Object.freeze([
       {
         id: 2,
@@ -224,16 +321,21 @@ describe("Results, ResultsChart, and ResultsFieldChart Components", () => {
       </MemoryRouter>
     );
 
-    // Wait for data load; frozen array would throw TypeError if .sort() mutated in place!
     await waitFor(() => {
       expect(
         screen.getAllByRole("img", { name: /IMC - Line chart/i }).length
       ).toBe(2);
     });
 
-    // Change metric selection on first Select to residualWeight ('Peso Residual')
+    // Open ResultsChart selector and verify new ISAK v2 options are present alongside Peso Residual
     const selects = screen.getAllByRole("combobox");
     fireEvent.mouseDown(selects[0]);
+    expect(
+      await screen.findByRole("option", { name: "Suma de 8 Pliegues ISAK" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Masa Muscular (Kerr)" })
+    ).toBeInTheDocument();
     const option = await screen.findByRole("option", { name: "Peso Residual" });
     fireEvent.click(option);
 
@@ -243,7 +345,6 @@ describe("Results, ResultsChart, and ResultsFieldChart Components", () => {
       ).toBeInTheDocument();
     });
 
-    // Re-render with updated user reference and verify selectedOption is preserved (not reset to 'imc')
     rerender(
       <MemoryRouter future={routerFuture}>
         <AdminContext dataProvider={dp} i18nProvider={i18nProvider}>

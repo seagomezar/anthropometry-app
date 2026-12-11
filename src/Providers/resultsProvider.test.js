@@ -52,6 +52,12 @@ describe('generateResults', () => {
     const expectedEndo = 3.7715057770957903;
     const expectedMeso = 6.164339999999999;
 
+    const s4Durnin = 5.6 + 15.4 + 10.8 + 15; // 46.8 mm
+    const durninDensity = 1.1631 - 0.0632 * Math.log10(s4Durnin);
+    const expectedDurnin = 495 / durninDensity - 450;
+    const expectedRochaKg =
+      3.02 * Math.pow(1.766 * 1.766 * 0.056 * 0.105 * 400, 0.712);
+
     const expected = {
       gender: true,
       endomorph: expectedEndo,
@@ -66,22 +72,39 @@ describe('generateResults', () => {
       raizPT: 6.7305358813606455,
       conicIndex: 1.1518092637245472,
       sumOfPlgs: 83,
+      sumOf8Plgs: 103.6,
       sumaPlieguesEndo: 38.2,
       endoFactor: 36.81130237825595,
       yhaszFatPercentage: 11.3083,
       ponderalIndex: expectedPonderal,
       faulknerFatPercentage: 14.901800000000001,
       parizcovaFatPercentage: 16.86432,
+      jacksonPollock3FatPct: null,
+      jacksonPollock7FatPct: null,
+      durninWomersleyFatPct: expectedDurnin,
       fatWeight: 9.04664,
       freeFatWeight: 70.95336,
       activeMass: 66.508544,
       residualWeight: 80 * 0.241,
       desiredWeight: 23 * ((176.6 / 100) * (176.6 / 100)),
       desiredFat2MethodPercentage: 76.70633513513513,
+      targetFatPercentage: 7.5,
+      isCustomTarget: false,
+      ageYears: null,
+      ageUsed: 25,
+      hasExactAge: false,
+      sdd: null,
+      sad: null,
+      isSignificantSdd: null,
+      leeMuscleMassKg: null,
+      leeMuscleMassPct: null,
+      rochaBoneMassKg: expectedRochaKg,
+      rochaBoneMassPct: (expectedRochaKg / 80) * 100,
+      imo: null,
+      kerr5Way: null,
     };
 
-    expect(
-      generateResults(measurement, height, weight, gender)
-    ).toEqual(expected);
+    const actual = generateResults(measurement, height, weight, gender);
+    expect(actual).toEqual(expected);
   });
 });

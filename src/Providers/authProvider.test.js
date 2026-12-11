@@ -3,10 +3,14 @@ import authProvider, {
   escapeLikePattern,
   getHasuraHeaders,
   SESSION_STORAGE_KEY,
+  OPEN_REGISTER_FLAG_KEY,
+  startDemoSession,
+  isDemoSession,
+  exitDemoSession,
 } from './authProvider';
 import { hashPassword, verifyPassword } from '../Utils/cryptoUtils';
 
-describe('authProvider RBAC, Session Integrity, and Credentials', () => {
+describe('authProvider RBAC, Session Integrity, Demo Mode, Auto-Registration, and Gateway JWT', () => {
   let originalFetch;
   const savedEnv = {};
   const envKeys = [
@@ -16,6 +20,8 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
     'REACT_APP_HASURA_API_KEY',
     'REACT_APP_HASURA_JWT',
     'VITE_HASURA_JWT',
+    'REACT_APP_AUTH_GATEWAY_URL',
+    'VITE_AUTH_GATEWAY_URL',
   ];
 
   let wilsonHash;
@@ -52,6 +58,9 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
                   email: 'wilravec18@gmail.com',
                   phone: '+57 300 111 2222',
                   address: 'Consultorio 101',
+                  clinic_name: 'Atelier Central',
+                  professional_license: 'TP-1001',
+                  isak_certification: 'ISAK Nivel 2',
                   password: wilsonHash,
                   users_aggregate: { aggregate: { count: 4 } },
                 },
@@ -72,6 +81,33 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
                 id,
                 email: 'wilravec18@gmail.com',
                 ...changes,
+              },
+            },
+          }),
+        };
+      }
+
+      if (query.includes('RegisterNutritionist')) {
+        const obj = body?.variables?.object || {};
+        return {
+          ok: true,
+          json: async () => ({
+            data: {
+              insert_nutritionist: {
+                returning: [
+                  {
+                    id: 9,
+                    firstname: obj.firstname,
+                    lastname: obj.lastname,
+                    email: obj.email,
+                    phone: obj.phone || null,
+                    address: obj.address || null,
+                    clinic_name: obj.clinic_name || null,
+                    professional_license: obj.professional_license || null,
+                    isak_certification: obj.isak_certification || null,
+                    specialty_tagline: obj.specialty_tagline || null,
+                  },
+                ],
               },
             },
           }),
@@ -187,7 +223,6 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
     });
     expect(loginResult).toEqual({ redirectTo: '/' });
 
-    // Verify exact _ilike email variable without %...% wildcards
     const fetchCallBody = JSON.parse(global.fetch.mock.calls[0][1].body);
     expect(fetchCallBody.variables.email).toBe('wilravec18@gmail.com');
 
@@ -234,7 +269,6 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
   });
 
   it('rejects unsigned or tampered localStorage anthropometry_session (role escalation & tenant spoofing)', async () => {
-    // 1. Direct unsigned injection of role: 'admin'
     localStorage.setItem(
       SESSION_STORAGE_KEY,
       JSON.stringify({ id: 'super-admin', fullName: 'Fake Admin', role: 'admin' })
@@ -243,7 +277,6 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
     expect(await authProvider.getPermissions()).toBeNull();
     expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
 
-    // 2. Tampering a valid signed specialist session to escalate role -> 'admin'
     await authProvider.login({
       username: 'wilravec18@gmail.com',
       password: 'WilsonRave2026!',
@@ -278,16 +311,19 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
     });
   });
 
-  it('allows updating phone and address without currentPassword, and requires currentPassword only when changing password', async () => {
+  it('allows updating phone, address, and letterhead without currentPassword, and requires currentPassword only when changing password', async () => {
     const updatedContact = await authProvider.updateNutritionistProfile({
       id: 1,
       phone: '+57 311 999 8888',
       address: 'Nueva Sede Poblado',
+      clinic_name: 'Clínica Élite Medellín',
+      professional_license: 'TP-99112',
     });
     expect(updatedContact.phone).toBe('+57 311 999 8888');
     expect(updatedContact.address).toBe('Nueva Sede Poblado');
+    expect(updatedContact.clinic_name).toBe('Clínica Élite Medellín');
+    expect(updatedContact.professional_license).toBe('TP-99112');
 
-    // Missing currentPassword when newPassword is provided must fail
     await expect(
       authProvider.updateNutritionistProfile({
         id: 1,
@@ -295,7 +331,6 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
       })
     ).rejects.toThrow('profile.current_password_required');
 
-    // Wrong currentPassword when newPassword is provided must fail
     await expect(
       authProvider.updateNutritionistProfile({
         id: 1,
@@ -304,20 +339,170 @@ describe('authProvider RBAC, Session Integrity, and Credentials', () => {
       })
     ).rejects.toThrow('profile.current_password_invalid');
 
-    // Valid currentPassword hashes newPassword with PBKDF2
     await authProvider.updateNutritionistProfile({
       id: 1,
       currentPassword: 'WilsonRave2026!',
       newPassword: 'UpdatedPass2026!',
     });
 
-    const mutationCall = global.fetch.mock.calls.find(([_, opts]) =>
-      opts.body.includes('UpdateNutritionist') && opts.body.includes('pbkdf2$')
+    const mutationCall = global.fetch.mock.calls.find(
+      ([_, opts]) => opts.body.includes('UpdateNutritionist') && opts.body.includes('pbkdf2$')
     );
     expect(mutationCall).toBeDefined();
     const sentVars = JSON.parse(mutationCall[1].body).variables;
     expect(sentVars.changes.password).toMatch(/^pbkdf2\$100000\$/);
     expect(await verifyPassword('UpdatedPass2026!', sentVars.changes.password)).toBe(true);
+  });
+
+  it('supports startDemoSession, isDemoSession, local profile updates without network calls, and exitDemoSession', async () => {
+    global.fetch.mockClear();
+    expect(isDemoSession()).toBe(false);
+
+    startDemoSession();
+    expect(isDemoSession()).toBe(true);
+    await expect(authProvider.checkAuth()).resolves.toBeUndefined();
+    expect(await authProvider.getPermissions()).toEqual({
+      role: 'nutritionist',
+      nutritionistId: 1,
+      mode: 'demo',
+    });
+
+    const demoProfile = await authProvider.getNutritionistProfile(1);
+    expect(demoProfile.clinic_name).toContain('Atelier');
+    expect(global.fetch).not.toHaveBeenCalled();
+
+    const updatedDemo = await authProvider.updateNutritionistProfile({
+      id: 1,
+      clinic_name: 'Consultorio Demo Actualizado',
+    });
+    expect(updatedDemo.clinic_name).toBe('Consultorio Demo Actualizado');
+    expect(global.fetch).not.toHaveBeenCalled();
+
+    exitDemoSession({ openRegister: true });
+    expect(isDemoSession()).toBe(false);
+    expect(sessionStorage.getItem(OPEN_REGISTER_FLAG_KEY)).toBe('1');
+    await expect(authProvider.checkAuth()).rejects.toBeUndefined();
+  });
+
+  it('registers new specialist directly against Hasura (with PBKDF2 hash & duplicate check) when REACT_APP_AUTH_GATEWAY_URL is unset', async () => {
+    await expect(
+      authProvider.registerNutritionist({
+        firstname: 'Wilson',
+        lastname: 'Dup',
+        email: 'wilravec18@gmail.com',
+        password: 'DuplicatePass2026!',
+      })
+    ).rejects.toThrow('auth.email_already_registered');
+
+    const regRes = await authProvider.registerNutritionist({
+      firstname: 'Santiago',
+      lastname: 'Restrepo',
+      email: 'Santiago.Restrepo@Clinica.co',
+      phone: '+57 301 555 9999',
+      clinic_name: 'Performance Lab Bogotá',
+      isak_certification: 'ISAK Nivel 1',
+      password: 'SantiagoStrong2026!',
+    });
+
+    expect(regRes.user.id).toBe(9);
+    expect(regRes.user.email).toBe('santiago.restrepo@clinica.co');
+
+    const insertCall = global.fetch.mock.calls.find(([_, opts]) =>
+      opts.body.includes('RegisterNutritionist')
+    );
+    const insertedObj = JSON.parse(insertCall[1].body).variables.object;
+    expect(insertedObj.password).toMatch(/^pbkdf2\$100000\$/);
+    expect(await verifyPassword('SantiagoStrong2026!', insertedObj.password)).toBe(true);
+
+    // Automatically signed into live session
+    await expect(authProvider.checkAuth()).resolves.toBeUndefined();
+    expect(await authProvider.getPermissions()).toEqual({
+      role: 'nutritionist',
+      nutritionistId: 9,
+    });
+  });
+
+  it('operates 100% via JWT Auth Gateway when REACT_APP_AUTH_GATEWAY_URL is defined (zero Hasura Admin Secret needed)', async () => {
+    process.env.REACT_APP_AUTH_GATEWAY_URL = 'https://auth-gateway.atelier.workers.dev';
+
+    global.fetch = vi.fn(async (url, options) => {
+      if (url.endsWith('/auth/register')) {
+        const payload = JSON.parse(options.body);
+        return {
+          ok: true,
+          status: 201,
+          json: async () => ({
+            token: 'eyJhbGciOiJIUzI1NiJ9.gateway_register.sig',
+            user: {
+              id: 42,
+              firstname: payload.firstname,
+              lastname: payload.lastname,
+              fullName: `${payload.firstname} ${payload.lastname}`,
+              email: payload.email,
+              clinic_name: payload.clinic_name,
+              role: 'nutritionist',
+              nutritionistId: 42,
+            },
+          }),
+        };
+      }
+      if (url.endsWith('/auth/profile') && options.method === 'GET') {
+        expect(options.headers.Authorization).toBe(
+          'Bearer eyJhbGciOiJIUzI1NiJ9.gateway_register.sig'
+        );
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: 42,
+              firstname: 'Laura',
+              lastname: 'Vélez',
+              email: 'laura@clinica.co',
+              clinic_name: 'Clínica JWT',
+            },
+          }),
+        };
+      }
+      if (url.endsWith('/auth/profile') && options.method === 'PUT') {
+        const body = JSON.parse(options.body);
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: 42,
+              firstname: 'Laura',
+              lastname: 'Vélez',
+              email: 'laura@clinica.co',
+              clinic_name: body.clinic_name,
+            },
+          }),
+        };
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    });
+
+    await authProvider.registerNutritionist({
+      firstname: 'Laura',
+      lastname: 'Vélez',
+      email: 'laura@clinica.co',
+      clinic_name: 'Clínica JWT',
+      password: 'LauraGateway2026!',
+    });
+
+    expect(getHasuraHeaders()).toEqual({
+      Authorization: 'Bearer eyJhbGciOiJIUzI1NiJ9.gateway_register.sig',
+    });
+
+    const profile = await authProvider.getNutritionistProfile(42);
+    expect(profile.clinic_name).toBe('Clínica JWT');
+
+    const updated = await authProvider.updateNutritionistProfile({
+      id: 42,
+      clinic_name: 'Clínica JWT v2',
+    });
+    expect(updated.clinic_name).toBe('Clínica JWT v2');
   });
 
   it('does not enumerate accounts or query Hasura in requestPasswordAssistance', async () => {

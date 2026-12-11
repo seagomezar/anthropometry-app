@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { useLogin, useNotify, useTranslate } from 'react-admin';
 import {
   Box,
@@ -11,21 +11,35 @@ import {
   IconButton,
   Alert,
   Fade,
+  Divider,
 } from '@mui/material';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import AccountCircleOutlinedIcon from '@mui/icons-material/AccountCircleOutlined';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 import LocalFloristIcon from '@mui/icons-material/LocalFlorist';
+import PlayArrowRoundedIcon from '@mui/icons-material/PlayArrowRounded';
+import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
+
 import { ForgotPasswordModal } from './ForgotPasswordModal';
+import { RegisterModal } from './RegisterModal';
+import {
+  ATELIER_SESSION_EVENT,
+  OPEN_REGISTER_FLAG_KEY,
+  clearPendingRegisterIntent,
+  hasPendingRegisterIntent,
+  startDemoSession,
+} from '../../Providers/authProvider';
 
 const LoginPage = () => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [forgotOpen, setForgotOpen] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(() => hasPendingRegisterIntent());
 
   const login = useLogin();
   const notify = useNotify();
@@ -35,10 +49,40 @@ const LoginPage = () => {
   const passwordId = `${baseId}-password`;
   const errorAlertId = `${baseId}-error`;
 
+  useEffect(() => {
+    const consumeRegisterFlag = () => {
+      let shouldOpen = hasPendingRegisterIntent();
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        try {
+          if (window.sessionStorage.getItem(OPEN_REGISTER_FLAG_KEY) === '1') {
+            window.sessionStorage.removeItem(OPEN_REGISTER_FLAG_KEY);
+            shouldOpen = true;
+          }
+        } catch {
+          // ignore
+        }
+      }
+      if (shouldOpen) {
+        setRegisterOpen(true);
+      }
+    };
+
+    consumeRegisterFlag();
+    if (typeof window !== 'undefined') {
+      window.addEventListener(ATELIER_SESSION_EVENT, consumeRegisterFlag);
+      return () => {
+        window.removeEventListener(ATELIER_SESSION_EVENT, consumeRegisterFlag);
+      };
+    }
+    return undefined;
+  }, []);
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!username.trim() || !password.trim()) {
-      setErrorMessage(translate('auth.invalid_credentials', { _: 'Por favor ingrese su usuario y contraseña.' }));
+      setErrorMessage(
+        translate('auth.invalid_credentials', { _: 'Por favor ingrese su usuario y contraseña.' })
+      );
       return;
     }
 
@@ -56,6 +100,35 @@ const LoginPage = () => {
       .finally(() => {
         setLoading(false);
       });
+  };
+
+  const handleStartDemo = () => {
+    setDemoLoading(true);
+    setErrorMessage('');
+    startDemoSession();
+
+    Promise.resolve(login({ demo: true }))
+      .catch(() => {
+        setErrorMessage(
+          translate('auth.demo_error', {
+            _: 'No fue posible iniciar la sesión de demostración en este navegador.',
+          })
+        );
+      })
+      .finally(() => {
+        setDemoLoading(false);
+      });
+  };
+
+  const handleRegistered = async () => {
+    clearPendingRegisterIntent();
+    notify(
+      translate('auth.register_welcome_success', {
+        _: 'Cuenta profesional creada. Bienvenido al Atelier.',
+      }),
+      { type: 'success' }
+    );
+    await login({ sessionEstablished: true });
   };
 
   return (
@@ -79,7 +152,7 @@ const LoginPage = () => {
         elevation={0}
         sx={{
           width: '100%',
-          maxWidth: 440,
+          maxWidth: 460,
           backgroundColor: '#fcf9f4',
           border: '3px double #1b3b2b',
           borderRadius: '2px',
@@ -151,7 +224,7 @@ const LoginPage = () => {
               color: '#424843',
               fontSize: '13px',
               textAlign: 'center',
-              mb: 2.5,
+              mb: 2.25,
               lineHeight: 1.5,
             }}
           >
@@ -214,7 +287,7 @@ const LoginPage = () => {
                   if (errorMessage) setErrorMessage('');
                 }}
                 autoComplete="username"
-                disabled={loading}
+                disabled={loading || demoLoading}
                 placeholder="ej: usuario@ejemplo.com"
                 slotProps={{
                   htmlInput: {
@@ -228,7 +301,10 @@ const LoginPage = () => {
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        <AccountCircleOutlinedIcon aria-hidden="true" sx={{ color: '#1b3b2b', fontSize: 20 }} />
+                        <AccountCircleOutlinedIcon
+                          aria-hidden="true"
+                          sx={{ color: '#1b3b2b', fontSize: 20 }}
+                        />
                       </InputAdornment>
                     ),
                   },
@@ -247,7 +323,7 @@ const LoginPage = () => {
               />
             </Box>
 
-            <Box sx={{ mb: 3 }}>
+            <Box sx={{ mb: 2.5 }}>
               <Typography
                 component="label"
                 htmlFor={passwordId}
@@ -279,7 +355,7 @@ const LoginPage = () => {
                   if (errorMessage) setErrorMessage('');
                 }}
                 autoComplete="current-password"
-                disabled={loading}
+                disabled={loading || demoLoading}
                 placeholder="••••••••••••"
                 slotProps={{
                   htmlInput: {
@@ -290,7 +366,10 @@ const LoginPage = () => {
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        <LockOutlinedIcon aria-hidden="true" sx={{ color: '#1b3b2b', fontSize: 20 }} />
+                        <LockOutlinedIcon
+                          aria-hidden="true"
+                          sx={{ color: '#1b3b2b', fontSize: 20 }}
+                        />
                       </InputAdornment>
                     ),
                     endAdornment: (
@@ -312,7 +391,11 @@ const LoginPage = () => {
                             minHeight: 36,
                           }}
                         >
-                          {showPassword ? <VisibilityOff aria-hidden="true" fontSize="small" /> : <Visibility aria-hidden="true" fontSize="small" />}
+                          {showPassword ? (
+                            <VisibilityOff aria-hidden="true" fontSize="small" />
+                          ) : (
+                            <Visibility aria-hidden="true" fontSize="small" />
+                          )}
                         </IconButton>
                       </InputAdornment>
                     ),
@@ -362,9 +445,10 @@ const LoginPage = () => {
               type="submit"
               fullWidth
               variant="contained"
-              disabled={loading}
+              disabled={loading || demoLoading}
               sx={{
-                py: 1.3,
+                minHeight: 46,
+                py: 1.25,
                 backgroundColor: '#1b3b2b',
                 color: '#fcf9f4',
                 fontFamily: "'EB Garamond', Georgia, serif",
@@ -386,12 +470,94 @@ const LoginPage = () => {
                 : translate('auth.login_button', { _: 'Entrar al Atelier' })}
             </Button>
           </form>
+
+          <Divider
+            sx={{
+              my: 2.25,
+              borderColor: 'rgba(3, 37, 23, 0.15)',
+              fontFamily: "'Inter', sans-serif",
+              fontSize: '11.5px',
+              color: '#5b655f',
+            }}
+          >
+            {translate('auth.or_divider', { _: 'o acceda rápido' })}
+          </Divider>
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+            <Button
+              type="button"
+              fullWidth
+              variant="contained"
+              disabled={loading || demoLoading}
+              onClick={handleStartDemo}
+              startIcon={<PlayArrowRoundedIcon aria-hidden="true" />}
+              sx={{
+                minHeight: 46,
+                py: 1.1,
+                backgroundColor: '#fed269',
+                color: '#032517',
+                border: '1.5px solid #775a00',
+                borderRadius: '2px',
+                fontFamily: "'Inter', sans-serif",
+                fontSize: '13.5px',
+                fontWeight: 700,
+                textTransform: 'none',
+                boxShadow: 'none',
+                '&:hover': {
+                  backgroundColor: '#f4c24d',
+                  borderColor: '#032517',
+                  boxShadow: 'none',
+                },
+              }}
+            >
+              {translate('auth.try_demo_button', {
+                _: 'Probar Demo Instantánea (Sin Registro)',
+              })}
+            </Button>
+
+            <Button
+              type="button"
+              fullWidth
+              variant="outlined"
+              disabled={loading || demoLoading}
+              onClick={() => setRegisterOpen(true)}
+              startIcon={<PersonAddAlt1Icon aria-hidden="true" />}
+              sx={{
+                minHeight: 44,
+                py: 1,
+                backgroundColor: '#ffffff',
+                borderColor: '#1b3b2b',
+                borderWidth: '1.5px',
+                borderRadius: '2px',
+                color: '#032517',
+                fontFamily: "'Inter', sans-serif",
+                fontSize: '13.5px',
+                fontWeight: 600,
+                textTransform: 'none',
+                '&:hover': {
+                  backgroundColor: 'rgba(27, 59, 43, 0.06)',
+                  borderColor: '#032517',
+                  borderWidth: '1.5px',
+                },
+              }}
+            >
+              {translate('auth.create_free_account_button', {
+                _: 'Crear Cuenta Profesional Gratis',
+              })}
+            </Button>
+          </Box>
         </CardContent>
       </Card>
 
-      <ForgotPasswordModal
-        open={forgotOpen}
-        onClose={() => setForgotOpen(false)}
+      <ForgotPasswordModal open={forgotOpen} onClose={() => setForgotOpen(false)} />
+
+      <RegisterModal
+        open={registerOpen}
+        onClose={() => {
+          clearPendingRegisterIntent();
+          setRegisterOpen(false);
+        }}
+        onRegistered={handleRegistered}
       />
     </Box>
   );

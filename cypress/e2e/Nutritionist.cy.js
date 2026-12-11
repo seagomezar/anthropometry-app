@@ -26,6 +26,10 @@ const HASURA_SDL = `
     email: String
     phone: String
     address: String
+    clinic_name: String
+    professional_license: String
+    isak_certification: String
+    specialty_tagline: String
     password: String
   }
   input nutritionist_set_input {
@@ -34,6 +38,10 @@ const HASURA_SDL = `
     email: String
     phone: String
     address: String
+    clinic_name: String
+    professional_license: String
+    isak_certification: String
+    specialty_tagline: String
     password: String
   }
   input nutritionist_pk_columns_input { id: Int! }
@@ -45,6 +53,10 @@ const HASURA_SDL = `
     email: String
     phone: String
     address: String
+    clinic_name: String
+    professional_license: String
+    isak_certification: String
+    specialty_tagline: String
     password: String
     created_at: timestamptz
     updated_at: timestamptz

@@ -1,0 +1,14 @@
+name = "atelier-auth-gateway"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+HASURA_GRAPHQL_URL = "https://nutrition-app.hasura.app/v1/graphql"
+ALLOWED_ORIGINS = "https://anthropometry.sebastian-gomez.com,http://localhost:3000,http://127.0.0.1:3000"
+
+# Configure sensitive secrets with Wrangler CLI (never commit secrets here):
+#   npx wrangler secret put HASURA_ADMIN_SECRET
+#   npx wrangler secret put JWT_SECRET
+# Optional Super Admin credentials:
+#   npx wrangler secret put ADMIN_EMAIL
+#   npx wrangler secret put ADMIN_PASSWORD

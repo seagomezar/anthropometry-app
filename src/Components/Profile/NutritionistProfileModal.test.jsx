@@ -1,8 +1,8 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NutritionistProfileModal } from './NutritionistProfileModal';
-import authProvider from '../../Providers/authProvider';
+import authProvider, { startDemoSession, exitDemoSession } from '../../Providers/authProvider';
 
 let mockPermissionsState = { role: 'nutritionist', nutritionistId: 2 };
 let mockIdentityState = { id: 2, fullName: 'Dra. Carolina Gomez' };
@@ -17,6 +17,8 @@ vi.mock('react-admin', () => ({
 
 describe('NutritionistProfileModal Component', () => {
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     mockPermissionsState = { role: 'nutritionist', nutritionistId: 2 };
     mockIdentityState = { id: 2, fullName: 'Dra. Carolina Gomez' };
     mockNotify.mockReset();
@@ -28,11 +30,18 @@ describe('NutritionistProfileModal Component', () => {
       email: 'carolina.gomez@anthropometry.com',
       phone: '+573104567890',
       address: 'Medellín, El Poblado',
+      clinic_name: 'Consultorio Cineantropometría Poblado',
+      professional_license: 'TP-20455',
+      isak_certification: 'ISAK Nivel 2',
       users_aggregate: { aggregate: { count: 1 } },
     });
   });
 
-  it('renders profile title, specialist ID, and contact fields without Grid DOM warnings', async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders profile title, specialist ID, contact fields, and PDF letterhead fields without Grid DOM warnings', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error');
     render(<NutritionistProfileModal open={true} onClose={vi.fn()} />);
 
@@ -43,6 +52,11 @@ describe('NutritionistProfileModal Component', () => {
       expect(screen.getByDisplayValue('Carolina')).toBeInTheDocument();
       expect(screen.getByDisplayValue('Gomez')).toBeInTheDocument();
       expect(screen.getByDisplayValue('carolina.gomez@anthropometry.com')).toBeInTheDocument();
+      expect(
+        screen.getByDisplayValue('Consultorio Cineantropometría Poblado')
+      ).toBeInTheDocument();
+      expect(screen.getByDisplayValue('TP-20455')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('ISAK Nivel 2')).toBeInTheDocument();
       expect(screen.getByText('#2')).toBeInTheDocument();
     });
 
@@ -81,7 +95,7 @@ describe('NutritionistProfileModal Component', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  it('allows updating phone and address without entering currentPassword', async () => {
+  it('allows updating phone, address, and PDF letterhead without entering currentPassword', async () => {
     const updateSpy = vi
       .spyOn(authProvider, 'updateNutritionistProfile')
       .mockResolvedValue({
@@ -90,6 +104,9 @@ describe('NutritionistProfileModal Component', () => {
         lastname: 'Gomez',
         phone: '+57 300 555 0199',
         address: 'Consultorio 404 Laureles',
+        clinic_name: 'Laboratorio Deportivo Laureles',
+        professional_license: 'MN-88412',
+        isak_certification: 'ISAK Nivel 3',
       });
 
     render(<NutritionistProfileModal open={true} onClose={vi.fn()} />);
@@ -104,6 +121,15 @@ describe('NutritionistProfileModal Component', () => {
     fireEvent.change(screen.getByLabelText(/Dirección de Consultorio/i), {
       target: { value: 'Consultorio 404 Laureles' },
     });
+    fireEvent.change(screen.getByLabelText(/Nombre del Consultorio/i), {
+      target: { value: 'Laboratorio Deportivo Laureles' },
+    });
+    fireEvent.change(screen.getByLabelText(/Registro \/ Matrícula Profesional/i), {
+      target: { value: 'MN-88412' },
+    });
+    fireEvent.change(screen.getByLabelText(/Acreditación ISAK/i), {
+      target: { value: 'ISAK Nivel 3' },
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
 
@@ -113,6 +139,9 @@ describe('NutritionistProfileModal Component', () => {
           id: 2,
           phone: '+57 300 555 0199',
           address: 'Consultorio 404 Laureles',
+          clinic_name: 'Laboratorio Deportivo Laureles',
+          professional_license: 'MN-88412',
+          isak_certification: 'ISAK Nivel 3',
           currentPassword: undefined,
           newPassword: undefined,
         })
@@ -139,11 +168,39 @@ describe('NutritionistProfileModal Component', () => {
 
     expect(screen.getAllByText(/Las contraseñas.*no coinciden/i).length).toBeGreaterThan(0);
 
-    // Matching new passwords without currentPassword must prompt for currentPassword
     fireEvent.change(confirmPwdInput, { target: { value: 'NewPassword2026!' } });
     fireEvent.click(saveBtn);
 
     expect(screen.getByText(/contraseña actual/i, { selector: '.MuiAlert-message' })).toBeInTheDocument();
+  });
+
+  it('supports editing letterhead seamlessly in local Demo Mode without network errors', async () => {
+    vi.restoreAllMocks();
+    startDemoSession();
+    mockPermissionsState = { role: 'nutritionist', nutritionistId: 1, mode: 'demo' };
+    mockIdentityState = { id: 1, fullName: 'Dra. Elena Montoya (Demo)', mode: 'demo' };
+
+    render(<NutritionistProfileModal open={true} onClose={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Elena')).toBeInTheDocument();
+      expect(
+        screen.getByText(/perfil de demostración local/i)
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByLabelText('Contraseña Actual')).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Nombre del Consultorio/i), {
+      target: { value: 'Clínica Demo Personalizada' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Perfil actualizado exitosamente/i)).toBeInTheDocument();
+    });
+
+    exitDemoSession();
   });
 
   it('disables editable inputs and shows honest environment notice for super-admin', async () => {

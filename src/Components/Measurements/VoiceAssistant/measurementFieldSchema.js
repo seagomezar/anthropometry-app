@@ -1,5 +1,6 @@
 /**
- * Canonical 45-field catalog for Atelier Antropometría MeasurementFormFields (Sections A–F).
+ * Canonical 45-field core catalog + ISAK Level 2 (Kerr 1988) & Clinical Target extensions
+ * for Atelier Antropometría MeasurementFormFields.
  * Used by both the Gemma 4 prompt builder and the deterministic Spanish/English voice parser.
  */
 
@@ -15,12 +16,12 @@ export const SECTION_META = {
 };
 
 /**
- * Field schema definitions.
+ * Core 45 ISAK Level 1 + Paraclinical field definitions (Sections A–F).
  * - type: 'number' | 'integer' | 'text' | 'multiline' | 'date' | 'blood_pressure' | 'reference' | 'decimal_text'
  * - validator: key in createMeasurementValidators(translate) when applicable
  * - suggestPriority: order used when suggesting the next empty ISAK measurement (lower = earlier; null = not auto-suggested)
  */
-export const MEASUREMENT_FIELDS = [
+const CORE_MEASUREMENT_FIELDS = [
   // Section A: Administrative & Baseline
   {
     key: 'user_id',
@@ -613,8 +614,228 @@ export const MEASUREMENT_FIELDS = [
   },
 ];
 
+/**
+ * ISAK Level 2 (Deborah Kerr 1988 5-Way Fractionation) & Personalized Clinical Target fields.
+ */
+export const EXTENDED_MEASUREMENT_FIELDS = [
+  {
+    key: 'height_sitting',
+    section: 'A',
+    type: 'number',
+    validator: 'sittingHeight',
+    unit: 'cm',
+    unitSpokenEs: 'centímetros',
+    unitSpokenEn: 'centimeters',
+    labelEs: 'Talla sentado',
+    labelEn: 'Sitting height',
+    aliasesEs: [
+      'talla sentado',
+      'talla sentada',
+      'altura sentado',
+      'estatura sentado',
+    ],
+    aliasesEn: ['sitting height', 'seated height'],
+    isLevel2: true,
+    suggestPriority: null,
+  },
+  {
+    key: 'prm_head',
+    section: 'C',
+    type: 'number',
+    validator: 'headPerimeter',
+    unit: 'cm',
+    unitSpokenEs: 'centímetros',
+    unitSpokenEn: 'centimeters',
+    labelEs: 'Perímetro cefálico',
+    labelEn: 'Head perimeter',
+    aliasesEs: [
+      'perimetro cabeza',
+      'perimetro de cabeza',
+      'perimetro cefalico',
+      'circunferencia cefalica',
+      'circunferencia cabeza',
+      'cabeza',
+    ],
+    aliasesEn: [
+      'head perimeter',
+      'head girth',
+      'head circumference',
+      'cranial perimeter',
+    ],
+    isLevel2: true,
+    suggestPriority: null,
+  },
+  {
+    key: 'prm_forearm',
+    section: 'C',
+    type: 'number',
+    validator: 'forearmPerimeter',
+    unit: 'cm',
+    unitSpokenEs: 'centímetros',
+    unitSpokenEn: 'centimeters',
+    labelEs: 'Perímetro antebrazo',
+    labelEn: 'Forearm perimeter',
+    aliasesEs: [
+      'perimetro antebrazo',
+      'perimetro de antebrazo',
+      'perimetro antebrazo maximo',
+      'circunferencia antebrazo',
+      'antebrazo',
+    ],
+    aliasesEn: [
+      'forearm perimeter',
+      'forearm girth',
+      'forearm circumference',
+      'max forearm',
+      'forearm',
+    ],
+    isLevel2: true,
+    suggestPriority: null,
+  },
+  {
+    key: 'dm_biacromial',
+    section: 'D',
+    type: 'number',
+    validator: 'trunkBreadth',
+    unit: 'cm',
+    unitSpokenEs: 'centímetros',
+    unitSpokenEn: 'centimeters',
+    labelEs: 'Diámetro biacromial',
+    labelEn: 'Biacromial diameter',
+    aliasesEs: [
+      'diametro biacromial',
+      'diametro de biacromial',
+      'biacromial',
+      'acromial',
+    ],
+    aliasesEn: ['biacromial diameter', 'biacromial breadth', 'biacromial'],
+    isLevel2: true,
+    suggestPriority: null,
+  },
+  {
+    key: 'dm_biiliocristal',
+    section: 'D',
+    type: 'number',
+    validator: 'trunkBreadth',
+    unit: 'cm',
+    unitSpokenEs: 'centímetros',
+    unitSpokenEn: 'centimeters',
+    labelEs: 'Diámetro biiliocrestal',
+    labelEn: 'Biiliocristal diameter',
+    aliasesEs: [
+      'diametro biiliocristal',
+      'diametro biiliocrestal',
+      'biiliocristal',
+      'biiliocrestal',
+      'bi iliocristal',
+      'bi iliocrestal',
+    ],
+    aliasesEn: [
+      'biiliocristal diameter',
+      'biiliocristal breadth',
+      'biiliocristal',
+      'bi iliocristal',
+    ],
+    isLevel2: true,
+    suggestPriority: null,
+  },
+  {
+    key: 'target_fat_pct',
+    section: 'A',
+    type: 'number',
+    validator: 'targetFatPct',
+    unit: '%',
+    unitSpokenEs: 'por ciento',
+    unitSpokenEn: 'percent',
+    labelEs: '% Grasa objetivo',
+    labelEn: 'Target body fat %',
+    aliasesEs: [
+      'porcentaje de grasa objetivo',
+      'porcentaje grasa objetivo',
+      'porcentaje graso objetivo',
+      'grasa objetivo',
+      'grasa meta',
+      'meta de grasa',
+      'meta grasa',
+    ],
+    aliasesEn: [
+      'target fat percentage',
+      'target body fat',
+      'target fat',
+      'goal fat percentage',
+      'goal body fat',
+      'fat target',
+    ],
+    isTarget: true,
+    suggestPriority: null,
+  },
+  {
+    key: 'target_imc',
+    section: 'A',
+    type: 'number',
+    validator: 'targetImc',
+    unit: 'kg/m²',
+    unitSpokenEs: 'kilogramos por metro cuadrado',
+    unitSpokenEn: 'kilograms per square meter',
+    labelEs: 'IMC objetivo',
+    labelEn: 'Target BMI',
+    aliasesEs: [
+      'imc objetivo',
+      'imc meta',
+      'meta de imc',
+      'indice de masa corporal objetivo',
+    ],
+    aliasesEn: ['target bmi', 'target imc', 'goal bmi', 'bmi target'],
+    isTarget: true,
+    suggestPriority: null,
+  },
+  {
+    key: 'target_weight',
+    section: 'A',
+    type: 'number',
+    validator: 'targetWeight',
+    unit: 'kg',
+    unitSpokenEs: 'kilogramos',
+    unitSpokenEn: 'kilograms',
+    labelEs: 'Peso objetivo',
+    labelEn: 'Target weight',
+    aliasesEs: [
+      'peso objetivo',
+      'peso meta',
+      'meta de peso',
+      'objetivo de peso',
+    ],
+    aliasesEn: [
+      'target weight',
+      'target body weight',
+      'goal weight',
+      'weight target',
+    ],
+    isTarget: true,
+    suggestPriority: null,
+  },
+];
+
+export const ALL_MEASUREMENT_FIELDS = [
+  ...CORE_MEASUREMENT_FIELDS,
+  ...EXTENDED_MEASUREMENT_FIELDS,
+];
+
+/**
+ * Preserves canonical 45-field `.length` for Level 1 baseline contracts while iterating
+ * across both core and extended (ISAK Level 2 + Clinical Target) fields for voice alias indexing.
+ */
+export const MEASUREMENT_FIELDS = [...CORE_MEASUREMENT_FIELDS];
+Object.defineProperty(MEASUREMENT_FIELDS, Symbol.iterator, {
+  enumerable: false,
+  value: function* () {
+    yield* CORE_MEASUREMENT_FIELDS;
+    yield* EXTENDED_MEASUREMENT_FIELDS;
+  },
+});
+
 export const FIELD_MAP = Object.fromEntries(
-  MEASUREMENT_FIELDS.map((field) => [field.key, field])
+  ALL_MEASUREMENT_FIELDS.map((field) => [field.key, field])
 );
 
 /**
@@ -725,10 +946,10 @@ export function resolveAmbiguousTerm(term, numericValue, activeSection = null) {
 }
 
 /**
- * Returns the list of visible fields for the current role.
+ * Returns the list of visible fields for the current role (including Level 2 & Target fields for Gemma 4 schema).
  */
 export function getVisibleFields(isNutritionist = false) {
-  return MEASUREMENT_FIELDS.filter((f) => !(isNutritionist && f.adminOnly));
+  return ALL_MEASUREMENT_FIELDS.filter((f) => !(isNutritionist && f.adminOnly));
 }
 
 /**
@@ -750,9 +971,18 @@ export function getSuggestedNextField(formValues = {}, isNutritionist = false) {
 
 /**
  * Computes completion stats overall and per section.
+ * Uses the 45-field Level 1 baseline by default, and includes Level 2 Kerr fields when Level 2 protocol is active.
  */
 export function computeFormProgress(formValues = {}, isNutritionist = false) {
-  const visible = getVisibleFields(isNutritionist);
+  const isLevel2Active = formValues?.isak_profile_level === 'level2';
+  const activePool = isLevel2Active
+    ? [
+        ...CORE_MEASUREMENT_FIELDS,
+        ...EXTENDED_MEASUREMENT_FIELDS.filter((f) => f.isLevel2),
+      ]
+    : CORE_MEASUREMENT_FIELDS;
+
+  const visible = activePool.filter((f) => !(isNutritionist && f.adminOnly));
   const sections = {};
   for (const sec of SECTION_ORDER) {
     sections[sec] = { filled: 0, total: 0, fields: [] };

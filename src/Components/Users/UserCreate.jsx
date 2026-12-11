@@ -1,6 +1,7 @@
 import React from "react";
 import {
   DateInput,
+  NumberInput,
   SimpleForm,
   ReferenceInput,
   TextInput,
@@ -12,14 +13,25 @@ import {
 import { Typography, Box, Paper } from "@mui/material";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import { Separator } from "../Separator/Separator";
+import { createMeasurementValidators } from "../Measurements/MeasurementFormFields";
+
+const decimalInputSlotProps = {
+  htmlInput: { inputMode: "decimal" },
+};
 
 export const UserCreate = (props) => {
   const translate = useTranslate();
   const { permissions } = usePermissions();
   const isNutritionist = permissions?.role === "nutritionist";
-  const defaultValues = isNutritionist && permissions?.nutritionistId
-    ? { nutritionist_id: permissions.nutritionistId }
-    : {};
+  const defaultValues =
+    isNutritionist && permissions?.nutritionistId
+      ? { nutritionist_id: permissions.nutritionistId }
+      : {};
+
+  const validators = React.useMemo(
+    () => createMeasurementValidators(translate),
+    [translate]
+  );
 
   const transform = (data) => {
     if (isNutritionist && permissions?.nutritionistId) {
@@ -201,6 +213,77 @@ export const UserCreate = (props) => {
             </Box>
           </Box>
           <Separator />
+
+          <Typography
+            variant="subtitle1"
+            sx={{
+              fontFamily: "'EB Garamond', Georgia, serif",
+              fontWeight: 700,
+              color: "#032517",
+              fontSize: "17px",
+              mb: 1.5,
+            }}
+          >
+            {translate("user_form.athletic_profile_and_targets", {
+              _: "Perfil Deportivo & Metas Antropométricas por Defecto (Opcional)",
+            })}
+          </Typography>
+          <TextInput
+            source="sport_discipline"
+            label={translate("resources.user.fields.sport_discipline", {
+              _: "Disciplina Deportiva",
+            })}
+            helperText={translate("user_form.sport_discipline_helper", {
+              _: "Ej. Ciclismo de Ruta, Natación 100m, Triatlón, Atletismo Fondo",
+            })}
+            fullWidth
+          />
+          <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <NumberInput
+                source="default_target_fat_pct"
+                label={translate(
+                  "resources.user.fields.default_target_fat_pct",
+                  {
+                    _: "% Grasa Objetivo por Defecto (%)",
+                  }
+                )}
+                validate={validators.targetFatPct}
+                slotProps={decimalInputSlotProps}
+                helperText="3–45 %"
+                fullWidth
+              />
+            </Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <NumberInput
+                source="default_target_imc"
+                label={translate("resources.user.fields.default_target_imc", {
+                  _: "IMC Objetivo por Defecto (kg/m²)",
+                })}
+                validate={validators.targetImc}
+                slotProps={decimalInputSlotProps}
+                helperText="15–40 kg/m²"
+                fullWidth
+              />
+            </Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <NumberInput
+                source="default_target_weight"
+                label={translate(
+                  "resources.user.fields.default_target_weight",
+                  {
+                    _: "Peso Objetivo por Defecto (kg)",
+                  }
+                )}
+                validate={validators.targetWeight}
+                slotProps={decimalInputSlotProps}
+                helperText="20–250 kg"
+                fullWidth
+              />
+            </Box>
+          </Box>
+          <Separator />
+
           <Typography
             variant="subtitle1"
             sx={{
@@ -237,4 +320,3 @@ export const UserCreate = (props) => {
     </Box>
   );
 };
-

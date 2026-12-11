@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import LoginPage from './Login';
+import { isDemoSession, OPEN_REGISTER_FLAG_KEY } from '../../Providers/authProvider';
 
 const mockLogin = vi.fn();
 const mockNotify = vi.fn();
@@ -16,6 +17,8 @@ describe('LoginPage Component', () => {
   beforeEach(() => {
     mockLogin.mockReset();
     mockNotify.mockReset();
+    localStorage.clear();
+    sessionStorage.clear();
   });
 
   it('resets loading state in .finally() after a resolved login promise', async () => {
@@ -103,5 +106,33 @@ describe('LoginPage Component', () => {
     expect(togglePwdBtn).toHaveAttribute('type', 'button');
     expect(togglePwdBtn).not.toHaveAttribute('aria-pressed');
     expect(forgotBtn).toHaveAttribute('type', 'button');
+  });
+
+  it('activates 1-click Instant Demo Mode without requiring credentials', async () => {
+    mockLogin.mockResolvedValueOnce({ redirectTo: '/' });
+    render(<LoginPage />);
+
+    const demoBtn = screen.getByRole('button', {
+      name: /Probar Demo Instantánea \(Sin Registro\)/i,
+    });
+    expect(demoBtn).toHaveAttribute('type', 'button');
+    fireEvent.click(demoBtn);
+
+    await waitFor(() => {
+      expect(isDemoSession()).toBe(true);
+      expect(mockLogin).toHaveBeenCalledWith({ demo: true });
+    });
+  });
+
+  it('opens RegisterModal on button click or when redirected from Demo Mode banner', async () => {
+    sessionStorage.setItem(OPEN_REGISTER_FLAG_KEY, '1');
+    render(<LoginPage />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('dialog', { name: /Crear Cuenta Profesional Gratis/i })
+      ).toBeInTheDocument();
+      expect(sessionStorage.getItem(OPEN_REGISTER_FLAG_KEY)).toBeNull();
+    });
   });
 });

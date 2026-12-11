@@ -17,11 +17,140 @@ import LocalPharmacyIcon from '@mui/icons-material/LocalPharmacy';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 
 import { NutritionAppMenu } from './NutritionAppMenu';
 import { FeatureSettingsModal } from '../Settings/FeatureSettingsModal';
 import { AtelierTour, TOUR_STORAGE_KEY } from '../Tour/AtelierTour';
 import { NutritionistProfileModal } from '../Profile/NutritionistProfileModal';
+import {
+  ATELIER_SESSION_EVENT,
+  isDemoSession,
+} from '../../Providers/authProvider';
+
+const useDemoModeActive = () => {
+  const [active, setActive] = useState(() => isDemoSession());
+
+  useEffect(() => {
+    const sync = () => setActive(isDemoSession());
+    window.addEventListener(ATELIER_SESSION_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(ATELIER_SESSION_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  return active;
+};
+
+export const DemoModeBanner = ({ onConvertToAccount, onExitDemo }) => {
+  const translate = useTranslate();
+  const fallbackLogout = useLogout();
+
+  const handleConvertToAccount = () => {
+    if (onConvertToAccount) {
+      onConvertToAccount();
+      return;
+    }
+    fallbackLogout({ openRegister: true }, '/login', false);
+  };
+
+  const handleExitDemo = () => {
+    if (onExitDemo) {
+      onExitDemo();
+      return;
+    }
+    fallbackLogout({ openRegister: false }, '/login', false);
+  };
+
+  return (
+    <Box
+      role="region"
+      aria-label={translate('demo_banner.message', {
+        _: 'Modo Demo Interactiva • Datos de ejemplo en este navegador',
+      })}
+      sx={{
+        width: '100%',
+        boxSizing: 'border-box',
+        backgroundColor: '#f7eed7',
+        borderBottom: '2px solid #c29b38',
+        px: { xs: 1.5, sm: 2.5 },
+        py: 1,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 1,
+      }}
+    >
+      <Typography
+        variant="body2"
+        sx={{
+          fontFamily: "'Inter', sans-serif",
+          fontSize: { xs: '12px', sm: '13px' },
+          fontWeight: 600,
+          color: '#032517',
+          lineHeight: 1.35,
+        }}
+      >
+        {translate('demo_banner.message', {
+          _: 'Modo Demo Interactiva • Datos de ejemplo en este navegador',
+        })}
+      </Typography>
+
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Button
+          type="button"
+          size="small"
+          variant="contained"
+          onClick={handleConvertToAccount}
+          startIcon={<PersonAddAlt1Icon aria-hidden="true" sx={{ fontSize: 16 }} />}
+          sx={{
+            minHeight: 36,
+            px: 1.5,
+            py: 0.5,
+            backgroundColor: '#1b3b2b',
+            color: '#fcf9f4',
+            border: '1px solid #c29b38',
+            fontFamily: "'Inter', sans-serif",
+            fontSize: '12px',
+            fontWeight: 700,
+            textTransform: 'none',
+            '&:hover': {
+              backgroundColor: '#032517',
+              borderColor: '#fed269',
+            },
+          }}
+        >
+          {translate('demo_banner.cta_register', { _: 'Crear Cuenta Gratis' })}
+        </Button>
+
+        <Button
+          type="button"
+          size="small"
+          variant="text"
+          onClick={handleExitDemo}
+          sx={{
+            minHeight: 36,
+            px: 1,
+            color: '#032517',
+            fontFamily: "'Inter', sans-serif",
+            fontSize: '12px',
+            fontWeight: 600,
+            textTransform: 'none',
+            textDecoration: 'underline',
+            '&:hover': {
+              backgroundColor: 'rgba(3, 37, 23, 0.06)',
+            },
+          }}
+        >
+          {translate('demo_banner.exit_demo', { _: 'Salir de Demo' })}
+        </Button>
+      </Box>
+    </Box>
+  );
+};
 
 export const NutritionAppBar = (props) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -381,21 +510,24 @@ export const NutritionAppBar = (props) => {
   );
 };
 
-export const NutritionAppLayout = (props) => (
-  <Layout
-    {...props}
-    appBar={NutritionAppBar}
-    menu={NutritionAppMenu}
-    sx={{
-      minWidth: 0,
-      width: '100%',
-      maxWidth: '100%',
-      minHeight: '100vh',
-      '@supports (min-height: 100dvh)': {
-        minHeight: '100dvh',
-      },
-      overflowX: 'hidden',
-      '& .RaLayout-appFrame': {
+export const NutritionAppLayout = ({ children, ...props }) => {
+  const demoActive = useDemoModeActive();
+  const logout = useLogout();
+
+  const handleConvertDemoToAccount = () => {
+    logout({ openRegister: true }, '/login', false);
+  };
+
+  const handleExitDemo = () => {
+    logout({ openRegister: false }, '/login', false);
+  };
+
+  return (
+    <Layout
+      {...props}
+      appBar={NutritionAppBar}
+      menu={NutritionAppMenu}
+      sx={{
         minWidth: 0,
         width: '100%',
         maxWidth: '100%',
@@ -404,22 +536,40 @@ export const NutritionAppLayout = (props) => (
           minHeight: '100dvh',
         },
         overflowX: 'hidden',
-        boxSizing: 'border-box',
-      },
-      '& .RaLayout-contentWithSidebar': {
-        flex: '1 1 0%',
-        minWidth: 0,
-        maxWidth: '100%',
-        overflowX: 'hidden',
-        boxSizing: 'border-box',
-      },
-      '& .RaLayout-content': {
-        flex: '1 1 0%',
-        minWidth: 0,
-        maxWidth: '100%',
-        overflowX: 'hidden',
-        boxSizing: 'border-box',
-      },
-    }}
-  />
-);
+        '& .RaLayout-appFrame': {
+          minWidth: 0,
+          width: '100%',
+          maxWidth: '100%',
+          minHeight: '100vh',
+          '@supports (min-height: 100dvh)': {
+            minHeight: '100dvh',
+          },
+          overflowX: 'hidden',
+          boxSizing: 'border-box',
+        },
+        '& .RaLayout-contentWithSidebar': {
+          flex: '1 1 0%',
+          minWidth: 0,
+          maxWidth: '100%',
+          overflowX: 'hidden',
+          boxSizing: 'border-box',
+        },
+        '& .RaLayout-content': {
+          flex: '1 1 0%',
+          minWidth: 0,
+          maxWidth: '100%',
+          overflowX: 'hidden',
+          boxSizing: 'border-box',
+        },
+      }}
+    >
+      {demoActive && (
+        <DemoModeBanner
+          onConvertToAccount={handleConvertDemoToAccount}
+          onExitDemo={handleExitDemo}
+        />
+      )}
+      {children}
+    </Layout>
+  );
+};

@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { generateResults, isMaleGender } from './retultsProvider';
+import {
+  generateResults,
+  isMaleGender,
+  resolveEvaluationAge,
+} from './retultsProvider';
+import { v1EngineTranslations } from './translations/v1EngineTranslations';
 
 const fullMeasurement = {
   plg_subscapular: 12,
@@ -18,7 +23,33 @@ const fullMeasurement = {
   dm_knee: 9.6,
 };
 
-describe('retultsProvider — isMaleGender & Clinical Anthropometric Engine', () => {
+const fullLevel2Measurement = {
+  ...fullMeasurement,
+  evaluation_date: '2026-06-15',
+  plg_chest: 7,
+  plg_armpit: 9,
+  prm_arm: 32.5,
+  prm_chest: 98.0,
+  prm_thigh: 55.5,
+  dm_wrist: 5.6,
+  // 5 ISAK Level 2 Kerr measures
+  height_sitting: 92.5,
+  prm_head: 56.8,
+  prm_forearm: 27.6,
+  dm_biacromial: 40.4,
+  dm_biiliocristal: 28.4,
+};
+
+const flattenKeys = (obj, prefix = '') =>
+  Object.keys(obj).reduce((acc, k) => {
+    const val = obj[k];
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+      return [...acc, ...flattenKeys(val, `${prefix}${k}.`)];
+    }
+    return [...acc, `${prefix}${k}`];
+  }, []);
+
+describe('retultsProvider — isMaleGender & Clinical Anthropometric Engine v2', () => {
   describe('isMaleGender()', () => {
     it('resolves female booleans, codes, Spanish, and English strings case-insensitively to false', () => {
       expect(isMaleGender(false)).toBe(false);
@@ -66,6 +97,8 @@ describe('retultsProvider — isMaleGender & Clinical Anthropometric Engine', ()
 
       // Sum of 6 Yuhasz skinfolds = 12 + 10 + 9 + 16 + 18 + 8 = 73
       expect(maleRes.sumOfPlgs).toBe(73);
+      // Sum of 8 ISAK skinfolds = 73 + 5 (bicep) + 14 (suprailiac) = 92
+      expect(maleRes.sumOf8Plgs).toBe(92);
       expect(maleRes.yhaszFatPercentage).toBeCloseTo(0.1051 * 73 + 2.585, 5);
       expect(femaleBoolRes.yhaszFatPercentage).toBeCloseTo(0.1548 * 73 + 3.58, 5);
 
@@ -97,27 +130,22 @@ describe('retultsProvider — isMaleGender & Clinical Anthropometric Engine', ()
 
   describe('Heath-Carter (1990) Ectomorphy & Component Floor Clamps', () => {
     it('evaluates all 3 HWR branches accurately and clamps HWR <= 38.25 to 0.1', () => {
-      // Branch 1: HWR >= 40.75 (e.g. 185 cm, 64 kg -> HWR = 185 / 4 = 46.25)
       const tallLean = generateResults(fullMeasurement, 185, 64, true);
       expect(tallLean.ponderalIndex).toBeCloseTo(46.25, 5);
       expect(tallLean.ectomorph).toBeCloseTo(0.732 * 46.25 - 28.58, 5);
 
-      // Exact boundary HWR = 40.75 (163 cm, 64 kg -> 163 / 4 = 40.75)
       const boundaryHigh = generateResults(fullMeasurement, 163, 64, true);
       expect(boundaryHigh.ponderalIndex).toBeCloseTo(40.75, 5);
       expect(boundaryHigh.ectomorph).toBeCloseTo(0.732 * 40.75 - 28.58, 5);
 
-      // Branch 2: 38.25 < HWR < 40.75 (160 cm, 64 kg -> HWR = 40.0)
       const midHwr = generateResults(fullMeasurement, 160, 64, true);
       expect(midHwr.ponderalIndex).toBeCloseTo(40.0, 5);
       expect(midHwr.ectomorph).toBeCloseTo(0.463 * 40.0 - 17.63, 5);
 
-      // Exact boundary HWR = 38.25 (153 cm, 64 kg -> HWR = 38.25)
       const boundaryLow = generateResults(fullMeasurement, 153, 64, true);
       expect(boundaryLow.ponderalIndex).toBeCloseTo(38.25, 5);
       expect(boundaryLow.ectomorph).toBe(0.1);
 
-      // Branch 3: HWR < 38.25 (170 cm, 95 kg -> HWR ≈ 37.26) never goes negative
       const heavyBuild = generateResults(fullMeasurement, 170, 95, true);
       expect(heavyBuild.ponderalIndex).toBeLessThan(38.25);
       expect(heavyBuild.ectomorph).toBe(0.1);
@@ -167,22 +195,261 @@ describe('retultsProvider — isMaleGender & Clinical Anthropometric Engine', ()
       const maleRes = generateResults(noCaliperRecord, 172, 70, true);
       const femaleRes = generateResults(noCaliperRecord, 172, 70, false);
 
+      expect(maleRes.sumOf8Plgs).toBeNull();
       expect(maleRes.faulknerFatPercentage).toBeNull();
       expect(femaleRes.faulknerFatPercentage).toBeNull();
       expect(maleRes.parizcovaFatPercentage).toBeNull();
       expect(maleRes.yhaszFatPercentage).toBeNull();
+      expect(maleRes.jacksonPollock3FatPct).toBeNull();
+      expect(maleRes.jacksonPollock7FatPct).toBeNull();
+      expect(maleRes.durninWomersleyFatPct).toBeNull();
 
-      // Propagated body-mass metrics must be null (never 1% fat = 0.7 kg / 99% lean = 69.3 kg)
       expect(maleRes.fatWeight).toBeNull();
       expect(maleRes.freeFatWeight).toBeNull();
       expect(maleRes.desiredFat2MethodPercentage).toBeNull();
       expect(maleRes.activeMass).toBeNull();
       expect(maleRes.iaks).toBeNull();
 
-      // Height/weight-only metrics still evaluate cleanly
       expect(maleRes.imc).toBeCloseTo(70 / (1.72 * 1.72), 4);
       expect(maleRes.residualWeight).toBeCloseTo(70 * 0.241, 4);
       expect(femaleRes.residualWeight).toBeCloseTo(70 * 0.209, 4);
+    });
+  });
+
+  describe('ISAK v2: Exact Age, Custom Clinical Targets, Multi-Model Fat, SDD/SAD, Lee/Rocha & Kerr 5-Way', () => {
+    it('computes exact evaluation age from birthday & evaluation_date and falls back safely to 25', () => {
+      expect(resolveEvaluationAge({ evaluation_date: '2026-06-15' }, {})).toEqual({
+        ageYears: null,
+        ageUsed: 25,
+        hasExactAge: false,
+      });
+
+      const exact30 = resolveEvaluationAge(
+        { evaluation_date: '2026-06-15' },
+        { birthday: '1996-06-15' }
+      );
+      expect(exact30.hasExactAge).toBe(true);
+      expect(exact30.ageYears).toBe(30);
+      expect(exact30.ageUsed).toBe(30);
+
+      const midYear = resolveEvaluationAge(
+        { evaluation_date: '2026-12-15', user: { birthday: '1996-06-15' } },
+        {}
+      );
+      expect(midYear.hasExactAge).toBe(true);
+      expect(midYear.ageYears).toBeGreaterThan(30.48);
+      expect(midYear.ageYears).toBeLessThan(30.52);
+
+      // Future birthday or invalid date string safely falls back to 25
+      const futureBday = resolveEvaluationAge(
+        { evaluation_date: '2026-01-01' },
+        { birthday: '2030-01-01' }
+      );
+      expect(futureBday).toEqual({ ageYears: null, ageUsed: 25, hasExactAge: false });
+    });
+
+    it('resolves measurement-level and athlete-default personalized targets with physiological range checks', () => {
+      // 1. Athlete default targets via options.userTargets
+      const athleteDefaults = {
+        default_target_fat_pct: 10.5,
+        default_target_imc: 22.0,
+        default_target_weight: null,
+      };
+      const resFromUserDefaults = generateResults(fullMeasurement, 180, 78, true, {
+        userTargets: athleteDefaults,
+      });
+      expect(resFromUserDefaults.isCustomTarget).toBe(true);
+      expect(resFromUserDefaults.targetFatPercentage).toBe(10.5);
+      expect(resFromUserDefaults.desiredIMC).toBe(22.0);
+      expect(resFromUserDefaults.desiredWeight).toBeCloseTo(22.0 * 1.8 * 1.8, 5);
+      expect(resFromUserDefaults.desiredFat2MethodPercentage).toBeCloseTo(
+        resFromUserDefaults.freeFatWeight / (1 - 0.105),
+        5
+      );
+
+      // 2. Per-control overrides beat athlete defaults & explicit target_weight overrides BMI-derived weight
+      const controlOverride = {
+        ...fullMeasurement,
+        target_fat_pct: 8.5,
+        target_imc: 21.5,
+        target_weight: 71.2,
+      };
+      const resOverride = generateResults(controlOverride, 180, 78, true, {
+        userTargets: athleteDefaults,
+      });
+      expect(resOverride.isCustomTarget).toBe(true);
+      expect(resOverride.targetFatPercentage).toBe(8.5);
+      expect(resOverride.desiredIMC).toBe(21.5);
+      expect(resOverride.desiredWeight).toBe(71.2);
+
+      // 3. Out-of-range targets (e.g. 1% fat or 90% fat) are ignored in favor of safe baselines
+      const invalidTargets = {
+        ...fullMeasurement,
+        target_fat_pct: 1.2,
+        target_imc: 60,
+        target_weight: 5,
+      };
+      const resInvalid = generateResults(invalidTargets, 170, 62, false);
+      expect(resInvalid.isCustomTarget).toBe(false);
+      expect(resInvalid.targetFatPercentage).toBe(15.0);
+      expect(resInvalid.desiredIMC).toBe(20);
+    });
+
+    it('calculates Jackson & Pollock (3P & 7P) and Durnin & Womersley (4P) + Siri accurately across sexes and ages', () => {
+      const male30 = generateResults(fullLevel2Measurement, 178, 76, true, {
+        birthday: '1996-06-15',
+        evaluationDate: '2026-06-15',
+      });
+      // Male 3P: chest (7) + abdominal (16) + thigh (18) = 41, age = 30
+      const s3Male = 41;
+      const d3Male =
+        1.10938 - 0.0008267 * s3Male + 0.0000016 * s3Male * s3Male - 0.0002574 * 30;
+      expect(male30.jacksonPollock3FatPct).toBeCloseTo(495 / d3Male - 450, 5);
+
+      // Male 7P: chest(7) + armpit(9) + triceps(10) + subscapular(12) + abdominal(16) + suprailiac(14) + thigh(18) = 86
+      const s7 = 86;
+      const d7Male =
+        1.112 - 0.00043499 * s7 + 0.00000055 * s7 * s7 - 0.00028826 * 30;
+      expect(male30.jacksonPollock7FatPct).toBeCloseTo(495 / d7Male - 450, 5);
+
+      // Male Durnin & Womersley 30-39 bracket (c=1.1422, m=0.0544): bicep(5)+triceps(10)+subscapular(12)+suprailiac(14)=41
+      const dDwMale30 = 1.1422 - 0.0544 * Math.log10(41);
+      expect(male30.durninWomersleyFatPct).toBeCloseTo(495 / dDwMale30 - 450, 5);
+
+      // Female 22 yrs
+      const female22 = generateResults(fullLevel2Measurement, 168, 61, false, {
+        birthday: '2004-06-15',
+        evaluationDate: '2026-06-15',
+      });
+      // Female 3P: triceps(10) + suprailiac(14) + thigh(18) = 42, age = 22
+      const s3Female = 42;
+      const d3Female =
+        1.0994921 -
+        0.0009929 * s3Female +
+        0.0000023 * s3Female * s3Female -
+        0.0001392 * 22;
+      expect(female22.jacksonPollock3FatPct).toBeCloseTo(495 / d3Female - 450, 5);
+
+      const d7Female =
+        1.097 - 0.00046971 * s7 + 0.00000056 * s7 * s7 - 0.00012828 * 22;
+      expect(female22.jacksonPollock7FatPct).toBeCloseTo(495 / d7Female - 450, 5);
+
+      // Female Durnin & Womersley 20-29 bracket (c=1.1599, m=0.0717)
+      const dDwFemale22 = 1.1599 - 0.0717 * Math.log10(41);
+      expect(female22.durninWomersleyFatPct).toBeCloseTo(495 / dDwFemale22 - 450, 5);
+
+      // Check remaining Durnin & Womersley age brackets (<17, 17-19, 40-49, 50+)
+      for (const age of [15, 18, 45, 56]) {
+        const mRes = generateResults(fullMeasurement, 175, 72, true, { age });
+        const fRes = generateResults(fullMeasurement, 165, 58, false, { age });
+        expect(mRes.durninWomersleyFatPct).toBeGreaterThan(2);
+        expect(fRes.durninWomersleyFatPct).toBeGreaterThan(mRes.durninWomersleyFatPct);
+      }
+    });
+
+    it('computes Heath-Carter SDD and SAD against reference somatotypes', () => {
+      const base = generateResults(fullMeasurement, 175, 75, true);
+      expect(base.sdd).toBeNull();
+      expect(base.sad).toBeNull();
+      expect(base.isSignificantSdd).toBeNull();
+
+      // Identical reference yields SDD = 0 and SAD = 0 (not significant)
+      const selfRef = generateResults(fullMeasurement, 175, 75, true, {
+        referenceSomatotype: {
+          endomorph: base.endomorph,
+          mesomorph: base.mesomorph,
+          ectomorph: base.ectomorph,
+          x: base.resultX,
+          y: base.resultY,
+        },
+      });
+      expect(selfRef.sdd).toBeCloseTo(0, 8);
+      expect(selfRef.sad).toBeCloseTo(0, 8);
+      expect(selfRef.isSignificantSdd).toBe(false);
+
+      // Distant reference yields SDD >= 2.0 -> isSignificantSdd = true
+      const distantRef = generateResults(fullMeasurement, 175, 75, true, {
+        referenceSomatotype: {
+          endomorph: 1.5,
+          mesomorph: 6.8,
+          ectomorph: 3.2,
+        },
+      });
+      const expectedRefX = 3.2 - 1.5;
+      const expectedRefY = 2 * 6.8 - (3.2 + 1.5);
+      expect(distantRef.sdd).toBeCloseTo(
+        Math.sqrt(
+          3 * Math.pow(base.resultX - expectedRefX, 2) +
+            Math.pow(base.resultY - expectedRefY, 2)
+        ),
+        6
+      );
+      expect(distantRef.sad).toBeCloseTo(
+        Math.sqrt(
+          Math.pow(base.endomorph - 1.5, 2) +
+            Math.pow(base.mesomorph - 6.8, 2) +
+            Math.pow(base.ectomorph - 3.2, 2)
+        ),
+        6
+      );
+      expect(distantRef.isSignificantSdd).toBe(true);
+    });
+
+    it('computes Level 1 Rocha bone mass, Lee skeletal muscle mass, and Level 2 Kerr 5-way fractionation', () => {
+      // Level 1 only (without the 5 Level 2 fields)
+      const level1Record = {
+        ...fullMeasurement,
+        prm_arm: 32.5,
+        prm_thigh: 55.5,
+        dm_wrist: 5.6,
+      };
+      const lvl1 = generateResults(level1Record, 178, 76, true, { age: 26 });
+      expect(lvl1.kerr5Way).toBeNull();
+      expect(lvl1.rochaBoneMassKg).toBeCloseTo(
+        3.02 * Math.pow(1.78 * 1.78 * 0.056 * 0.096 * 400, 0.712),
+        5
+      );
+      expect(lvl1.rochaBoneMassPct).toBeCloseTo(
+        (lvl1.rochaBoneMassKg / 76) * 100,
+        5
+      );
+      expect(lvl1.leeMuscleMassKg).toBeGreaterThan(25);
+      expect(lvl1.leeMuscleMassKg).toBeLessThan(45);
+      expect(lvl1.imo).toBeCloseTo(
+        lvl1.leeMuscleMassKg / lvl1.rochaBoneMassKg,
+        6
+      );
+
+      // Level 2 complete -> unlocks Deborah Kerr (1988) 5-Way Phantom Fractionation
+      const lvl2 = generateResults(fullLevel2Measurement, 178, 76, true, {
+        age: 26,
+      });
+      expect(lvl2.kerr5Way).not.toBeNull();
+      const k = lvl2.kerr5Way;
+      expect(k.skinKg).toBeGreaterThan(2);
+      expect(k.adiposeKg).toBeGreaterThan(8);
+      expect(k.muscleKg).toBeGreaterThan(25);
+      expect(k.boneKg).toBeGreaterThan(6);
+      expect(k.residualKg).toBeGreaterThan(5);
+
+      // Strict conservation of adjusted body mass and 100% percentage total
+      expect(
+        k.skinKg + k.adiposeKg + k.muscleKg + k.boneKg + k.residualKg
+      ).toBeCloseTo(76, 6);
+      expect(
+        k.skinPct + k.adiposePct + k.musclePct + k.bonePct + k.residualPct
+      ).toBeCloseTo(100, 6);
+
+      // IMO upgrades automatically to Kerr muscle / Kerr bone when Level 2 is complete
+      expect(k.imo).toBeCloseTo(k.muscleKg / k.boneKg, 6);
+      expect(lvl2.imo).toBeCloseTo(k.imo, 6);
+    });
+
+    it('maintains 100% key parity between Spanish and English in v1EngineTranslations', () => {
+      const esKeys = flattenKeys(v1EngineTranslations.es).sort();
+      const enKeys = flattenKeys(v1EngineTranslations.en).sort();
+      expect(esKeys).toEqual(enKeys);
+      expect(esKeys.length).toBeGreaterThan(30);
     });
   });
 });

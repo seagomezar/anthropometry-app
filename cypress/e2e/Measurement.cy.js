@@ -28,6 +28,10 @@ const HASURA_SDL = `
     gender: Boolean
     nutritionist_id: Int
     birthday: date
+    sport_discipline: String
+    default_target_fat_pct: numeric
+    default_target_imc: numeric
+    default_target_weight: numeric
     created_at: timestamptz
     updated_at: timestamptz
   }
@@ -44,6 +48,12 @@ const HASURA_SDL = `
     firstname: String
     lastname: String
     email: String
+    phone: String
+    address: String
+    clinic_name: String
+    professional_license: String
+    isak_certification: String
+    specialty_tagline: String
     password: String
     created_at: timestamptz
     updated_at: timestamptz
@@ -83,11 +93,17 @@ const HASURA_SDL = `
     nutritionist_id: Int
     referenced_somatotype_id: Int
     control: numeric
+    isak_profile_level: String
     training_period: String
     evaluation_date: date
     notes: String
     weight: numeric
     height: numeric
+    wingspan: numeric
+    height_sitting: numeric
+    target_fat_pct: numeric
+    target_imc: numeric
+    target_weight: numeric
     plg_triceps: numeric
     plg_bicep: numeric
     plg_subscapular: numeric
@@ -98,14 +114,18 @@ const HASURA_SDL = `
     plg_calf: numeric
     plg_chest: numeric
     plg_armpit: numeric
+    prm_head: numeric
     prm_arm: numeric
     prm_arm_contracted: numeric
+    prm_forearm: numeric
     prm_wrist: numeric
     prm_waist: numeric
     prm_hip: numeric
     prm_calf: numeric
     prm_chest: numeric
     prm_thigh: numeric
+    dm_biacromial: numeric
+    dm_biiliocristal: numeric
     dm_elbow: numeric
     dm_knee: numeric
     dm_wrist: numeric
@@ -126,9 +146,18 @@ const HASURA_SDL = `
     paraclinicals_notes: String
   }
   input measurement_set_input {
+    isak_profile_level: String
     notes: String
     weight: numeric
     height: numeric
+    height_sitting: numeric
+    prm_head: numeric
+    prm_forearm: numeric
+    dm_biacromial: numeric
+    dm_biiliocristal: numeric
+    target_fat_pct: numeric
+    target_imc: numeric
+    target_weight: numeric
   }
   input measurement_pk_columns_input { id: Int! }
   input measurement_order_by { id: String evaluation_date: String created_at: String }
@@ -138,11 +167,17 @@ const HASURA_SDL = `
     nutritionist_id: Int
     referenced_somatotype_id: Int
     control: numeric
+    isak_profile_level: String
     training_period: String
     evaluation_date: date
     notes: String
     weight: numeric
     height: numeric
+    wingspan: numeric
+    height_sitting: numeric
+    target_fat_pct: numeric
+    target_imc: numeric
+    target_weight: numeric
     plg_triceps: numeric
     plg_bicep: numeric
     plg_subscapular: numeric
@@ -153,24 +188,36 @@ const HASURA_SDL = `
     plg_calf: numeric
     plg_chest: numeric
     plg_armpit: numeric
+    prm_head: numeric
     prm_arm: numeric
     prm_arm_contracted: numeric
+    prm_forearm: numeric
     prm_wrist: numeric
     prm_waist: numeric
     prm_hip: numeric
     prm_calf: numeric
     prm_chest: numeric
     prm_thigh: numeric
+    dm_biacromial: numeric
+    dm_biiliocristal: numeric
     dm_elbow: numeric
     dm_knee: numeric
     dm_wrist: numeric
     x: numeric
     y: numeric
     fitness_level: numeric
+    blood_pressure: String
+    glucose: String
+    hba1c: String
+    hemoglobin: String
+    cholesterol_total: String
+    cholesterol_hdl: String
+    cholesterol_ldl: String
     creatinine: String
     uric_acid: String
     triglycerides: String
     t3_t4: String
+    paraclinicals_notes: String
     created_at: timestamptz
     updated_at: timestamptz
   }
@@ -378,16 +425,18 @@ describe('Measurement E2E (Atelier Antropometría)', () => {
       }
 
       if (op === 'measurement') {
+        const targetId = Number(req.body?.variables?.where?.id?._eq);
         if (query.includes('returning:')) {
-          const targetId = Number(req.body?.variables?.where?.id?._eq);
           const found = targetId ? measurements.filter((m) => m.id === targetId) : [];
           req.reply({ data: { returning: found.length ? found : measurements.slice(0, 1) } });
           return;
         }
         const needle = extractSearchNeedle(req.body?.variables?.where);
-        const filtered = needle
-          ? measurements.filter((m) => (m.notes || '').toLowerCase().includes(needle))
-          : measurements;
+        const filtered = targetId
+          ? measurements.filter((m) => m.id === targetId)
+          : needle
+            ? measurements.filter((m) => (m.notes || '').toLowerCase().includes(needle))
+            : measurements;
         req.reply({
           data: {
             items: filtered,
@@ -401,7 +450,8 @@ describe('Measurement E2E (Atelier Antropometría)', () => {
       }
 
       if (op === 'insert_measurement') {
-        const input = req.body?.variables?.objects?.[0] || {};
+        const rawObjects = req.body?.variables?.objects;
+        const input = (Array.isArray(rawObjects) ? rawObjects[0] : rawObjects) || {};
         const created = {
           ...baseMeasurement,
           ...input,
@@ -536,5 +586,66 @@ describe('Measurement E2E (Atelier Antropometría)', () => {
     cy.window().then((win) => {
       expect(win.document.documentElement.scrollWidth).to.be.at.most(win.innerWidth);
     });
+  });
+
+  it('toggles ISAK Level 1 / Level 2 Kerr fields and applies Custom Clinical Targets presets in MeasurementCreate', () => {
+    cy.viewport(1280, 800);
+    cy.visit('/#/measurement/create', {
+      onBeforeLoad(win) {
+        seedVerifiedSession(win, {
+          id: 1,
+          fullName: 'Andres Perez',
+          email: 'andres.perez@atelier.com',
+          role: 'nutritionist',
+          nutritionistId: 1,
+        });
+      },
+    });
+
+    // Level 1 is active by default; Kerr Level 2 fields are hidden
+    cy.get('[data-testid="isak-level1-btn"]').should('have.attr', 'aria-pressed', 'true');
+    cy.get('[data-testid="isak-level2-btn"]').should('have.attr', 'aria-pressed', 'false');
+    cy.get('input[name="height_sitting"]').should('not.exist');
+
+    // Toggle to Level 2 (Full Kerr 5-Way Profile)
+    cy.get('[data-testid="isak-level2-btn"]').click();
+    cy.get('[data-testid="isak-level2-btn"]').should('have.attr', 'aria-pressed', 'true');
+    cy.get('input[name="height_sitting"]').should('be.visible').type('90.4');
+    cy.get('input[name="prm_head"]').should('be.visible').type('55.2');
+    cy.get('input[name="prm_forearm"]').should('be.visible').type('25.1');
+    cy.get('input[name="dm_biacromial"]').should('be.visible').type('38.6');
+    cy.get('input[name="dm_biiliocristal"]').should('be.visible').type('27.4');
+
+    // Toggle back to Level 1 and back to Level 2
+    cy.get('[data-testid="isak-level1-btn"]').click();
+    cy.get('input[name="height_sitting"]').should('not.exist');
+    cy.get('[data-testid="isak-level2-btn"]').click();
+    cy.get('input[name="height_sitting"]').should('be.visible');
+
+    // Apply Custom Clinical Target Preset (High Performance) and custom target weight
+    cy.get('[data-testid="target-preset-high_performance"]').click();
+    cy.get('[data-testid="target-preset-high_performance"]').should(
+      'have.attr',
+      'aria-pressed',
+      'true'
+    );
+    cy.get('input[name="target_fat_pct"]').should('have.value', '9');
+    cy.get('input[name="target_imc"]').should('have.value', '22.5');
+    cy.get('input[name="target_weight"]').type('63.0');
+
+    // Fill baseline required measurements and submit
+    cy.get('.ra-input-user_id input[role="combobox"]').click();
+    cy.get('[role="listbox"] [role="option"]').first().click();
+    cy.get('input[name="control"]').type('2');
+    cy.get('input[name="evaluation_date"]').type('2025-05-01');
+    cy.get('input[name="weight"]').type('64.0');
+    cy.get('input[name="height"]').type('168.0');
+
+    cy.get('form button[type="submit"]:visible').first().click();
+
+    cy.hash().should('include', '/measurement/225');
+    // Navigate to MeasurementShow to verify longitudinal delta chip against previous control #1 (id 224)
+    cy.visit('/#/measurement/225/show');
+    cy.get('[data-testid="delta-weight-chip"]').should('contain.text', '-0.5 kg');
   });
 });

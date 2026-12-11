@@ -5,12 +5,26 @@ import {
   constantTimeEqual,
   generateSalt,
 } from '../Utils/cryptoUtils';
+import {
+  ensureDemoDatabase,
+  getDemoNutritionistProfile,
+  updateDemoNutritionistProfile,
+} from './demoDataProvider';
 
 export const SESSION_STORAGE_KEY = 'anthropometry_session';
+export const ATELIER_SESSION_EVENT = 'atelier-session-change';
+export const OPEN_REGISTER_FLAG_KEY = 'atelier_open_register';
 const SESSION_SECRET_KEY = 'anthropometry_session_secret';
 const JWT_STORAGE_KEY = 'anthropometry_jwt';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 let fallbackRuntimeSecret = null;
+let pendingRegisterUntil = 0;
+
+export const hasPendingRegisterIntent = () => pendingRegisterUntil > Date.now();
+export const clearPendingRegisterIntent = () => {
+  pendingRegisterUntil = 0;
+};
 
 const getRuntimeEnv = () =>
   typeof process !== 'undefined' && process && process.env ? process.env : {};
@@ -18,6 +32,18 @@ const getRuntimeEnv = () =>
 const getHasuraUri = () => {
   const env = getRuntimeEnv();
   return env.REACT_APP_HASURA_GRAPHQL_URL || 'https://nutrition-app.hasura.app/v1/graphql';
+};
+
+export const getAuthGatewayUrl = () => {
+  const env = getRuntimeEnv();
+  const raw = (env.REACT_APP_AUTH_GATEWAY_URL || env.VITE_AUTH_GATEWAY_URL || '').trim();
+  return raw ? raw.replace(/\/+$/, '') : '';
+};
+
+const notifySessionChanged = () => {
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new CustomEvent(ATELIER_SESSION_EVENT));
+  }
 };
 
 const getAdminCredentials = () => {
@@ -82,6 +108,7 @@ const serializeCanonicalSession = (payload) =>
       : '',
     String(payload.jwt ?? ''),
     Number(payload.iat ?? 0),
+    String(payload.mode ?? ''),
   ]);
 
 export const signSession = (sessionPayload) => {
@@ -98,7 +125,13 @@ export const writeVerifiedSession = (sessionPayload) => {
   const signed = signSession(sessionPayload);
   if (typeof window !== 'undefined' && window.localStorage) {
     window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(signed));
+    if (signed.jwt) {
+      window.localStorage.setItem(JWT_STORAGE_KEY, signed.jwt);
+    } else {
+      window.localStorage.removeItem(JWT_STORAGE_KEY);
+    }
   }
+  notifySessionChanged();
   return signed;
 };
 
@@ -145,8 +178,53 @@ export const readVerifiedSession = () => {
   }
 };
 
+export const startDemoSession = () => {
+  pendingRegisterUntil = 0;
+  ensureDemoDatabase();
+  const demoProfile = getDemoNutritionistProfile(1);
+  const fullName = demoProfile
+    ? `Dra. ${demoProfile.firstname} ${demoProfile.lastname} (Demo)`
+    : 'Dra. Elena Montoya (Demo)';
+
+  return writeVerifiedSession({
+    id: 1,
+    fullName,
+    email: demoProfile?.email || 'demo@atelier-antropometria.org',
+    role: 'nutritionist',
+    nutritionistId: 1,
+    mode: 'demo',
+  });
+};
+
+export const isDemoSession = () => {
+  const verified = readVerifiedSession();
+  return Boolean(verified && verified.mode === 'demo');
+};
+
+export const exitDemoSession = ({ openRegister = false } = {}) => {
+  pendingRegisterUntil = openRegister ? Date.now() + 5000 : 0;
+  if (typeof window !== 'undefined') {
+    if (window.localStorage) {
+      window.localStorage.removeItem(SESSION_STORAGE_KEY);
+      window.localStorage.removeItem(JWT_STORAGE_KEY);
+    }
+    if (openRegister && window.sessionStorage) {
+      try {
+        window.sessionStorage.setItem(OPEN_REGISTER_FLAG_KEY, '1');
+      } catch {
+        // ignore
+      }
+    }
+  }
+  clearSessionSecret();
+  notifySessionChanged();
+};
+
 export const getAuthToken = () => {
   const verified = readVerifiedSession();
+  if (verified?.mode === 'demo') {
+    return null;
+  }
   if (verified?.jwt || verified?.token) {
     const sessionJwt = String(verified.jwt || verified.token).trim();
     if (sessionJwt) return sessionJwt;
@@ -233,8 +311,39 @@ const queryNutritionist = async (email) => {
   }
 };
 
+const establishSessionFromGatewayResponse = (user, token, fallbackEmail = '') => {
+  const isAdmin = user?.role === 'admin';
+  const resolvedId = isAdmin ? 'super-admin' : user?.id;
+  const fullName =
+    user?.fullName ||
+    `${user?.firstname || ''} ${user?.lastname || ''}`.trim() ||
+    (isAdmin ? 'Super Administrador' : 'Especialista');
+
+  return writeVerifiedSession({
+    id: resolvedId,
+    fullName,
+    email: (user?.email || fallbackEmail).trim(),
+    role: isAdmin ? 'admin' : 'nutritionist',
+    ...(isAdmin ? {} : { nutritionistId: user?.nutritionistId ?? user?.id }),
+    ...(token ? { jwt: token } : {}),
+  });
+};
+
 const authProvider = {
-  login: async ({ username, password, jwt, token } = {}) => {
+  startDemoSession,
+  isDemoSession,
+  exitDemoSession,
+
+  login: async ({ username, password, jwt, token, demo, sessionEstablished } = {}) => {
+    if (demo === true) {
+      startDemoSession();
+      return Promise.resolve({ redirectTo: '/' });
+    }
+
+    if (sessionEstablished === true && readVerifiedSession()?.role) {
+      return Promise.resolve({ redirectTo: '/' });
+    }
+
     const rawUsername = (username || '').toLowerCase().trim();
     const rawPassword = (password || '').trim();
     const providedJwt = (jwt || token || '').trim() || undefined;
@@ -243,6 +352,27 @@ const authProvider = {
       return Promise.reject(new Error('auth.invalid_credentials'));
     }
 
+    // Mode A: Serverless JWT Auth Gateway (zero HASURA_ADMIN_SECRET in client)
+    const gatewayUrl = getAuthGatewayUrl();
+    if (gatewayUrl) {
+      const response = await fetch(`${gatewayUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: rawUsername,
+          email: rawUsername,
+          password: rawPassword,
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body?.token || !body?.user) {
+        throw new Error(body?.error || 'auth.invalid_credentials');
+      }
+      establishSessionFromGatewayResponse(body.user, body.token, rawUsername);
+      return { redirectTo: '/' };
+    }
+
+    // Mode B: Direct Hasura compatibility mode
     // 1. Check Super Admin credentials ONLY when REACT_APP_ADMIN_PASSWORD is explicitly set in env
     const adminCreds = getAdminCredentials();
     if (
@@ -289,12 +419,152 @@ const authProvider = {
     return Promise.reject(new Error('auth.invalid_credentials'));
   },
 
-  logout: () => {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.removeItem(SESSION_STORAGE_KEY);
-      window.localStorage.removeItem(JWT_STORAGE_KEY);
+  registerNutritionist: async ({
+    firstname,
+    lastname,
+    email,
+    phone,
+    address,
+    clinic_name,
+    professional_license,
+    isak_certification,
+    specialty_tagline,
+    password,
+  } = {}) => {
+    const cleanFirstname = String(firstname || '').trim();
+    const cleanLastname = String(lastname || '').trim();
+    const cleanEmail = String(email || '').toLowerCase().trim();
+    const cleanPassword = String(password || '').trim();
+
+    if (!cleanFirstname || !cleanLastname || !cleanEmail || !EMAIL_RE.test(cleanEmail)) {
+      throw new Error('register.invalid_fields');
+    }
+    if (cleanPassword.length < 8) {
+      throw new Error('profile.password_weak');
+    }
+
+    const gatewayUrl = getAuthGatewayUrl();
+    if (gatewayUrl) {
+      const response = await fetch(`${gatewayUrl}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          firstname: cleanFirstname,
+          lastname: cleanLastname,
+          email: cleanEmail,
+          phone: phone ? String(phone).trim() : undefined,
+          address: address ? String(address).trim() : undefined,
+          clinic_name: clinic_name ? String(clinic_name).trim() : undefined,
+          professional_license: professional_license
+            ? String(professional_license).trim()
+            : undefined,
+          isak_certification: isak_certification ? String(isak_certification).trim() : undefined,
+          specialty_tagline: specialty_tagline ? String(specialty_tagline).trim() : undefined,
+          password: cleanPassword,
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body?.user) {
+        throw new Error(body?.error || 'auth.registration_failed');
+      }
+      establishSessionFromGatewayResponse(body.user, body.token, cleanEmail);
+      return body;
+    }
+
+    // Direct Hasura fallback mode: verify email uniqueness & hash password in client with PBKDF2
+    const existing = await queryNutritionist(cleanEmail);
+    if (existing) {
+      throw new Error('auth.email_already_registered');
+    }
+
+    const hashedPassword = await hashPassword(cleanPassword);
+    const objectToInsert = {
+      firstname: cleanFirstname,
+      lastname: cleanLastname,
+      email: cleanEmail,
+      password: hashedPassword,
+      ...(phone ? { phone: String(phone).trim() } : {}),
+      ...(address ? { address: String(address).trim() } : {}),
+      ...(clinic_name ? { clinic_name: String(clinic_name).trim() } : {}),
+      ...(professional_license
+        ? { professional_license: String(professional_license).trim() }
+        : {}),
+      ...(isak_certification ? { isak_certification: String(isak_certification).trim() } : {}),
+      ...(specialty_tagline ? { specialty_tagline: String(specialty_tagline).trim() } : {}),
+    };
+
+    const response = await fetch(getHasuraUri(), {
+      method: 'POST',
+      headers: getHasuraHeaders({ includeContentType: true }),
+      body: JSON.stringify({
+        query: `
+          mutation RegisterNutritionist($object: nutritionist_insert_input!) {
+            insert_nutritionist(objects: [$object]) {
+              returning {
+                id
+                firstname
+                lastname
+                email
+                phone
+                address
+                clinic_name
+                professional_license
+                isak_certification
+                specialty_tagline
+              }
+            }
+          }
+        `,
+        variables: { object: objectToInsert },
+      }),
+    });
+
+    const result = await response.json();
+    if (result?.errors?.length) {
+      const msg = String(result.errors[0]?.message || '').toLowerCase();
+      if (msg.includes('unique') || msg.includes('duplicate')) {
+        throw new Error('auth.email_already_registered');
+      }
+      throw new Error('auth.registration_failed');
+    }
+
+    const created =
+      result?.data?.insert_nutritionist?.returning?.[0] ||
+      result?.data?.insert_nutritionist_one;
+
+    if (!created) {
+      throw new Error('auth.registration_failed');
+    }
+
+    writeVerifiedSession({
+      id: created.id,
+      fullName: `${created.firstname || ''} ${created.lastname || ''}`.trim() || 'Especialista',
+      email: created.email || cleanEmail,
+      role: 'nutritionist',
+      nutritionistId: created.id,
+    });
+
+    return { user: created };
+  },
+
+  logout: (params = {}) => {
+    const openRegister = Boolean(params && typeof params === 'object' && params.openRegister);
+    pendingRegisterUntil = openRegister ? Date.now() + 5000 : 0;
+    if (typeof window !== 'undefined') {
+      if (window.localStorage) {
+        window.localStorage.removeItem(SESSION_STORAGE_KEY);
+        window.localStorage.removeItem(JWT_STORAGE_KEY);
+      }
+      if (openRegister && window.sessionStorage) {
+        try {
+          window.sessionStorage.setItem(OPEN_REGISTER_FLAG_KEY, '1');
+        } catch {
+          // ignore
+        }
+      }
     }
     clearSessionSecret();
+    notifySessionChanged();
     return Promise.resolve();
   },
 
@@ -305,6 +575,7 @@ const authProvider = {
         window.localStorage.removeItem(JWT_STORAGE_KEY);
       }
       clearSessionSecret();
+      notifySessionChanged();
       return Promise.reject();
     }
     return Promise.resolve();
@@ -325,6 +596,7 @@ const authProvider = {
         id: verified.id,
         fullName: verified.fullName || 'Usuario',
         role: verified.role,
+        ...(verified.mode === 'demo' ? { mode: 'demo' } : {}),
       });
     }
     return Promise.resolve({ id: 'guest', fullName: 'Invitado', role: 'guest' });
@@ -336,12 +608,37 @@ const authProvider = {
       return Promise.resolve({
         role: verified.role,
         nutritionistId: verified.nutritionistId,
+        ...(verified.mode === 'demo' ? { mode: 'demo' } : {}),
       });
     }
     return Promise.resolve(null);
   },
 
   getNutritionistProfile: async (id) => {
+    if (isDemoSession()) {
+      return getDemoNutritionistProfile(id);
+    }
+
+    const gatewayUrl = getAuthGatewayUrl();
+    if (gatewayUrl) {
+      const token = getAuthToken();
+      if (!token) return null;
+      try {
+        const response = await fetch(`${gatewayUrl}/auth/profile`, {
+          method: 'GET',
+          headers: {
+            Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
+          },
+        });
+        if (!response.ok) return null;
+        const body = await response.json();
+        return body?.profile || null;
+      } catch (err) {
+        console.warn('Could not fetch nutritionist profile from Auth Gateway:', err);
+        return null;
+      }
+    }
+
     try {
       const response = await fetch(getHasuraUri(), {
         method: 'POST',
@@ -356,6 +653,10 @@ const authProvider = {
                 email
                 phone
                 address
+                clinic_name
+                professional_license
+                isak_certification
+                specialty_tagline
                 password
                 users_aggregate {
                   aggregate {
@@ -382,9 +683,85 @@ const authProvider = {
     lastname,
     phone,
     address,
+    clinic_name,
+    professional_license,
+    isak_certification,
+    specialty_tagline,
     currentPassword,
     newPassword,
   }) => {
+    if (isDemoSession()) {
+      const updatedDemo = updateDemoNutritionistProfile({
+        id,
+        firstname,
+        lastname,
+        phone,
+        address,
+        clinic_name,
+        professional_license,
+        isak_certification,
+        specialty_tagline,
+      });
+      const verifiedSession = readVerifiedSession();
+      if (verifiedSession && verifiedSession.mode === 'demo') {
+        const updatedFullName =
+          `${updatedDemo.firstname || ''} ${updatedDemo.lastname || ''}`.trim();
+        writeVerifiedSession({
+          ...verifiedSession,
+          fullName: updatedFullName ? `${updatedFullName} (Demo)` : verifiedSession.fullName,
+        });
+      }
+      return updatedDemo;
+    }
+
+    const gatewayUrl = getAuthGatewayUrl();
+    if (gatewayUrl) {
+      const token = getAuthToken();
+      if (!token) throw new Error('auth.unauthorized');
+
+      const trimmedNewPassword = (newPassword || '').trim();
+      if (trimmedNewPassword && (!currentPassword || !currentPassword.trim())) {
+        throw new Error('profile.current_password_required');
+      }
+
+      const response = await fetch(`${gatewayUrl}/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          firstname,
+          lastname,
+          phone,
+          address,
+          clinic_name,
+          professional_license,
+          isak_certification,
+          specialty_tagline,
+          currentPassword: trimmedNewPassword ? currentPassword : undefined,
+          newPassword: trimmedNewPassword || undefined,
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body?.profile) {
+        throw new Error(body?.error || 'profile.update_failed');
+      }
+
+      const updated = body.profile;
+      const verifiedSession = readVerifiedSession();
+      if (verifiedSession && Number(verifiedSession.id) === Number(updated.id)) {
+        const updatedFullName =
+          `${updated.firstname || ''} ${updated.lastname || ''}`.trim() ||
+          verifiedSession.fullName;
+        writeVerifiedSession({
+          ...verifiedSession,
+          fullName: updatedFullName,
+        });
+      }
+      return updated;
+    }
+
     const current = await authProvider.getNutritionistProfile(id);
     if (!current) throw new Error('profile.not_found');
 
@@ -407,6 +784,21 @@ const authProvider = {
       address: address !== undefined ? address : current.address,
     };
 
+    const optionalLetterheadFields = {
+      clinic_name,
+      professional_license,
+      isak_certification,
+      specialty_tagline,
+    };
+
+    for (const [field, val] of Object.entries(optionalLetterheadFields)) {
+      if (val !== undefined) {
+        changes[field] = val;
+      } else if (current[field] !== undefined) {
+        changes[field] = current[field];
+      }
+    }
+
     if (trimmedNewPassword) {
       changes.password = await hashPassword(trimmedNewPassword);
     }
@@ -424,6 +816,10 @@ const authProvider = {
               email
               phone
               address
+              clinic_name
+              professional_license
+              isak_certification
+              specialty_tagline
             }
           }
         `,

@@ -31,6 +31,110 @@ import { ExportablePDF } from "./ExportablePDF";
 import { useFeaturePreferences } from "../../config/features";
 import "./MeasurementShow.css";
 
+const isFiniteNum = (val) =>
+  val !== null &&
+  val !== undefined &&
+  val !== "" &&
+  typeof val !== "boolean" &&
+  Number.isFinite(Number(val));
+
+const parseDateMs = (val) => {
+  if (!val || typeof val === "boolean") return null;
+  const ms = Date.parse(String(val));
+  return Number.isFinite(ms) ? ms : null;
+};
+
+const isStrictlyPriorMeasurement = (candidate, current) => {
+  const candEval = parseDateMs(candidate?.evaluation_date);
+  const currEval = parseDateMs(current?.evaluation_date);
+  if (candEval !== null && currEval !== null && candEval !== currEval) {
+    return candEval < currEval;
+  }
+
+  const candCtrl = Number(candidate?.control);
+  const currCtrl = Number(current?.control);
+  if (
+    Number.isFinite(candCtrl) &&
+    Number.isFinite(currCtrl) &&
+    candCtrl > 0 &&
+    currCtrl > 0 &&
+    candCtrl !== currCtrl
+  ) {
+    return candCtrl < currCtrl;
+  }
+
+  const candCreated = parseDateMs(candidate?.created_at);
+  const currCreated = parseDateMs(current?.created_at);
+  if (
+    candCreated !== null &&
+    currCreated !== null &&
+    candCreated !== currCreated
+  ) {
+    return candCreated < currCreated;
+  }
+
+  const candId = Number(candidate?.id);
+  const currId = Number(current?.id);
+  if (Number.isFinite(candId) && Number.isFinite(currId) && candId !== currId) {
+    return candId < currId;
+  }
+
+  return String(candidate?.id ?? "") < String(current?.id ?? "");
+};
+
+const compareMeasurementsMostRecentFirst = (a, b) => {
+  const aEval = parseDateMs(a?.evaluation_date);
+  const bEval = parseDateMs(b?.evaluation_date);
+  if (aEval !== null && bEval !== null && aEval !== bEval) {
+    return bEval - aEval;
+  }
+
+  const aCtrl = Number(a?.control);
+  const bCtrl = Number(b?.control);
+  if (
+    Number.isFinite(aCtrl) &&
+    Number.isFinite(bCtrl) &&
+    aCtrl > 0 &&
+    bCtrl > 0 &&
+    aCtrl !== bCtrl
+  ) {
+    return bCtrl - aCtrl;
+  }
+
+  const aCreated = parseDateMs(a?.created_at);
+  const bCreated = parseDateMs(b?.created_at);
+  if (aCreated !== null && bCreated !== null && aCreated !== bCreated) {
+    return bCreated - aCreated;
+  }
+
+  const aId = Number(a?.id);
+  const bId = Number(b?.id);
+  if (Number.isFinite(aId) && Number.isFinite(bId) && aId !== bId) {
+    return bId - aId;
+  }
+
+  return String(b?.id ?? "").localeCompare(String(a?.id ?? ""));
+};
+
+export const findPreviousMeasurement = (currentRecord, measurements = []) => {
+  if (!currentRecord || !Array.isArray(measurements) || measurements.length === 0) {
+    return null;
+  }
+
+  const priorCandidates = measurements.filter(
+    (m) =>
+      m &&
+      String(m.id) !== String(currentRecord.id) &&
+      (currentRecord.user_id == null ||
+        m.user_id == null ||
+        String(m.user_id) === String(currentRecord.user_id)) &&
+      isStrictlyPriorMeasurement(m, currentRecord)
+  );
+
+  if (priorCandidates.length === 0) return null;
+  return [...priorCandidates].sort(compareMeasurementsMostRecentFirst)[0] || null;
+};
+
 const MetricItem = ({ label, value, unit = "" }) => (
   <Box
     sx={{
@@ -95,6 +199,7 @@ export const MeasurementShowLayout = React.memo(() => {
     user: null,
     nutritionist: null,
     referencedSomatotype: null,
+    previousRecord: null,
   });
   const [loadingRel, setLoadingRel] = React.useState(true);
   const dataProvider = useDataProvider();
@@ -108,6 +213,7 @@ export const MeasurementShowLayout = React.memo(() => {
       user: null,
       nutritionist: null,
       referencedSomatotype: null,
+      previousRecord: null,
     };
     const promises = [];
 
@@ -120,6 +226,26 @@ export const MeasurementShowLayout = React.memo(() => {
           })
           .catch((e) => console.warn(e))
       );
+
+      if (typeof dataProvider?.getList === "function") {
+        promises.push(
+          dataProvider
+            .getList("measurement", {
+              filter: { user_id: record.user_id },
+              pagination: { page: 1, perPage: 50 },
+              sort: { field: "evaluation_date", order: "DESC" },
+            })
+            .then((res) => {
+              const list = Array.isArray(res?.data)
+                ? res.data
+                : Array.isArray(res)
+                  ? res
+                  : [];
+              nextRel.previousRecord = findPreviousMeasurement(record, list);
+            })
+            .catch((e) => console.warn(e))
+        );
+      }
     }
 
     if (record.nutritionist_id) {
@@ -250,12 +376,59 @@ export const MeasurementShowLayout = React.memo(() => {
   const user = relData.user || {};
   const nutritionist = relData.nutritionist || {};
   const referencedSomatotype = relData.referencedSomatotype || {};
+  const isMale = relData.user ? isMaleGender(relData.user.gender) : true;
   const results = generateResults(
     record,
     record.height,
     record.weight,
-    relData.user ? isMaleGender(relData.user.gender) : true
+    isMale,
+    {
+      birthday: relData.user?.birthday,
+      evaluationDate: record.evaluation_date,
+      userTargets: relData.user,
+      referenceSomatotype: relData.referencedSomatotype,
+    }
   );
+  const previousRecord = relData.previousRecord || null;
+  const previousResults = previousRecord
+    ? generateResults(
+        previousRecord,
+        previousRecord.height,
+        previousRecord.weight,
+        isMale,
+        {
+          birthday: relData.user?.birthday,
+          evaluationDate: previousRecord.evaluation_date,
+          userTargets: relData.user,
+          referenceSomatotype: relData.referencedSomatotype,
+        }
+      )
+    : null;
+
+  const weightDeltaVal =
+    previousRecord &&
+    isFiniteNum(record.weight) &&
+    isFiniteNum(previousRecord.weight)
+      ? Number(record.weight) - Number(previousRecord.weight)
+      : null;
+
+  const use8SkinfoldDelta =
+    isFiniteNum(results?.sumOf8Plgs) &&
+    Number(results.sumOf8Plgs) > 0 &&
+    isFiniteNum(previousResults?.sumOf8Plgs) &&
+    Number(previousResults.sumOf8Plgs) > 0;
+
+  const skinfoldDeltaVal =
+    previousRecord && previousResults
+      ? use8SkinfoldDelta
+        ? Number(results.sumOf8Plgs) - Number(previousResults.sumOf8Plgs)
+        : isFiniteNum(results?.sumOfPlgs) &&
+            Number(results.sumOfPlgs) > 0 &&
+            isFiniteNum(previousResults?.sumOfPlgs) &&
+            Number(previousResults.sumOfPlgs) > 0
+          ? Number(results.sumOfPlgs) - Number(previousResults.sumOfPlgs)
+          : null
+      : null;
 
   return (
     <Box
@@ -354,6 +527,8 @@ export const MeasurementShowLayout = React.memo(() => {
                     user={relData.user}
                     nutritionist={relData.nutritionist}
                     referencedSomatotype={relData.referencedSomatotype}
+                    previousRecord={previousRecord}
+                    previousResults={previousResults}
                   />
                 }
                 fileName={`${user.firstname || "Atleta"} ${
@@ -460,6 +635,38 @@ export const MeasurementShowLayout = React.memo(() => {
               sx={{
                 backgroundColor: "#fff",
                 border: "1px solid rgba(3, 37, 23, 0.15)",
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            />
+          )}
+          {weightDeltaVal !== null && (
+            <Chip
+              data-testid="delta-weight-chip"
+              label={`${translate("measurement_show.delta_weight", {
+                _: "Δ Peso",
+              })}: ${weightDeltaVal > 0 ? "+" : ""}${weightDeltaVal.toFixed(1)} kg`}
+              size="small"
+              sx={{
+                backgroundColor: "rgba(27, 59, 43, 0.08)",
+                border: "1px solid rgba(27, 59, 43, 0.25)",
+                color: "#032517",
+                fontWeight: 600,
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            />
+          )}
+          {skinfoldDeltaVal !== null && (
+            <Chip
+              data-testid="delta-skinfolds-chip"
+              label={`${translate("measurement_show.delta_skinfolds", {
+                _: "Δ Pliegues",
+              })}: ${skinfoldDeltaVal > 0 ? "+" : ""}${skinfoldDeltaVal.toFixed(1)} mm`}
+              size="small"
+              sx={{
+                backgroundColor: "rgba(194, 155, 56, 0.14)",
+                border: "1px solid rgba(194, 155, 56, 0.38)",
+                color: "#5f4700",
+                fontWeight: 600,
                 fontFamily: "'JetBrains Mono', monospace",
               }}
             />

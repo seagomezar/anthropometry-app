@@ -1,5 +1,5 @@
-// Initialize the dataProvider before rendering react-admin resources.
-import React, { useState, useEffect } from 'react';
+// Initialize the dataProvider and session-aware routing for React-Admin resources.
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import buildHasuraProvider from 'ra-data-hasura';
 import { customBuildFields, customBuildVariables } from './Providers/dataProvider';
 import { Admin, CustomRoutes, Resource } from 'react-admin';
@@ -10,7 +10,13 @@ import UserIcon from '@mui/icons-material/Group';
 import NearMeIcon from '@mui/icons-material/NearMe';
 import StraightenIcon from '@mui/icons-material/Straighten';
 import LocalPharmacyIcon from '@mui/icons-material/LocalPharmacy';
-import authProvider, { getHasuraHeaders } from './Providers/authProvider';
+import authProvider, {
+  ATELIER_SESSION_EVENT,
+  getHasuraHeaders,
+  isDemoSession,
+  readVerifiedSession,
+} from './Providers/authProvider';
+import demoDataProvider from './Providers/demoDataProvider';
 import { i18nProvider } from './Providers/i18nProvider';
 
 import { MeasurementList } from './Components/Measurements/MeasurementList';
@@ -70,38 +76,99 @@ export const createApolloClient = () => {
   });
 };
 
+const getSessionFingerprint = () => {
+  const s = readVerifiedSession();
+  if (!s) return 'anon';
+  return `${s.mode || 'live'}:${s.role}:${s.id}:${s.jwt || ''}`;
+};
+
+const DATA_PROVIDER_METHODS = [
+  'getList',
+  'getOne',
+  'getMany',
+  'getManyReference',
+  'create',
+  'update',
+  'updateMany',
+  'delete',
+  'deleteMany',
+];
+
 const App = () => {
-  const [dataProvider, setDataProvider] = useState(null);
   const [error, setError] = useState(null);
+  const [, setSessionFingerprint] = useState(getSessionFingerprint);
+  const liveProviderPromiseRef = useRef(null);
+  const lastFingerprintRef = useRef(getSessionFingerprint());
   const { isFeatureEnabled } = useFeaturePreferences();
 
   useEffect(() => {
-    let isMounted = true;
-    const buildDataProvider = async () => {
-      try {
-        const client = createApolloClient();
-        const provider = await buildHasuraProvider(
-          { client },
-          { buildFields: customBuildFields },
-          customBuildVariables
-        );
-        if (isMounted) {
-          setDataProvider(() => provider);
-        }
-      } catch (err) {
-        console.error('Failed to initialize Hasura data provider:', err);
-        if (isMounted) {
-          setError(err);
-        }
+    const handleSessionChange = () => {
+      const nextFp = getSessionFingerprint();
+      if (nextFp !== lastFingerprintRef.current) {
+        lastFingerprintRef.current = nextFp;
+        liveProviderPromiseRef.current = null;
       }
+      setError(null);
+      setSessionFingerprint(nextFp);
     };
-    buildDataProvider();
+
+    window.addEventListener(ATELIER_SESSION_EVENT, handleSessionChange);
+    window.addEventListener('storage', handleSessionChange);
     return () => {
-      isMounted = false;
+      window.removeEventListener(ATELIER_SESSION_EVENT, handleSessionChange);
+      window.removeEventListener('storage', handleSessionChange);
     };
   }, []);
 
-  if (error) {
+  const appDataProvider = useMemo(() => {
+    const ensureLiveProvider = () => {
+      const currentFp = getSessionFingerprint();
+      if (currentFp !== lastFingerprintRef.current) {
+        lastFingerprintRef.current = currentFp;
+        liveProviderPromiseRef.current = null;
+      }
+
+      if (!liveProviderPromiseRef.current) {
+        const client = createApolloClient();
+        liveProviderPromiseRef.current = buildHasuraProvider(
+          { client },
+          { buildFields: customBuildFields },
+          customBuildVariables
+        ).catch((err) => {
+          liveProviderPromiseRef.current = null;
+          console.error('Failed to initialize Hasura data provider:', err);
+          setError(err);
+          throw err;
+        });
+      }
+      return liveProviderPromiseRef.current;
+    };
+
+    const proxy = {};
+    for (const method of DATA_PROVIDER_METHODS) {
+      proxy[method] = async (resource, params) => {
+        if (!shouldBypassLogin()) {
+          if (isDemoSession()) {
+            return demoDataProvider[method](resource, params);
+          }
+          if (!readVerifiedSession()) {
+            if (method === 'getList' || method === 'getManyReference') {
+              return { data: [], total: 0 };
+            }
+            if (method === 'getMany' || method === 'updateMany' || method === 'deleteMany') {
+              return { data: [] };
+            }
+            return { data: { id: params?.id ?? 0 } };
+          }
+        }
+        const liveProvider = await ensureLiveProvider();
+        return liveProvider[method](resource, params);
+      };
+    }
+    return proxy;
+  }, []);
+
+  if (error && !isDemoSession()) {
     return (
       <main
         style={{
@@ -129,25 +196,10 @@ const App = () => {
           {error.message || 'Could not connect to Hasura GraphQL backend.'}
         </p>
         <p>
-          Please ensure that your Hasura endpoint and authentication configuration (JWT or{' '}
+          Please ensure that your Hasura endpoint and authentication configuration (JWT Gateway or{' '}
           <code>REACT_APP_HASURA_ADMIN_SECRET</code>) are properly set in your <code>.env</code>{' '}
           file.
         </p>
-      </main>
-    );
-  }
-
-  if (!dataProvider) {
-    return (
-      <main
-        aria-busy="true"
-        style={{
-          padding: '2rem',
-          fontFamily: "var(--font-serif, 'EB Garamond', Georgia, serif)",
-          color: 'var(--vintage-forest-green, #1b3b2b)',
-        }}
-      >
-        <p>Loading Anthropometry App...</p>
       </main>
     );
   }
@@ -160,7 +212,7 @@ const App = () => {
       layout={NutritionAppLayout}
       authProvider={activeAuthProvider}
       i18nProvider={i18nProvider}
-      dataProvider={dataProvider}
+      dataProvider={appDataProvider}
       loginPage={LoginPage}
     >
       {(permissions) => (
