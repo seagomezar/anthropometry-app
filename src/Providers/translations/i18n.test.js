@@ -31,6 +31,7 @@ describe('Bilingual Translations Parity (es & en)', () => {
       'nutritionist_list',
       'referenced_somatotype_list',
       'measurement_form',
+      'voice_assistant',
     ];
     requiredNamespaces.forEach((ns) => {
       expect(es[ns], `Missing namespace ${ns} in es`).toBeDefined();
@@ -52,6 +53,7 @@ describe('Bilingual Translations Parity (es & en)', () => {
       'nutritionist_list',
       'referenced_somatotype_list',
       'measurement_form',
+      'voice_assistant',
     ];
     
     customNamespaces.forEach((ns) => {

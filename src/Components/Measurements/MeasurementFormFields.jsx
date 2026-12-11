@@ -14,6 +14,8 @@ import FitnessCenterIcon from "@mui/icons-material/FitnessCenter";
 import ScienceIcon from "@mui/icons-material/Science";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
+import { useFeaturePreferences } from "../../config/features";
+import { VoiceAssistantDock } from "./VoiceAssistant/VoiceAssistantDock";
 
 export const filterToQuery = (searchText) =>
   searchText ? { "sport@_ilike": searchText } : {};
@@ -171,6 +173,8 @@ const SectionCard = ({ title, icon: Icon, children }) => (
 export const MeasurementFormFields = () => {
   const translate = useTranslate();
   const { permissions } = usePermissions();
+  const { isFeatureEnabled } = useFeaturePreferences();
+  const voiceAssistantEnabled = isFeatureEnabled("voice_assistant");
   const isNutritionist = permissions?.role === "nutritionist";
   const userFilter =
     isNutritionist && permissions?.nutritionistId
@@ -183,7 +187,14 @@ export const MeasurementFormFields = () => {
   );
 
   return (
-    <Box sx={{ width: "100%", maxWidth: 860, margin: "0 auto" }}>
+    <Box
+      sx={{
+        width: "100%",
+        maxWidth: 860,
+        margin: "0 auto",
+      }}
+    >
+      {voiceAssistantEnabled && <VoiceAssistantDock />}
       {/* Section A: Administrative & Baseline Ledger */}
       <SectionCard
         title={translate("measurement_form.section_a", {

@@ -30,13 +30,19 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     define: {
       __DEV__: JSON.stringify(mode !== 'production'),
-      ...(isTest ? {} : { global: 'window' }),
+      ...(isTest ? {} : { global: 'globalThis' }),
       ...processEnvDefines,
     },
     resolve: {
       alias: {
         '@blackbox-vision/ra-language-spanish': '@blackbox-vision/ra-language-spanish/dist-web/index.js',
       },
+    },
+    optimizeDeps: {
+      exclude: ['@huggingface/transformers'],
+    },
+    worker: {
+      format: 'es',
     },
     server: {
       port: 3000,

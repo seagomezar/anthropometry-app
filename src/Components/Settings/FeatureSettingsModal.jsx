@@ -20,6 +20,7 @@ import GroupsIcon from '@mui/icons-material/Groups';
 import BiotechIcon from '@mui/icons-material/Biotech';
 import AnalyticsIcon from '@mui/icons-material/Analytics';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
+import MicIcon from '@mui/icons-material/Mic';
 import TuneIcon from '@mui/icons-material/Tune';
 
 import { useFeaturePreferences } from '../../config/features';
@@ -31,6 +32,7 @@ const ICON_MAP = {
   biotech: <BiotechIcon />,
   analytics: <AnalyticsIcon />,
   picture_as_pdf: <PictureAsPdfIcon />,
+  mic: <MicIcon />,
 };
 
 export const FeatureSettingsModal = ({ open, onClose }) => {

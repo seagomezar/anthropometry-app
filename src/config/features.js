@@ -47,6 +47,13 @@ export const FEATURE_DEFINITIONS = [
     icon: 'picture_as_pdf',
     default: true,
   },
+  {
+    key: 'voice_assistant',
+    name: 'Asistente de Voz (Gemma 4)',
+    description: 'Dictado manos libres de evaluaciones antropométricas con Gemma 4 local en navegador y respaldo Web Speech.',
+    icon: 'mic',
+    default: true,
+  },
 ];
 
 export const PRESETS = {
@@ -59,6 +66,7 @@ export const PRESETS = {
       referenced_somatotype: true,
       results_analytics: true,
       pdf_export: true,
+      voice_assistant: true,
     },
   },
   clinical: {
@@ -70,6 +78,7 @@ export const PRESETS = {
       referenced_somatotype: false,
       results_analytics: true,
       pdf_export: true,
+      voice_assistant: true,
     },
   },
   somatotype_only: {
@@ -81,6 +90,7 @@ export const PRESETS = {
       referenced_somatotype: true,
       results_analytics: true,
       pdf_export: false,
+      voice_assistant: false,
     },
   },
   minimal: {
@@ -92,6 +102,7 @@ export const PRESETS = {
       referenced_somatotype: false,
       results_analytics: false,
       pdf_export: false,
+      voice_assistant: false,
     },
   },
 };

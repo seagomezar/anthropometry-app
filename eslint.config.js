@@ -18,6 +18,7 @@ module.exports = [
       },
       globals: {
         ...globals.browser,
+        ...globals.worker,
         ...globals.node,
         ...globals.vitest,
         __DEV__: 'readonly',

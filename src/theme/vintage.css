@@ -39,12 +39,12 @@ html, body {
   margin: 0;
   padding: 0;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 #root {
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 canvas {
@@ -53,7 +53,7 @@ canvas {
   box-sizing: border-box !important;
 }
 
-/* React-Admin Layout Containment - Prevents Flexbox Min-Width Auto Blowout & 100vw Scrollbar Overflow */
+/* React-Admin Layout Containment - Prevents Flexbox Min-Width Auto Blowout while preserving position:sticky */
 .RaLayout-root,
 div.layout,
 [class*="RaLayout-root"] {
@@ -62,7 +62,7 @@ div.layout,
   max-width: 100% !important;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   box-sizing: border-box !important;
 }
 
@@ -73,7 +73,7 @@ div.layout,
   max-width: 100% !important;
   min-height: 100vh;
   min-height: 100dvh;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   box-sizing: border-box !important;
 }
 
@@ -82,7 +82,7 @@ div.layout,
   flex: 1 1 0% !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   box-sizing: border-box !important;
 }
 
@@ -91,7 +91,7 @@ div.layout,
   flex: 1 1 0% !important;
   min-width: 0 !important;
   max-width: 100% !important;
-  overflow-x: hidden !important;
+  overflow-x: clip !important;
   box-sizing: border-box !important;
   padding: 16px 20px !important;
 }
@@ -256,14 +256,14 @@ p, blockquote, li {
   border-radius: 4px;
 }
 
-/* Tactile Brass Toggle Switch from Stitch (48x36px Accessible Touch Hitbox) */
+/* Tactile Brass Toggle Switch from Stitch (48x48px Accessible Touch Hitbox) */
 .brass-toggle {
   appearance: none;
   -webkit-appearance: none;
   width: 48px;
-  height: 36px;
+  height: 48px;
   min-width: 48px;
-  min-height: 36px;
+  min-height: 48px;
   margin: 0;
   padding: 0;
   background: transparent;
@@ -279,7 +279,7 @@ p, blockquote, li {
 .brass-toggle::before {
   content: '';
   position: absolute;
-  top: 6px;
+  top: 12px;
   left: 1px;
   width: 46px;
   height: 24px;
@@ -287,13 +287,16 @@ p, blockquote, li {
   background: #e5e2dd;
   border-radius: 12px;
   border: 1px solid rgba(119, 90, 0, 0.35);
-  transition: background-color 0.25s ease, border-color 0.25s ease;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+  }
 }
 
 .brass-toggle::after {
   content: '';
   position: absolute;
-  top: 8px;
+  top: 14px;
   left: 3px;
   width: 20px;
   height: 20px;
@@ -502,4 +505,42 @@ div.RaList-actions,
   flex-wrap: wrap !important;
   gap: 6px !important;
   padding: 8px 12px !important;
+}
+
+/* Voice Assistant Recently Updated Field Highlight */
+@keyframes voiceFieldFlash {
+  0% {
+    opacity: 0.72;
+    transform: translateY(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.voice-field-updated {
+  outline: 2px solid var(--vintage-brass-gold);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .voice-field-updated {
+    animation: voiceFieldFlash 220ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+  }
+}
+
+/* Mobile bottom dock clearance so React-Admin Save toolbar scrolls completely above fixed voice dock */
+@media (max-width: 899.95px) {
+  form:has([data-testid="voice-assistant-dock"]) {
+    padding-bottom: 196px;
+  }
+
+  form:has([data-testid="voice-assistant-dock"]) .RaToolbar-mobileToolbar {
+    position: static !important;
+    width: 100%;
+    margin-top: 12px;
+    border-radius: 2px;
+  }
 }

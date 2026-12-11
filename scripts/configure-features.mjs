@@ -15,6 +15,7 @@ const AVAILABLE_FEATURES = [
   { key: 'referenced_somatotype', name: 'Somatotipos de Referencia', default: true },
   { key: 'results_analytics', name: 'Analítica, Somatocarta y Gráficos', default: true },
   { key: 'pdf_export', name: 'Exportación de Reportes PDF', default: true },
+  { key: 'voice_assistant', name: 'Asistente de Voz (Gemma 4)', default: true },
 ];
 
 const PRESETS = {
@@ -27,6 +28,7 @@ const PRESETS = {
       referenced_somatotype: true,
       results_analytics: true,
       pdf_export: true,
+      voice_assistant: true,
     },
   },
   clinical: {
@@ -38,6 +40,7 @@ const PRESETS = {
       referenced_somatotype: false,
       results_analytics: true,
       pdf_export: true,
+      voice_assistant: true,
     },
   },
   somatotype_only: {
@@ -49,6 +52,7 @@ const PRESETS = {
       referenced_somatotype: true,
       results_analytics: true,
       pdf_export: false,
+      voice_assistant: false,
     },
   },
   minimal: {
@@ -60,6 +64,7 @@ const PRESETS = {
       referenced_somatotype: false,
       results_analytics: false,
       pdf_export: false,
+      voice_assistant: false,
     },
   },
 };

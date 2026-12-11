@@ -32,5 +32,10 @@ describe('FeatureSettingsModal', () => {
 
     fireEvent.click(toggle);
     expect(isFeatureEnabled('user')).toBe(false);
+
+    const voiceToggle = screen.getByLabelText('Alternar Asistente de Voz (Gemma 4)');
+    expect(voiceToggle).toBeChecked();
+    fireEvent.click(voiceToggle);
+    expect(isFeatureEnabled('voice_assistant')).toBe(false);
   });
 });

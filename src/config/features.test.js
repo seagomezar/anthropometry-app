@@ -37,7 +37,9 @@ describe('features configuration module', () => {
     expect(prefs.user).toBe(true);
     expect(prefs.measurement).toBe(true);
     expect(prefs.nutritionist).toBe(true);
+    expect(prefs.voice_assistant).toBe(true);
     expect(isFeatureEnabled('user')).toBe(true);
+    expect(isFeatureEnabled('voice_assistant')).toBe(true);
   });
 
   it('updates a specific feature preference', () => {
