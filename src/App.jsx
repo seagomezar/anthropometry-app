@@ -147,19 +147,17 @@ const App = () => {
     const proxy = {};
     for (const method of DATA_PROVIDER_METHODS) {
       proxy[method] = async (resource, params) => {
-        if (!shouldBypassLogin()) {
-          if (isDemoSession()) {
-            return demoDataProvider[method](resource, params);
+        if (isDemoSession()) {
+          return demoDataProvider[method](resource, params);
+        }
+        if (!shouldBypassLogin() && !readVerifiedSession()) {
+          if (method === 'getList' || method === 'getManyReference') {
+            return { data: [], total: 0 };
           }
-          if (!readVerifiedSession()) {
-            if (method === 'getList' || method === 'getManyReference') {
-              return { data: [], total: 0 };
-            }
-            if (method === 'getMany' || method === 'updateMany' || method === 'deleteMany') {
-              return { data: [] };
-            }
-            return { data: { id: params?.id ?? 0 } };
+          if (method === 'getMany' || method === 'updateMany' || method === 'deleteMany') {
+            return { data: [] };
           }
+          return { data: { id: params?.id ?? 0 } };
         }
         const liveProvider = await ensureLiveProvider();
         return liveProvider[method](resource, params);
@@ -204,7 +202,8 @@ const App = () => {
     );
   }
 
-  const activeAuthProvider = shouldBypassLogin() ? byPassAuthProvider : authProvider;
+  const activeAuthProvider =
+    shouldBypassLogin() && !readVerifiedSession() ? byPassAuthProvider : authProvider;
 
   return (
     <Admin
