@@ -12,6 +12,62 @@ export const GEMMA_CACHE_NAME = 'transformers-cache';
 const MIN_BUFFER_BYTES_FOR_E2B = 256 * 1024 * 1024; // 256 MB single-buffer minimum
 const MIN_DEVICE_MEMORY_GB = 4;
 
+let cachedAdapterProbePromise = null;
+
+/**
+ * Lightweight synchronous check used on mount so idle pages never trigger
+ * WebGPU adapter console warnings ("No available adapters.") before the user
+ * actually interacts with voice dictation or voice settings.
+ */
+export function getInitialVoiceEngineGuess() {
+  const hasNavigator = typeof navigator !== 'undefined';
+  const hasWebSpeech = Boolean(getSpeechRecognitionCtor());
+  const hasMediaDevices = Boolean(
+    hasNavigator && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'
+  );
+  const hasWorker = typeof Worker !== 'undefined';
+  const deviceMemoryGB =
+    hasNavigator && typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : null;
+  const hasEnoughMemory = deviceMemoryGB === null || deviceMemoryGB >= MIN_DEVICE_MEMORY_GB;
+  const hasWebGPUApi = Boolean(
+    hasNavigator && navigator.gpu && typeof navigator.gpu.requestAdapter === 'function'
+  );
+
+  if (hasWebGPUApi && hasMediaDevices && hasWorker && hasEnoughMemory) {
+    return 'gemma4';
+  }
+  if (hasWebSpeech) {
+    return 'webspeech';
+  }
+  return 'unsupported';
+}
+
+function probeWebGPUAdapterOnce() {
+  if (cachedAdapterProbePromise) {
+    return cachedAdapterProbePromise;
+  }
+  cachedAdapterProbePromise = navigator.gpu
+    .requestAdapter()
+    .then((adapter) => {
+      if (!adapter) {
+        return { hasWebGPU: false, hasShaderF16: false, maxBufferSize: 0, webgpuReason: 'no_adapter' };
+      }
+      return {
+        hasWebGPU: true,
+        hasShaderF16: Boolean(adapter.features && adapter.features.has('shader-f16')),
+        maxBufferSize: Number(adapter.limits?.maxBufferSize || 0),
+        webgpuReason: null,
+      };
+    })
+    .catch(() => ({
+      hasWebGPU: false,
+      hasShaderF16: false,
+      maxBufferSize: 0,
+      webgpuReason: 'adapter_error',
+    }));
+  return cachedAdapterProbePromise;
+}
+
 export function getSpeechRecognitionCtor() {
   if (typeof window === 'undefined') return null;
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -61,29 +117,32 @@ export async function detectVoiceCapabilities(modelId = DEFAULT_GEMMA4_MODEL_ID)
   const deviceMemoryGB =
     hasNavigator && typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : null;
 
+  const hasEnoughMemory = deviceMemoryGB === null || deviceMemoryGB >= MIN_DEVICE_MEMORY_GB;
+
   let hasWebGPU = false;
   let hasShaderF16 = false;
   let maxBufferSize = 0;
   let webgpuReason = null;
 
-  if (hasNavigator && navigator.gpu && typeof navigator.gpu.requestAdapter === 'function') {
-    try {
-      const adapter = await navigator.gpu.requestAdapter();
-      if (adapter) {
-        hasWebGPU = true;
-        hasShaderF16 = Boolean(adapter.features && adapter.features.has('shader-f16'));
-        maxBufferSize = Number(adapter.limits?.maxBufferSize || 0);
-      } else {
-        webgpuReason = 'no_adapter';
-      }
-    } catch {
-      webgpuReason = 'adapter_error';
-    }
+  if (
+    hasNavigator &&
+    navigator.gpu &&
+    typeof navigator.gpu.requestAdapter === 'function' &&
+    hasMediaDevices &&
+    hasWorker &&
+    hasEnoughMemory
+  ) {
+    const adapterInfo = await probeWebGPUAdapterOnce();
+    hasWebGPU = adapterInfo.hasWebGPU;
+    hasShaderF16 = adapterInfo.hasShaderF16;
+    maxBufferSize = adapterInfo.maxBufferSize;
+    webgpuReason = adapterInfo.webgpuReason;
+  } else if (!hasEnoughMemory) {
+    webgpuReason = 'low_memory';
   } else {
     webgpuReason = 'no_webgpu';
   }
 
-  const hasEnoughMemory = deviceMemoryGB === null || deviceMemoryGB >= MIN_DEVICE_MEMORY_GB;
   const hasEnoughBuffer = maxBufferSize === 0 || maxBufferSize >= MIN_BUFFER_BYTES_FOR_E2B;
   const canUseGemma4 = hasWebGPU && hasMediaDevices && hasWorker && hasEnoughMemory && hasEnoughBuffer;
 

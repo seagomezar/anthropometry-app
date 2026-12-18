@@ -93,4 +93,59 @@ describe("MeasurementList component", () => {
       screen.getByRole("link", { name: /Ver Resultados/i })
     ).toBeInTheDocument();
   });
+
+  it("renders accessible mobile cards with Results/Edit actions and hides filter/FAB in embedded mode", async () => {
+    const prevMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query.includes("max-width"),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      const { unmount } = renderComponent();
+      expect(await screen.findByTestId("measurement-mobile-list")).toBeInTheDocument();
+      expect(screen.getByText("Baseline test")).toBeInTheDocument();
+      expect(screen.getByText("Preseason")).toBeInTheDocument();
+      const resultsLink = screen.getByRole("link", { name: /Ver Resultados/i });
+      const editLink = screen.getByRole("link", { name: /Editar/i });
+      expect(resultsLink).toBeInTheDocument();
+      expect(editLink).toBeInTheDocument();
+      expect(resultsLink.closest("button")).toBeNull();
+      expect(editLink.closest("button")).toBeNull();
+      unmount();
+
+      // Embedded mode (used inside UserShow) hides search toolbar and create CTA
+      render(
+        <AdminContext
+          dataProvider={{
+            getList: () => Promise.resolve({ data: mockMeasurements, total: 1 }),
+            getMany: () =>
+              Promise.resolve({
+                data: [{ id: 1, firstname: "Athlete", lastname: "One" }],
+                total: 1,
+              }),
+          }}
+          i18nProvider={i18nProvider}
+        >
+          <ThemeProvider theme={vintageTheme}>
+            <ResourceContextProvider value="measurement">
+              <MeasurementList embedded />
+            </ResourceContextProvider>
+          </ThemeProvider>
+        </AdminContext>
+      );
+
+      expect(await screen.findByTestId("measurement-mobile-list")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Buscar")).not.toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /^Crear$/i })).not.toBeInTheDocument();
+    } finally {
+      window.matchMedia = prevMatchMedia;
+    }
+  });
 });

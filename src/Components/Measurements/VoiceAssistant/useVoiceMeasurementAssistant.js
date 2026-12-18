@@ -15,6 +15,7 @@ import { buildGemmaAudioPrompt, parseGemmaResponse } from './gemmaPromptBuilder'
 import {
   DEFAULT_GEMMA4_MODEL_ID,
   detectVoiceCapabilities,
+  getInitialVoiceEngineGuess,
   getSpeechRecognitionCtor,
   clearGemmaModelCache,
 } from './hardwareCapabilities';
@@ -27,6 +28,13 @@ import {
 
 function highlightFormField(fieldName) {
   if (typeof document === 'undefined' || !fieldName) return;
+
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(
+      new CustomEvent('atelier:voice-field-focus', { detail: { field: fieldName } })
+    );
+  }
+
   const escaped =
     typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
       ? CSS.escape(fieldName)
@@ -47,7 +55,7 @@ function highlightFormField(fieldName) {
   if (typeof el.scrollIntoView === 'function') {
     el.scrollIntoView({
       behavior: reducedMotion ? 'auto' : 'smooth',
-      block: 'nearest',
+      block: 'center',
     });
   }
 
@@ -78,13 +86,16 @@ export function useVoiceMeasurementAssistant(overrides = {}) {
   const isNutritionist = permissions?.role === 'nutritionist';
   const watchedValues = useWatch({ control: formContext?.control });
 
+  const hasDetectCapabilitiesOverride = Boolean(overrides.detectCapabilities);
   const createWorkerFn = overrides.createWorker || defaultCreateWorker;
   const detectCapabilitiesFn = overrides.detectCapabilities || detectVoiceCapabilities;
   const createVADFn = overrides.createVAD || createAudioCaptureVAD;
   const speechRecognitionCtorOverride = overrides.speechRecognitionCtor;
 
   const [capabilities, setCapabilities] = useState(null);
-  const [engine, setEngine] = useState('gemma4');
+  const [engine, setEngine] = useState(() =>
+    hasDetectCapabilitiesOverride ? 'gemma4' : getInitialVoiceEngineGuess()
+  );
   const [status, setStatus] = useState('idle'); // idle | checking | consent | downloading | initializing | listening | recording | processing | speaking | paused | error
   const [downloadProgress, setDownloadProgress] = useState(0);
   const [downloadFile, setDownloadFile] = useState('');
@@ -153,8 +164,27 @@ export function useVoiceMeasurementAssistant(overrides = {}) {
     [watchedValues, isNutritionist]
   );
 
-  // Probe capabilities strictly once on mount without overwriting user-selected engine on locale change
+  const ensureCapabilitiesChecked = useCallback(async ({ announceFallback = false } = {}) => {
+    const caps = await detectCapabilitiesRef.current(DEFAULT_GEMMA4_MODEL_ID);
+    setCapabilities(caps);
+    if (!userSelectedEngineRef.current) {
+      setEngine(caps.recommendedEngine);
+      engineRef.current = caps.recommendedEngine;
+    }
+    if (announceFallback && caps.recommendedEngine === 'webspeech' && !caps.canUseGemma4) {
+      setNoticeMessage(
+        translateRef.current('voice_assistant.fallback_notice', {
+          _: 'WebGPU o memoria GPU insuficiente en este dispositivo. Usando respaldo Web Speech.',
+        })
+      );
+    }
+    return caps;
+  }, []);
+
+  // Only probe eagerly on mount when a test override is supplied; in real browsers,
+  // probe lazily on Start / Settings so idle forms never trigger WebGPU adapter warnings.
   useEffect(() => {
+    if (!hasDetectCapabilitiesOverride) return undefined;
     let active = true;
     detectCapabilitiesRef.current(DEFAULT_GEMMA4_MODEL_ID).then((caps) => {
       if (!active) return;
@@ -174,7 +204,7 @@ export function useVoiceMeasurementAssistant(overrides = {}) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [hasDetectCapabilitiesOverride]);
 
   const speakWithGate = useCallback(
     async (text) => {
@@ -932,11 +962,15 @@ export function useVoiceMeasurementAssistant(overrides = {}) {
     let caps = capabilities;
     if (!caps) {
       setStatus('checking');
-      caps = await detectCapabilitiesRef.current(DEFAULT_GEMMA4_MODEL_ID);
-      setCapabilities(caps);
+      caps = await ensureCapabilitiesChecked({ announceFallback: true });
     }
 
-    const selectedEngine = engine === 'gemma4' && caps.canUseGemma4 ? 'gemma4' : caps.hasWebSpeech ? 'webspeech' : 'unsupported';
+    const selectedEngine =
+      engineRef.current === 'gemma4' && caps.canUseGemma4
+        ? 'gemma4'
+        : caps.hasWebSpeech
+          ? 'webspeech'
+          : 'unsupported';
     setEngine(selectedEngine);
     engineRef.current = selectedEngine;
 
@@ -969,7 +1003,7 @@ export function useVoiceMeasurementAssistant(overrides = {}) {
     ensureWorkerAndLoadGemma();
   }, [
     capabilities,
-    engine,
+    ensureCapabilitiesChecked,
     ensureWorkerAndLoadGemma,
     modelReady,
     startGemmaVADSession,
@@ -1141,6 +1175,7 @@ export function useVoiceMeasurementAssistant(overrides = {}) {
     resolvePendingDisambiguation,
     dismissDisambiguations,
     handleClearCache,
+    ensureCapabilitiesChecked,
     // Exposed for unit/integration testing and manual debug replay
     processParsedTurn,
   };

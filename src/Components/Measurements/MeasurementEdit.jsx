@@ -3,7 +3,12 @@ import { Edit, SimpleForm, useTranslate, usePermissions, useRecordContext } from
 import { Box, Typography, Paper, Button } from "@mui/material";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import ShieldIcon from "@mui/icons-material/Shield";
-import { MeasurementFormFields } from "./MeasurementFormFields";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import { Link as RouterLink } from "react-router-dom";
+import {
+  MeasurementFormFields,
+  MeasurementFormToolbar,
+} from "./MeasurementFormFields";
 
 const MeasurementEditView = ({ isNutritionist, permissions }) => {
   const translate = useTranslate();
@@ -17,11 +22,12 @@ const MeasurementEditView = ({ isNutritionist, permissions }) => {
 
   if (isUnauthorized) {
     return (
-      <Box sx={{ p: 4, maxWidth: 600, margin: "40px auto", textAlign: "center" }}>
+      <Box sx={{ p: { xs: 1.5, sm: 4 }, maxWidth: 600, my: { xs: 2, sm: 5 }, mx: "auto", textAlign: "center" }}>
         <Paper
+          role="alert"
           elevation={0}
           sx={{
-            p: 4,
+            p: { xs: 2.5, sm: 4 },
             border: "3px double #ba1a1a",
             borderRadius: "2px",
             backgroundColor: "#fffaf9",
@@ -56,6 +62,8 @@ const MeasurementEditView = ({ isNutritionist, permissions }) => {
             variant="contained"
             href="#/measurement"
             sx={{
+              minHeight: 48,
+              width: { xs: "100%", sm: "auto" },
               backgroundColor: "#1b3b2b",
               color: "#fcf9f4",
               fontFamily: "'EB Garamond', serif",
@@ -72,15 +80,52 @@ const MeasurementEditView = ({ isNutritionist, permissions }) => {
   }
 
   return (
-    <SimpleForm
-      sx={{
-        "& .MuiCardContent-root": { p: 0 },
-        backgroundColor: "transparent",
-        boxShadow: "none",
-      }}
-    >
-      <MeasurementFormFields />
-    </SimpleForm>
+    <>
+      {record?.id && (
+        <Box sx={{ display: "flex", justifyContent: "flex-end", mb: 1.5 }}>
+          <Button
+            component={RouterLink}
+            to={`/measurement/${record.id}/show`}
+            variant="outlined"
+            size="small"
+            startIcon={<VisibilityIcon aria-hidden="true" fontSize="small" />}
+            sx={{
+              minHeight: { xs: 48, sm: 38 },
+              width: { xs: "100%", sm: "auto" },
+              borderColor: "#1b3b2b",
+              color: "#1b3b2b",
+              backgroundColor: "#ffffff",
+              fontWeight: 600,
+              "&:hover": { backgroundColor: "rgba(27, 59, 43, 0.06)" },
+            }}
+          >
+            {translate("measurement_list.view_sheet", { _: "Ver Ficha ISAK" })}
+          </Button>
+        </Box>
+      )}
+      <SimpleForm
+        toolbar={<MeasurementFormToolbar showDelete />}
+        sx={{
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
+          p: 0,
+          "& > .MuiCardContent-root, & .RaSimpleForm-form": {
+            p: 0,
+            px: 0,
+            py: 0,
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+          },
+          backgroundColor: "transparent",
+          boxShadow: "none",
+        }}
+      >
+        <MeasurementFormFields />
+      </SimpleForm>
+    </>
   );
 };
 
@@ -92,7 +137,7 @@ export const MeasurementEdit = (props) => {
   return (
     <Box
       sx={{
-        p: { xs: 1, sm: 3 },
+        p: { xs: 0.5, sm: 2.5, md: 3 },
         width: "100%",
         maxWidth: 920,
         minWidth: 0,
@@ -103,8 +148,8 @@ export const MeasurementEdit = (props) => {
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 1.75, sm: 2, md: 2.5 },
-          mb: 3,
+          p: { xs: 1.5, sm: 2, md: 2.5 },
+          mb: { xs: 2, sm: 2.5 },
           width: "100%",
           maxWidth: "100%",
           minWidth: 0,
@@ -119,6 +164,7 @@ export const MeasurementEdit = (props) => {
         }}
       >
         <Box
+          aria-hidden="true"
           sx={{
             width: { xs: 42, sm: 48 },
             height: { xs: 42, sm: 48 },
@@ -143,7 +189,7 @@ export const MeasurementEdit = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
-              fontSize: { xs: "19px", sm: "24px" },
+              fontSize: { xs: "20px", sm: "24px" },
               overflowWrap: "anywhere",
             }}
           >
@@ -152,15 +198,14 @@ export const MeasurementEdit = (props) => {
             })}
           </Typography>
           <Typography
-            variant="caption"
+            variant="body2"
             sx={{
               fontFamily: "'Inter', sans-serif",
               color: "#424843",
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              fontSize: "11px",
+              fontSize: "13px",
+              lineHeight: 1.4,
               display: "block",
-              mt: 0.3,
+              mt: 0.4,
               overflowWrap: "anywhere",
             }}
           >
@@ -171,7 +216,25 @@ export const MeasurementEdit = (props) => {
         </Box>
       </Paper>
 
-      <Edit component="div" {...props}>
+      <Edit
+        component="div"
+        actions={false}
+        sx={{
+          width: "100%",
+          maxWidth: "100%",
+          minWidth: 0,
+          "& .RaEdit-card, & .RaEdit-main": {
+            p: 0,
+            m: 0,
+            width: "100%",
+            maxWidth: "100%",
+            minWidth: 0,
+            backgroundColor: "transparent",
+            border: "none",
+          },
+        }}
+        {...props}
+      >
         <MeasurementEditView isNutritionist={isNutritionist} permissions={permissions} />
       </Edit>
     </Box>

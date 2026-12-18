@@ -155,6 +155,8 @@ describe('MeasurementCreate, MeasurementEdit, ISAK Level 2, Clinical Targets & V
     expect(
       await screen.findByText('Sección A: Datos Administrativos & Generales')
     ).toBeInTheDocument();
+    // Localized thyroid label instead of raw "T3_T4"
+    expect(screen.getByLabelText(/T3 \/ T4 Tiroides/i)).toBeInTheDocument();
   });
 
   it('renders sport_discipline and default target fields in UserCreate and UserEdit', async () => {
