@@ -368,7 +368,7 @@ const SectionCard = ({
         border: "1px solid rgba(3, 37, 23, 0.16)",
         borderLeft: accentGold ? "4px solid #c29b38" : "4px solid #1b3b2b",
         borderRadius: "2px",
-        scrollMarginTop: { xs: "116px", md: "96px" },
+        scrollMarginTop: { xs: "72px", md: "96px" },
       }}
     >
       {collapsible ? (
@@ -661,7 +661,7 @@ export const MeasurementFormFields = () => {
           fontSize: { xs: "16px", sm: "0.95rem" },
         },
         "& .MuiFormControl-root": {
-          scrollMarginTop: { xs: "116px", md: "160px" },
+          scrollMarginTop: { xs: "76px", md: "160px" },
           scrollMarginBottom: { xs: "110px", md: "40px" },
         },
         "& .MuiFormHelperText-root": {
@@ -681,7 +681,7 @@ export const MeasurementFormFields = () => {
         sx={{
           display: { xs: "flex", md: "none" },
           position: "sticky",
-          top: { xs: 56, sm: 64 },
+          top: 0,
           zIndex: 15,
           alignItems: "center",
           gap: 0.75,
@@ -692,8 +692,12 @@ export const MeasurementFormFields = () => {
           px: 0.75,
           mb: 2,
           backgroundColor: "#fcf9f4",
-          border: "1px solid rgba(3, 37, 23, 0.16)",
+          borderTop: "1px solid rgba(3, 37, 23, 0.14)",
+          borderBottom: "1px solid rgba(3, 37, 23, 0.2)",
+          borderLeft: "1px solid rgba(3, 37, 23, 0.14)",
+          borderRight: "1px solid rgba(3, 37, 23, 0.14)",
           borderRadius: "2px",
+          boxShadow: "0 2px 6px rgba(3, 37, 23, 0.08)",
         }}
       >
         {mobileNavSections.map((sec) => (
