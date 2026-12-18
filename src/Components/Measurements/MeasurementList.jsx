@@ -710,7 +710,7 @@ export const MeasurementList = (props) => {
                 "& .MuiTableRow-root:nth-of-type(even)": {
                   backgroundColor: "#faf7f2",
                 },
-                "& .column-id span": {
+                "& .MuiTableCell-body.column-id span": {
                   display: "inline-block",
                   fontFamily: "'JetBrains Mono', monospace",
                   fontWeight: 700,
@@ -723,7 +723,7 @@ export const MeasurementList = (props) => {
                   borderRadius: "1px",
                   color: "#032517",
                 },
-                "& .column-control span": {
+                "& .MuiTableCell-body.column-control span": {
                   display: "inline-block",
                   fontFamily: "'JetBrains Mono', monospace",
                   fontWeight: 700,
@@ -735,13 +735,13 @@ export const MeasurementList = (props) => {
                   py: 0.2,
                   borderRadius: "1px",
                 },
-                "& .column-height, & .column-weight": {
+                "& .MuiTableCell-body.column-height, & .MuiTableCell-body.column-weight": {
                   fontFamily: "'JetBrains Mono', monospace",
                   fontWeight: 600,
                   fontVariantNumeric: "tabular-nums",
                   color: "#032517",
                 },
-                "& .column-evaluation_date, & .column-created_at, & .column-updated_at": {
+                "& .MuiTableCell-body.column-evaluation_date, & .MuiTableCell-body.column-created_at, & .MuiTableCell-body.column-updated_at": {
                   fontFamily: "'JetBrains Mono', monospace",
                   fontSize: "12.5px",
                   color: "#424843",
