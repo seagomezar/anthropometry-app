@@ -221,6 +221,15 @@ header.MuiAppBar-root :focus-visible,
     font-size: 1rem;
   }
 
+  .MuiSelect-select.MuiInputBase-input {
+    min-height: 48px !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+  }
+
   .MuiOutlinedInput-root:not(.MuiInputBase-multiline) {
     min-height: 48px;
   }
@@ -256,6 +265,16 @@ header.MuiAppBar-root :focus-visible,
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: auto;
   scrollbar-gutter: stable;
+}
+
+/* Avoid double nested horizontal scrollbars when Datagrid/TableContainer sits inside .vintage-table-container */
+.vintage-table-container .RaDatagrid-tableWrapper,
+.vintage-table-container .MuiTableContainer-root,
+.MuiTableContainer-root .RaDatagrid-tableWrapper,
+.RaDatagrid-tableWrapper .MuiTableContainer-root {
+  overflow-x: visible;
+  max-width: none;
+  scrollbar-gutter: auto;
 }
 
 @media (prefers-contrast: more) {
@@ -607,11 +626,13 @@ div.RaList-actions,
   }
 
   .MuiTablePagination-select {
-    min-height: 44px !important;
-    min-width: 44px !important;
+    min-height: 48px !important;
+    min-width: 48px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
     font-size: 16px !important;
   }
 }
