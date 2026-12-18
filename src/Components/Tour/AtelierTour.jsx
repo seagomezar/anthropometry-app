@@ -9,7 +9,6 @@ import {
   Typography,
   Button,
   IconButton,
-  Chip,
   Checkbox,
   FormControlLabel,
   LinearProgress,
@@ -44,87 +43,133 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
 
   const steps = [
     {
-      icon: <AutoAwesomeIcon sx={{ fontSize: 36, color: '#c29b38' }} />,
-      tag: 'INTRODUCCIÓN',
+      icon: <AutoAwesomeIcon />,
+      tag: translate('tour.step1_tag', { _: 'Introducción' }),
       title: translate('tour.step1_title', { _: 'Bienvenido al Atelier de Antropometría' }),
-      subtitle: translate('tour.step1_subtitle', { _: 'Sistema Profesional de Somatotipificación & Biometría' }),
+      subtitle: translate('tour.step1_subtitle', {
+        _: 'Sistema Profesional de Somatotipificación & Biometría',
+      }),
       description: translate('tour.step1_desc', {
         _: 'Este laboratorio digital le permite gestionar expedientes confidenciales de atletas, procesar protocolos estandarizados ISAK y generar somatocartas y analíticas de composición corporal en tiempo real.',
       }),
       highlights: [
-        'Estandarización ISAK para evaluaciones antropométricas rigurosas',
-        'Cálculo automatizado del somatotipo según la ecuación Heath-Carter',
-        'Aislamiento estricto de expedientes por especialista clínico',
+        translate('tour.step1_highlight1', {
+          _: 'Estandarización ISAK para evaluaciones antropométricas rigurosas',
+        }),
+        translate('tour.step1_highlight2', {
+          _: 'Cálculo automatizado del somatotipo según la ecuación Heath-Carter',
+        }),
+        translate('tour.step1_highlight3', {
+          _: 'Aislamiento estricto de expedientes por especialista clínico',
+        }),
       ],
     },
     {
-      icon: <FolderSharedIcon sx={{ fontSize: 36, color: '#c29b38' }} />,
-      tag: 'EXPEDIENTES',
+      icon: <FolderSharedIcon />,
+      tag: translate('tour.step2_tag', { _: 'Expedientes' }),
       title: translate('tour.step2_title', { _: 'Expedientes de Pacientes & Atletas' }),
       subtitle: translate('tour.step2_subtitle', { _: 'Confidencialidad y Aislamiento Clínico' }),
       description: translate('tour.step2_desc', {
         _: 'Cada especialista cuenta con un catálogo exclusivo de pacientes. Puede buscar, ordenar por columnas y consultar la ficha técnica individual con antecedentes demográficos y de contacto.',
       }),
       highlights: [
-        'Búsqueda rápida por nombre en el catálogo de pacientes',
-        'Ficha técnica con historial longitudinal de controles',
-        'Opción de importación masiva de deportistas vía archivo CSV',
+        translate('tour.step2_highlight1', {
+          _: 'Búsqueda rápida por nombre en el catálogo de pacientes',
+        }),
+        translate('tour.step2_highlight2', {
+          _: 'Ficha técnica con historial longitudinal de controles',
+        }),
+        translate('tour.step2_highlight3', {
+          _: 'Opción de importación masiva de deportistas vía archivo CSV',
+        }),
       ],
     },
     {
-      icon: <StraightenIcon sx={{ fontSize: 36, color: '#c29b38' }} />,
-      tag: 'MEDICIONES',
+      icon: <StraightenIcon />,
+      tag: translate('tour.step3_tag', { _: 'Mediciones' }),
       title: translate('tour.step3_title', { _: 'Protocolos de Medición ISAK' }),
-      subtitle: translate('tour.step3_subtitle', { _: 'Registro Riguroso de Medidas Antropométricas' }),
+      subtitle: translate('tour.step3_subtitle', {
+        _: 'Registro Riguroso de Medidas Antropométricas',
+      }),
       description: translate('tour.step3_desc', {
         _: 'Ingrese mediciones categorizadas: pliegues cutáneos (tríceps, subescapular, bíceps, etc.), perímetros corporales y diámetros óseos, vinculados automáticamente a su respectivo control clínico.',
       }),
       highlights: [
-        'Formulario dividido en secciones A, B, C, D y E para agilizar la captura',
-        'Asignación automática del nutricionista responsable de la evaluación',
-        'Histórico evolutivo de mediciones por paciente',
+        translate('tour.step3_highlight1', {
+          _: 'Formulario dividido en secciones A, B, C, D y E para agilizar la captura',
+        }),
+        translate('tour.step3_highlight2', {
+          _: 'Asignación automática del nutricionista responsable de la evaluación',
+        }),
+        translate('tour.step3_highlight3', {
+          _: 'Histórico evolutivo de mediciones por paciente',
+        }),
       ],
     },
     {
-      icon: <AnalyticsIcon sx={{ fontSize: 36, color: '#c29b38' }} />,
-      tag: 'SOMATOCARTA',
+      icon: <AnalyticsIcon />,
+      tag: translate('tour.step4_tag', { _: 'Somatocarta' }),
       title: translate('tour.step4_title', { _: 'Analítica & Somatocarta' }),
-      subtitle: translate('tour.step4_subtitle', { _: 'Cálculo Heath-Carter & Perfiles de Élite' }),
+      subtitle: translate('tour.step4_subtitle', {
+        _: 'Cálculo Heath-Carter & Perfiles de Élite',
+      }),
       description: translate('tour.step4_desc', {
         _: 'El motor biométrico calcula al instante las coordenadas (X, Y) y clasifica el somatotipo (Endomórfico, Mesomórfico, Ectomórfico), comparándolo gráficamente con perfiles canónicos por deporte.',
       }),
       highlights: [
-        'Gráfico de somatocarta con dispersión polar y dispersión cartesiana Heath-Carter',
-        'Modelos de composición corporal (Faulkner, Yuhasz, Parizkova) e índices antropométricos',
-        'Fórmula automatizada lista para emitir diagnóstico inmediato',
+        translate('tour.step4_highlight1', {
+          _: 'Gráfico de somatocarta con dispersión polar y dispersión cartesiana Heath-Carter',
+        }),
+        translate('tour.step4_highlight2', {
+          _: 'Modelos de composición corporal (Faulkner, Yuhasz, Parizkova) e índices antropométricos',
+        }),
+        translate('tour.step4_highlight3', {
+          _: 'Fórmula automatizada lista para emitir diagnóstico inmediato',
+        }),
       ],
     },
     {
-      icon: <TuneIcon sx={{ fontSize: 36, color: '#c29b38' }} />,
-      tag: 'PERSONALIZACIÓN',
+      icon: <TuneIcon />,
+      tag: translate('tour.step5_tag', { _: 'Personalización' }),
       title: translate('tour.step5_title', { _: 'Configuración Dinámica de Módulos' }),
-      subtitle: translate('tour.step5_subtitle', { _: 'Personalice el Atelier a su Flujo Clínico' }),
+      subtitle: translate('tour.step5_subtitle', {
+        _: 'Personalice el Atelier a su Flujo Clínico',
+      }),
       description: translate('tour.step5_desc', {
-        _: 'Active o desactive módulos según sus necesidades (solo pacientes, solo analítica, exportación PDF, somatotipos de referencia) directamente desde el botón "Módulos" de la barra superior.',
+        _: 'Active o desactive módulos según sus necesidades (solo pacientes, solo analítica, exportación PDF, somatotipos de referencia) directamente desde el botón "Módulos" o el menú de navegación.',
       }),
       highlights: [
-        'Presets rápidos: Completo, Clínico Básico, Solo Somatocarta, Mínimo',
-        'Persistencia de preferencias en el navegador local',
-        'Actualización inmediata del menú sin recargar la página',
+        translate('tour.step5_highlight1', {
+          _: 'Presets rápidos: Completo, Clínico Básico, Solo Somatocarta, Mínimo',
+        }),
+        translate('tour.step5_highlight2', {
+          _: 'Persistencia de preferencias en el navegador local',
+        }),
+        translate('tour.step5_highlight3', {
+          _: 'Actualización inmediata del menú sin recargar la página',
+        }),
       ],
     },
     {
-      icon: <SecurityIcon sx={{ fontSize: 36, color: '#c29b38' }} />,
-      tag: 'SEGURIDAD',
+      icon: <SecurityIcon />,
+      tag: translate('tour.step6_tag', { _: 'Seguridad' }),
       title: translate('tour.step6_title', { _: 'Perfil Profesional & Seguridad' }),
-      subtitle: translate('tour.step6_subtitle', { _: 'Gestión de Consultorio y Credenciales' }),
+      subtitle: translate('tour.step6_subtitle', {
+        _: 'Gestión de Consultorio y Credenciales',
+      }),
       description: translate('tour.step6_desc', {
         _: 'Actualice su teléfono de consulta, dirección de consultorio y cambie su contraseña con cifrado seguro haciendo clic en su identificador profesional o en el menú de usuario.',
       }),
       highlights: [
-        'Autogestión de datos de contacto y consultorio',
-        'Cifrado de contraseña con salting para máxima confidencialidad',
-        'Indicador de fortaleza de contraseña en tiempo real',
+        translate('tour.step6_highlight1', {
+          _: 'Autogestión de datos de contacto y consultorio',
+        }),
+        translate('tour.step6_highlight2', {
+          _: 'Cifrado de contraseña con salting para máxima confidencialidad',
+        }),
+        translate('tour.step6_highlight3', {
+          _: 'Indicador de fortaleza de contraseña en tiempo real',
+        }),
       ],
     },
   ];
@@ -172,7 +217,7 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           sx: {
             m: { xs: 1.5, sm: 3 },
             width: { xs: 'calc(100% - 24px)', sm: '100%' },
-            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
+            maxHeight: { xs: 'calc(100dvh - 24px)', sm: 'calc(100dvh - 48px)' },
             backgroundColor: '#fcf9f4',
             border: '1px solid rgba(3, 37, 23, 0.25)',
             borderTop: '5px solid #c29b38',
@@ -193,30 +238,36 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           alignItems: 'center',
           gap: 1,
           px: { xs: 2, sm: 3 },
-          pt: 2,
+          pt: 1.5,
           pb: 1,
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
-          <Chip
-            size="small"
-            label={step.tag}
+          <Typography
+            variant="body2"
             sx={{
-              backgroundColor: 'rgba(194, 155, 56, 0.2)',
+              fontFamily: "'Inter', sans-serif",
               color: '#032517',
-              border: '1px solid #c29b38',
-              fontFamily: "'JetBrains Mono', monospace",
               fontWeight: 700,
-              fontSize: '11px',
-              letterSpacing: '0.08em',
+              fontSize: '13px',
             }}
-          />
+          >
+            {step.tag}
+          </Typography>
+          <Typography
+            aria-hidden="true"
+            variant="caption"
+            sx={{ color: '#775a00', fontWeight: 700 }}
+          >
+            ·
+          </Typography>
           <Typography
             variant="caption"
             sx={{
               fontFamily: "'JetBrains Mono', monospace",
-              color: 'rgba(3, 37, 23, 0.6)',
+              color: '#424843',
               fontWeight: 600,
+              fontSize: '12px',
             }}
           >
             {translate('tour.step_counter', {
@@ -232,12 +283,12 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           onClick={handleSkip}
           aria-label={translate('tour.skip', { _: 'Saltar Tutorial' })}
           sx={{
-            width: 36,
-            height: 36,
-            minWidth: 36,
-            minHeight: 36,
+            width: { xs: 48, sm: 36 },
+            height: { xs: 48, sm: 36 },
+            minWidth: { xs: 48, sm: 36 },
+            minHeight: { xs: 48, sm: 36 },
             flexShrink: 0,
-            color: 'rgba(3, 37, 23, 0.6)',
+            color: '#424843',
             '&:hover': { color: '#032517' },
           }}
         >
@@ -257,15 +308,23 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           sx={{
             height: 4,
             borderRadius: 2,
-            backgroundColor: 'rgba(194, 155, 56, 0.2)',
+            backgroundColor: 'rgba(119, 90, 0, 0.18)',
             '& .MuiLinearProgress-bar': {
-              backgroundColor: '#c29b38',
+              backgroundColor: '#775a00',
             },
           }}
         />
       </Box>
 
-      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 2, pb: 1, overflowY: 'auto' }}>
+      <DialogContent
+        sx={{
+          px: { xs: 2, sm: 3 },
+          pt: 1.5,
+          pb: 1,
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+        }}
+      >
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 1.5, sm: 2 }, mb: 2 }}>
           <Box
             aria-hidden="true"
@@ -274,11 +333,15 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
               height: { xs: 44, sm: 56 },
               borderRadius: '50%',
               backgroundColor: 'rgba(3, 37, 23, 0.06)',
-              border: '1px solid rgba(194, 155, 56, 0.4)',
+              border: '1px solid rgba(119, 90, 0, 0.35)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               flexShrink: 0,
+              '& svg': {
+                fontSize: { xs: 24, sm: 32 },
+                color: '#775a00',
+              },
             }}
           >
             {step.icon}
@@ -303,11 +366,11 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
               variant="subtitle2"
               sx={{
                 fontFamily: "'Inter', sans-serif",
-                color: '#c29b38',
+                color: '#775a00',
                 fontWeight: 600,
-                fontSize: '13px',
-                letterSpacing: '0.04em',
-                textTransform: 'uppercase',
+                fontSize: '13.5px',
+                letterSpacing: '0.01em',
+                lineHeight: 1.35,
               }}
             >
               {step.subtitle}
@@ -319,10 +382,10 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           variant="body2"
           sx={{
             fontFamily: "'Inter', sans-serif",
-            color: 'rgba(3, 37, 23, 0.85)',
+            color: '#1c1c19',
             fontSize: '14px',
             lineHeight: 1.6,
-            mb: 2.5,
+            mb: 2,
           }}
         >
           {step.description}
@@ -330,25 +393,25 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
 
         <Box
           sx={{
-            backgroundColor: '#ffffff',
-            border: '1px solid rgba(3, 37, 23, 0.12)',
-            borderLeft: '4px solid #032517',
-            borderRadius: 1,
-            p: 2,
+            backgroundColor: '#f6f3ee',
+            borderLeft: '3px solid #1b3b2b',
+            borderRadius: '0 4px 4px 0',
+            px: 2,
+            py: 1.5,
           }}
         >
           <Typography
-            variant="caption"
+            variant="subtitle2"
             sx={{
-              fontFamily: "'JetBrains Mono', monospace",
+              fontFamily: "'Inter', sans-serif",
               fontWeight: 700,
+              fontSize: '13px',
               color: '#032517',
-              letterSpacing: '0.1em',
               display: 'block',
               mb: 1,
             }}
           >
-            PUNTOS CLAVE / HIGHLIGHTS
+            {translate('tour.highlights_title', { _: 'Puntos clave' })}
           </Typography>
           <Box
             component="ul"
@@ -356,7 +419,7 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
             sx={{
               display: 'flex',
               flexDirection: 'column',
-              gap: 0.8,
+              gap: 0.85,
               listStyle: 'none',
               m: 0,
               p: 0,
@@ -366,15 +429,19 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
               <Box
                 key={index}
                 component="li"
-                sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+                sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}
               >
-                <CheckCircleOutlinedIcon aria-hidden="true" sx={{ fontSize: 16, color: '#2e7d32', flexShrink: 0 }} />
+                <CheckCircleOutlinedIcon
+                  aria-hidden="true"
+                  sx={{ fontSize: 16, color: '#1b3b2b', flexShrink: 0, mt: '2px' }}
+                />
                 <Typography
                   variant="body2"
                   sx={{
                     fontFamily: "'Inter', sans-serif",
-                    fontSize: '13px',
-                    color: '#032517',
+                    fontSize: '13.5px',
+                    lineHeight: 1.45,
+                    color: '#1c1c19',
                   }}
                 >
                   {highlight}
@@ -384,7 +451,15 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           </Box>
         </Box>
 
-        <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 0.5, mt: 2.5 }}>
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'center',
+            flexWrap: 'wrap',
+            gap: { xs: 0, sm: 0.5 },
+            mt: 1.5,
+          }}
+        >
           {steps.map((_, index) => (
             <Box
               key={index}
@@ -397,12 +472,8 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
               })}
               aria-current={index === currentStep ? 'step' : undefined}
               sx={{
-                minWidth: 28,
-                minHeight: 28,
-                '@media (pointer: coarse)': {
-                  minWidth: 36,
-                  minHeight: 36,
-                },
+                minWidth: { xs: 48, sm: 32 },
+                minHeight: { xs: 48, sm: 32 },
                 p: 0,
                 border: 'none',
                 borderRadius: 1,
@@ -424,7 +495,7 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
                   width: index === currentStep ? 24 : 8,
                   height: 8,
                   borderRadius: 4,
-                  backgroundColor: index === currentStep ? '#c29b38' : 'rgba(3, 37, 23, 0.2)',
+                  backgroundColor: index === currentStep ? '#775a00' : 'rgba(3, 37, 23, 0.25)',
                   transition: 'background-color 0.2s ease-in-out',
                   '@media (prefers-reduced-motion: no-preference)': {
                     transition: 'width 0.2s ease-in-out, background-color 0.2s ease-in-out',
@@ -445,7 +516,7 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
           flexDirection: { xs: 'column', sm: 'row' },
           justifyContent: 'space-between',
           alignItems: { xs: 'stretch', sm: 'center' },
-          gap: 1.5,
+          gap: 1.25,
         }}
       >
         <FormControlLabel
@@ -454,30 +525,38 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
               checked={dontShowAgain}
               onChange={(e) => setDontShowAgain(e.target.checked)}
               sx={{
-                minWidth: 36,
-                minHeight: 36,
-                p: 0.75,
-                color: 'rgba(3, 37, 23, 0.5)',
+                minWidth: { xs: 48, sm: 36 },
+                minHeight: { xs: 48, sm: 36 },
+                p: 1,
+                color: '#424843',
                 '&.Mui-checked': { color: '#032517' },
               }}
             />
           }
           label={
             <Typography
-              variant="caption"
+              variant="body2"
               sx={{
                 fontFamily: "'Inter', sans-serif",
-                color: 'rgba(3, 37, 23, 0.7)',
-                fontSize: '11.5px',
+                color: '#424843',
+                fontSize: '12.5px',
               }}
             >
               {translate('tour.dont_show_again', { _: 'No volver a mostrar automáticamente' })}
             </Typography>
           }
-          sx={{ mr: 0, ml: -0.5 }}
+          sx={{ mr: 0, ml: -0.75 }}
         />
 
-        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap', m: '0 !important' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 1,
+            justifyContent: 'flex-end',
+            width: { xs: '100%', sm: 'auto' },
+            m: '0 !important',
+          }}
+        >
           {currentStep > 0 && (
             <Button
               type="button"
@@ -486,6 +565,8 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
               onClick={handlePrevious}
               startIcon={<ArrowBackIcon aria-hidden="true" />}
               sx={{
+                flex: { xs: '1 1 0%', sm: '0 0 auto' },
+                minHeight: { xs: 48, sm: 38 },
                 borderColor: 'rgba(3, 37, 23, 0.3)',
                 color: '#032517',
                 fontFamily: "'Inter', sans-serif",
@@ -508,6 +589,8 @@ export const AtelierTour = ({ open, onClose, isAutomatic = false }) => {
             onClick={handleNext}
             endIcon={currentStep < totalSteps - 1 ? <ArrowForwardIcon aria-hidden="true" /> : null}
             sx={{
+              flex: { xs: '1 1 0%', sm: '0 0 auto' },
+              minHeight: { xs: 48, sm: 38 },
               backgroundColor: '#032517',
               color: '#fcf9f4',
               fontFamily: "'Inter', sans-serif",

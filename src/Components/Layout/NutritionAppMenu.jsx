@@ -1,21 +1,41 @@
-import React, { useState } from 'react';
-import { Menu, useTranslate, usePermissions } from 'react-admin';
-import { Box, MenuItem, ListItemIcon, ListItemText, Typography, Divider } from '@mui/material';
+import React, { useState, useContext } from 'react';
+import {
+  Menu,
+  useTranslate,
+  usePermissions,
+  useGetIdentity,
+  useSidebarState,
+} from 'react-admin';
+import {
+  Box,
+  MenuItem,
+  ListItemIcon,
+  ListItemText,
+  Typography,
+  Divider,
+  useMediaQuery,
+} from '@mui/material';
 import TuneIcon from '@mui/icons-material/Tune';
 import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import LocalFloristIcon from '@mui/icons-material/LocalFlorist';
 
 import { useFeaturePreferences } from '../../config/features';
 import { FeatureSettingsModal } from '../Settings/FeatureSettingsModal';
 import { NutritionistProfileModal } from '../Profile/NutritionistProfileModal';
 import { AtelierTour } from '../Tour/AtelierTour';
+import { ShellModalsContext } from './ShellModalsContext';
 
 export const NutritionAppMenu = (props) => {
   const { isFeatureEnabled } = useFeaturePreferences();
   const { permissions } = usePermissions();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
+  const { data: identity } = useGetIdentity();
+  const [, setSidebarOpen] = useSidebarState();
+  const isMobile = useMediaQuery('(max-width:599.95px)');
+  const shellModals = useContext(ShellModalsContext);
+  const [localSettingsOpen, setLocalSettingsOpen] = useState(false);
+  const [localProfileOpen, setLocalProfileOpen] = useState(false);
+  const [localTourOpen, setLocalTourOpen] = useState(false);
   const translate = useTranslate();
 
   const isAdmin = !permissions || permissions?.role === 'admin';
@@ -25,6 +45,44 @@ export const NutritionAppMenu = (props) => {
     isFeatureEnabled('measurement') ||
     (isFeatureEnabled('nutritionist') && isAdmin) ||
     isFeatureEnabled('referenced_somatotype');
+
+  const closeMobileDrawer = () => {
+    if (isMobile) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const handleOpenTour = () => {
+    closeMobileDrawer();
+    if (shellModals) {
+      shellModals.openTour();
+      return;
+    }
+    setLocalTourOpen(true);
+  };
+
+  const handleOpenProfile = () => {
+    closeMobileDrawer();
+    if (shellModals) {
+      shellModals.openProfile();
+      return;
+    }
+    setLocalProfileOpen(true);
+  };
+
+  const handleOpenSettings = () => {
+    closeMobileDrawer();
+    if (shellModals) {
+      shellModals.openSettings();
+      return;
+    }
+    setLocalSettingsOpen(true);
+  };
+
+  const roleLabel =
+    permissions?.role === 'admin'
+      ? translate('auth.role_super_admin', { _: 'Super Administrador' })
+      : translate('auth.role_nutritionist', { _: 'Especialista Nutricionista' });
 
   return (
     <Box
@@ -38,8 +96,55 @@ export const NutritionAppMenu = (props) => {
         boxSizing: 'border-box',
         overflowX: 'hidden',
         overscrollBehavior: 'contain',
+        pb: { xs: 'calc(16px + env(safe-area-inset-bottom, 0px))', sm: 1 },
       }}
     >
+      {identity?.fullName && (
+        <Box
+          sx={{
+            display: { xs: 'flex', sm: 'none' },
+            alignItems: 'center',
+            gap: 1.25,
+            px: 2,
+            py: 1.75,
+            backgroundColor: '#1b3b2b',
+            color: '#fcf9f4',
+            borderBottom: '2px solid #c29b38',
+          }}
+        >
+          <LocalFloristIcon aria-hidden="true" sx={{ color: '#fed269', fontSize: 22, flexShrink: 0 }} />
+          <Box sx={{ minWidth: 0 }}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontFamily: "'EB Garamond', Georgia, serif",
+                fontWeight: 700,
+                fontSize: '16px',
+                lineHeight: 1.2,
+                color: '#fcf9f4',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {identity.fullName}
+            </Typography>
+            <Typography
+              variant="caption"
+              sx={{
+                display: 'block',
+                fontFamily: "'Inter', sans-serif",
+                fontSize: '11.5px',
+                color: '#fed269',
+                lineHeight: 1.3,
+              }}
+            >
+              {roleLabel}
+            </Typography>
+          </Box>
+        </Box>
+      )}
+
       <Menu
         {...props}
         sx={{
@@ -53,15 +158,15 @@ export const NutritionAppMenu = (props) => {
             minWidth: 0,
             boxSizing: 'border-box',
             whiteSpace: 'normal',
-            px: 1.5,
-            minHeight: 40,
+            px: { xs: 2, sm: 1.5 },
+            minHeight: { xs: 48, sm: 40 },
             '&:focus-visible': {
               outline: '2px solid #1b3b2b',
               outlineOffset: -2,
             },
           },
           '& .MuiListItemIcon-root': {
-            minWidth: 32,
+            minWidth: 34,
           },
         }}
       >
@@ -78,7 +183,7 @@ export const NutritionAppMenu = (props) => {
           <Box sx={{ p: 2, textAlign: 'center' }}>
             <Typography
               variant="caption"
-              sx={{ color: '#727973', fontFamily: "'Inter', sans-serif" }}
+              sx={{ color: '#424843', fontFamily: "'Inter', sans-serif" }}
             >
               {translate('app.no_active_modules', {
                 _: 'Módulos principales desactivados.',
@@ -90,10 +195,10 @@ export const NutritionAppMenu = (props) => {
         <Divider sx={{ my: 1, borderColor: 'rgba(3, 37, 23, 0.15)' }} />
 
         <MenuItem
-          onClick={() => setTourOpen(true)}
+          onClick={handleOpenTour}
           sx={{
-            py: 1.1,
-            px: 1.5,
+            py: { xs: 1.25, sm: 1.1 },
+            px: { xs: 2, sm: 1.5 },
             width: '100%',
             maxWidth: '100%',
             minWidth: 0,
@@ -106,7 +211,7 @@ export const NutritionAppMenu = (props) => {
             },
           }}
         >
-          <ListItemIcon sx={{ color: '#c29b38', minWidth: 32, flexShrink: 0 }}>
+          <ListItemIcon sx={{ color: '#775a00', minWidth: 34, flexShrink: 0 }}>
             <AutoAwesomeIcon aria-hidden="true" fontSize="small" />
           </ListItemIcon>
           <ListItemText
@@ -115,7 +220,7 @@ export const NutritionAppMenu = (props) => {
             slotProps={{
               primary: {
                 fontFamily: "'Inter', sans-serif",
-                fontSize: '13px',
+                fontSize: { xs: '14.5px', sm: '13px' },
                 fontWeight: 600,
                 color: '#032517',
                 sx: { whiteSpace: 'normal', lineHeight: 1.3 },
@@ -125,10 +230,10 @@ export const NutritionAppMenu = (props) => {
         </MenuItem>
 
         <MenuItem
-          onClick={() => setProfileOpen(true)}
+          onClick={handleOpenProfile}
           sx={{
-            py: 1.1,
-            px: 1.5,
+            py: { xs: 1.25, sm: 1.1 },
+            px: { xs: 2, sm: 1.5 },
             width: '100%',
             maxWidth: '100%',
             minWidth: 0,
@@ -141,7 +246,7 @@ export const NutritionAppMenu = (props) => {
             },
           }}
         >
-          <ListItemIcon sx={{ color: '#1b3b2b', minWidth: 32, flexShrink: 0 }}>
+          <ListItemIcon sx={{ color: '#1b3b2b', minWidth: 34, flexShrink: 0 }}>
             <AccountCircleIcon aria-hidden="true" fontSize="small" />
           </ListItemIcon>
           <ListItemText
@@ -150,7 +255,7 @@ export const NutritionAppMenu = (props) => {
             slotProps={{
               primary: {
                 fontFamily: "'Inter', sans-serif",
-                fontSize: '13px',
+                fontSize: { xs: '14.5px', sm: '13px' },
                 fontWeight: 600,
                 color: '#032517',
                 sx: { whiteSpace: 'normal', lineHeight: 1.3 },
@@ -160,10 +265,10 @@ export const NutritionAppMenu = (props) => {
         </MenuItem>
 
         <MenuItem
-          onClick={() => setSettingsOpen(true)}
+          onClick={handleOpenSettings}
           sx={{
-            py: 1.1,
-            px: 1.5,
+            py: { xs: 1.25, sm: 1.1 },
+            px: { xs: 2, sm: 1.5 },
             width: '100%',
             maxWidth: '100%',
             minWidth: 0,
@@ -175,7 +280,7 @@ export const NutritionAppMenu = (props) => {
             },
           }}
         >
-          <ListItemIcon sx={{ color: '#c29b38', minWidth: 32, flexShrink: 0 }}>
+          <ListItemIcon sx={{ color: '#775a00', minWidth: 34, flexShrink: 0 }}>
             <TuneIcon aria-hidden="true" fontSize="small" />
           </ListItemIcon>
           <ListItemText
@@ -184,7 +289,7 @@ export const NutritionAppMenu = (props) => {
             slotProps={{
               primary: {
                 fontFamily: "'Inter', sans-serif",
-                fontSize: '13px',
+                fontSize: { xs: '14.5px', sm: '13px' },
                 fontWeight: 600,
                 color: '#032517',
                 sx: { whiteSpace: 'normal', lineHeight: 1.3 },
@@ -194,21 +299,25 @@ export const NutritionAppMenu = (props) => {
         </MenuItem>
       </Menu>
 
-      <FeatureSettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-      />
+      {!shellModals && (
+        <>
+          <FeatureSettingsModal
+            open={localSettingsOpen}
+            onClose={() => setLocalSettingsOpen(false)}
+          />
 
-      <NutritionistProfileModal
-        open={profileOpen}
-        onClose={() => setProfileOpen(false)}
-      />
+          <NutritionistProfileModal
+            open={localProfileOpen}
+            onClose={() => setLocalProfileOpen(false)}
+          />
 
-      <AtelierTour
-        open={tourOpen}
-        isAutomatic={false}
-        onClose={() => setTourOpen(false)}
-      />
+          <AtelierTour
+            open={localTourOpen}
+            isAutomatic={false}
+            onClose={() => setLocalTourOpen(false)}
+          />
+        </>
+      )}
     </Box>
   );
 };

@@ -115,5 +115,8 @@ describe('Bilingual Translations Parity (es & en)', () => {
     // Revert back to default
     await i18nProvider.changeLocale('es');
     expect(i18nProvider.translate('app.title')).toBe('Atelier Antropometría');
+    expect(i18nProvider.translate('auth.password')).toBe('Contraseña');
+    expect(i18nProvider.translate('ra.message.not_found')).not.toMatch(/\.$/);
+    expect(i18nProvider.translate('tour.highlights_title')).toBe('Puntos clave');
   });
 });

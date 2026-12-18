@@ -6,9 +6,10 @@ import {
   defaultI18nProvider,
   ResourceDefinitionContextProvider,
 } from 'react-admin';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { NutritionAppMenu } from './NutritionAppMenu';
 import { NutritionAppBar } from './NutritionAppLayout';
+import { ShellModalsContext } from './ShellModalsContext';
 import { TOUR_STORAGE_KEY } from '../Tour/AtelierTour';
 import { setFeatureEnabled, resetFeatures } from '../../config/features';
 
@@ -82,12 +83,32 @@ describe('NutritionAppMenu & NutritionAppBar', () => {
     expect(screen.getByLabelText(/Mi Perfil Profesional/i)).toBeInTheDocument();
 
     // Language toggle button preserves exact visible text at the start of its accessible name (WCAG 2.5.3 Label in Name)
-    const localeBtn = await screen.findByRole('button', { name: /^EN — Cambiar a Español$/i });
+    const localeBtn = await screen.findByRole('button', { name: /^EN: Cambiar a Español$/i });
     expect(localeBtn).toHaveTextContent('EN');
     expect(localeBtn).toHaveAttribute('type', 'button');
 
     // Duplicate React-Admin default toolbar/userMenu controls are suppressed to prevent AppBar overflow
     expect(screen.queryByLabelText(/^Refresh$/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/^Profile$/i)).not.toBeInTheDocument();
+  });
+
+  it('delegates menu modal triggers to ShellModalsContext when hosted inside NutritionAppLayout', () => {
+    const openSettings = vi.fn();
+    const openProfile = vi.fn();
+    const openTour = vi.fn();
+
+    render(
+      <AdminContext i18nProvider={defaultI18nProvider}>
+        <ResourceDefinitionContextProvider definitions={mockDefinitions}>
+          <ShellModalsContext.Provider value={{ openSettings, openProfile, openTour }}>
+            <NutritionAppMenu />
+          </ShellModalsContext.Provider>
+        </ResourceDefinitionContextProvider>
+      </AdminContext>
+    );
+
+    fireEvent.click(screen.getByText('Configuración de Módulos'));
+    expect(openSettings).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

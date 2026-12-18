@@ -86,6 +86,81 @@ export const vintageTheme = createTheme({
       defaultProps: {
         component: CleanCheckboxSpan,
       },
+      styleOverrides: {
+        root: {
+          '@media (max-width: 600px), (pointer: coarse)': {
+            minWidth: 48,
+            minHeight: 48,
+          },
+        },
+      },
+    },
+    MuiInputBase: {
+      styleOverrides: {
+        input: {
+          '@media (max-width: 600px), (pointer: coarse)': {
+            fontSize: '1rem',
+          },
+        },
+        inputSizeSmall: {
+          '@media (max-width: 600px), (pointer: coarse)': {
+            paddingTop: 12,
+            paddingBottom: 12,
+          },
+        },
+      },
+    },
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: {
+          '@media (max-width: 600px), (pointer: coarse)': {
+            '&:not(.MuiInputBase-multiline)': {
+              minHeight: 48,
+            },
+          },
+        },
+      },
+    },
+    MuiInputLabel: {
+      styleOverrides: {
+        sizeSmall: {
+          '@media (max-width: 600px), (pointer: coarse)': {
+            '&:not(.MuiInputLabel-shrink)': {
+              transform: 'translate(14px, 12px) scale(1)',
+            },
+          },
+        },
+      },
+    },
+    MuiSelect: {
+      styleOverrides: {
+        select: {
+          '@media (max-width: 600px), (pointer: coarse)': {
+            fontSize: '1rem',
+            display: 'flex',
+            alignItems: 'center',
+          },
+        },
+      },
+    },
+    MuiMenuItem: {
+      styleOverrides: {
+        root: {
+          '@media (max-width: 600px), (pointer: coarse)': {
+            minHeight: 48,
+          },
+        },
+      },
+    },
+    MuiTab: {
+      styleOverrides: {
+        root: {
+          '@media (max-width: 600px), (pointer: coarse)': {
+            minHeight: 48,
+            minWidth: 48,
+          },
+        },
+      },
     },
     MuiButtonBase: {
       styleOverrides: {
@@ -135,6 +210,9 @@ export const vintageTheme = createTheme({
           borderRadius: 3,
           padding: '8px 16px',
           minHeight: 36,
+          '@media (max-width: 600px), (pointer: coarse)': {
+            minHeight: 48,
+          },
           '&:focus-visible': {
             outline: '2px solid #1b3b2b',
             outlineOffset: 2,
@@ -142,6 +220,10 @@ export const vintageTheme = createTheme({
         },
         sizeSmall: {
           minHeight: 36,
+          '@media (max-width: 600px), (pointer: coarse)': {
+            minHeight: 48,
+            padding: '8px 14px',
+          },
         },
         containedPrimary: {
           backgroundColor: '#1b3b2b',
@@ -164,6 +246,10 @@ export const vintageTheme = createTheme({
         root: {
           minWidth: 36,
           minHeight: 36,
+          '@media (max-width: 600px), (pointer: coarse)': {
+            minWidth: 48,
+            minHeight: 48,
+          },
           '&:focus-visible': {
             outline: '2px solid #1b3b2b',
             outlineOffset: 2,
@@ -173,6 +259,11 @@ export const vintageTheme = createTheme({
           minWidth: 36,
           minHeight: 36,
           padding: 6,
+          '@media (max-width: 600px), (pointer: coarse)': {
+            minWidth: 48,
+            minHeight: 48,
+            padding: 10,
+          },
         },
       },
     },

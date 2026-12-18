@@ -10,6 +10,7 @@ import {
   Typography,
   IconButton,
   Divider,
+  useMediaQuery,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import SettingsIcon from '@mui/icons-material/Settings';
@@ -37,6 +38,7 @@ const ICON_MAP = {
 
 export const FeatureSettingsModal = ({ open, onClose }) => {
   const translate = useTranslate();
+  const isMobile = useMediaQuery('(max-width:599.95px)');
   const baseId = React.useId();
   const titleId = `${baseId}-title`;
   const {
@@ -53,20 +55,23 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
       open={open}
       onClose={onClose}
       aria-labelledby={titleId}
+      fullScreen={isMobile}
       maxWidth="md"
       fullWidth
       slotProps={{
         paper: {
           sx: {
-            m: { xs: 1.5, sm: 3 },
-            width: { xs: 'calc(100% - 24px)', sm: '100%' },
-            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
+            m: { xs: 0, sm: 3 },
+            width: '100%',
+            height: { xs: '100dvh', sm: 'auto' },
+            maxHeight: { xs: '100dvh', sm: 'calc(100dvh - 48px)' },
             backgroundColor: '#fcf9f4',
-            border: '1px solid rgba(3, 37, 23, 0.25)',
-            borderRadius: 2,
-            p: { xs: 0.5, sm: 2 },
+            border: { xs: 'none', sm: '1px solid rgba(3, 37, 23, 0.25)' },
+            borderTop: '5px solid #1b3b2b',
+            borderRadius: { xs: 0, sm: 2 },
+            p: { xs: 0, sm: 2 },
             boxSizing: 'border-box',
-            boxShadow: '0 20px 50px rgba(3, 37, 23, 0.2)',
+            boxShadow: { xs: 'none', sm: '0 20px 50px rgba(3, 37, 23, 0.2)' },
           },
         },
       }}
@@ -77,55 +82,41 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
         sx={{
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          gap: 1,
+          alignItems: 'center',
+          gap: 1.25,
           px: { xs: 2, sm: 3 },
-          pt: 2,
-          pb: 1,
+          pt: { xs: 'calc(12px + env(safe-area-inset-top, 0px))', sm: 2 },
+          pb: 1.25,
         }}
       >
-        <Box sx={{ minWidth: 0 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Box
-              aria-hidden="true"
-              sx={{
-                bgcolor: 'rgba(3, 37, 23, 0.1)',
-                p: 0.8,
-                borderRadius: 1,
-                color: '#1b3b2b',
-                display: 'flex',
-                flexShrink: 0,
-              }}
-            >
-              <TuneIcon />
-            </Box>
-            <Typography
-              id={titleId}
-              component="h2"
-              variant="h5"
-              sx={{
-                fontFamily: "'EB Garamond', Georgia, serif",
-                fontWeight: 700,
-                fontSize: { xs: '19px', sm: '24px' },
-                lineHeight: 1.2,
-                color: '#032517',
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {translate('features.title', { _: 'Configuración de Módulos & Funcionalidades' })}
-            </Typography>
-          </Box>
-          <Typography
-            variant="body2"
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, minWidth: 0 }}>
+          <Box
+            aria-hidden="true"
             sx={{
-              color: '#424843',
-              mt: 0.8,
-              fontFamily: "'Inter', sans-serif",
+              bgcolor: 'rgba(3, 37, 23, 0.1)',
+              p: 0.8,
+              borderRadius: 1,
+              color: '#1b3b2b',
+              display: 'flex',
+              flexShrink: 0,
             }}
           >
-            {translate('features.description', {
-              _: 'Habilite o deshabilite módulos para personalizar la interfaz del laboratorio según su flujo de trabajo. Los cambios se aplican instantáneamente en el menú y las vistas.',
-            })}
+            <TuneIcon />
+          </Box>
+          <Typography
+            id={titleId}
+            component="h2"
+            variant="h5"
+            sx={{
+              fontFamily: "'EB Garamond', Georgia, serif",
+              fontWeight: 700,
+              fontSize: { xs: '19px', sm: '24px' },
+              lineHeight: 1.2,
+              color: '#032517',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {translate('features.title', { _: 'Configuración de Módulos & Funcionalidades' })}
           </Typography>
         </Box>
         <IconButton
@@ -134,11 +125,12 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
           aria-label={translate('ra.action.close', { _: 'Cerrar' })}
           sx={{
             color: '#424843',
-            width: 36,
-            height: 36,
-            minWidth: 36,
-            minHeight: 36,
+            width: { xs: 48, sm: 36 },
+            height: { xs: 48, sm: 36 },
+            minWidth: { xs: 48, sm: 36 },
+            minHeight: { xs: 48, sm: 36 },
             flexShrink: 0,
+            '&:hover': { color: '#032517' },
           }}
         >
           <CloseIcon aria-hidden="true" fontSize="small" />
@@ -149,24 +141,43 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
         dividers
         sx={{
           px: { xs: 2, sm: 3 },
+          py: 2,
           borderColor: 'rgba(3, 37, 23, 0.15)',
           overflowY: 'auto',
+          overscrollBehavior: 'contain',
         }}
       >
+        <Typography
+          variant="body2"
+          sx={{
+            color: '#424843',
+            mb: 2.25,
+            fontFamily: "'Inter', sans-serif",
+            fontSize: '13.5px',
+            lineHeight: 1.5,
+          }}
+        >
+          {translate('features.description', {
+            _: 'Habilite o deshabilite módulos para personalizar la interfaz del laboratorio según su flujo de trabajo. Los cambios se aplican instantáneamente en el menú y las vistas.',
+          })}
+        </Typography>
+
         {/* Presets Row */}
-        <Box sx={{ mb: 3 }}>
+        <Box sx={{ mb: 2.5 }}>
           <Typography
-            variant="caption"
+            component="h3"
+            variant="subtitle2"
             sx={{
               fontFamily: "'Inter', sans-serif",
               fontWeight: 700,
-              letterSpacing: '0.1em',
+              fontSize: '13px',
+              letterSpacing: '0.02em',
               color: '#775a00',
               display: 'block',
               mb: 1,
             }}
           >
-            {translate('features.presets_title', { _: 'PRESETS RÁPIDOS' })}
+            {translate('features.presets_title', { _: 'Presets rápidos' })}
           </Typography>
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
             {Object.entries(presets).map(([key, preset]) => (
@@ -177,11 +188,15 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
                 size="small"
                 onClick={() => applyPreset(key)}
                 sx={{
+                  width: { xs: '100%', sm: 'auto' },
+                  justifyContent: { xs: 'flex-start', sm: 'center' },
+                  minHeight: { xs: 48, sm: 36 },
+                  px: 1.75,
                   borderColor: 'rgba(3, 37, 23, 0.3)',
                   color: '#1b3b2b',
                   backgroundColor: '#f6f3ee',
                   fontFamily: "'Inter', sans-serif",
-                  fontSize: '12px',
+                  fontSize: { xs: '13.5px', sm: '12.5px' },
                   fontWeight: 600,
                   '&:hover': {
                     backgroundColor: 'rgba(194, 155, 56, 0.15)',
@@ -195,7 +210,7 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
           </Box>
         </Box>
 
-        <Divider sx={{ mb: 3, borderColor: 'rgba(3, 37, 23, 0.1)' }} />
+        <Divider sx={{ mb: 2.5, borderColor: 'rgba(3, 37, 23, 0.12)' }} />
 
         {/* Feature Cards Grid */}
         <Box
@@ -222,74 +237,67 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
                   backgroundColor: enabled ? '#ffffff' : '#f0ede9',
                   border: '1px solid',
                   borderColor: enabled
-                    ? 'rgba(3, 37, 23, 0.25)'
+                    ? 'rgba(3, 37, 23, 0.2)'
                     : 'rgba(140, 130, 120, 0.3)',
                   borderTop: enabled
                     ? '3px solid #1b3b2b'
-                    : '3px solid #c1c8c2',
+                    : '3px solid #8a918b',
                   borderRadius: '4px',
-                  p: 2.5,
+                  p: { xs: 2, sm: 2.5 },
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'space-between',
-                  transition: 'background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease',
-                  boxShadow: enabled
-                    ? '0 2px 8px rgba(3, 37, 23, 0.05)'
-                    : 'none',
+                  '@media (prefers-reduced-motion: no-preference)': {
+                    transition: 'background-color 0.2s ease, border-color 0.2s ease',
+                  },
                 }}
               >
                 <Box>
                   <Box
                     sx={{
                       display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'flex-start',
-                      mb: 1.5,
+                      alignItems: 'center',
+                      gap: 1.25,
+                      mb: 1,
                     }}
                   >
                     <Box
                       aria-hidden="true"
                       sx={{
-                        p: 1,
+                        p: 0.9,
                         borderRadius: '3px',
                         backgroundColor: enabled
                           ? 'rgba(3, 37, 23, 0.08)'
                           : 'rgba(0,0,0,0.05)',
-                        color: enabled ? '#1b3b2b' : '#727973',
+                        color: enabled ? '#1b3b2b' : '#424843',
                         display: 'flex',
+                        flexShrink: 0,
                       }}
                     >
                       {ICON_MAP[def.icon] || <SettingsIcon />}
                     </Box>
-                    <span
-                      className={enabled ? 'badge-active' : 'badge-inactive'}
-                    >
-                      {enabled
-                        ? translate('features.active', { _: 'ACTIVO' })
-                        : translate('features.inactive', { _: 'INACTIVO' })}
-                    </span>
-                  </Box>
 
-                  <Typography
-                    variant="h6"
-                    component="h3"
-                    sx={{
-                      fontFamily: "'EB Garamond', Georgia, serif",
-                      fontWeight: 600,
-                      fontSize: '18px',
-                      color: enabled ? '#032517' : '#424843',
-                      mb: 0.5,
-                    }}
-                  >
-                    {featureTitle}
-                  </Typography>
+                    <Typography
+                      variant="h6"
+                      component="h3"
+                      sx={{
+                        fontFamily: "'EB Garamond', Georgia, serif",
+                        fontWeight: 700,
+                        fontSize: '18.5px',
+                        lineHeight: 1.2,
+                        color: enabled ? '#032517' : '#424843',
+                      }}
+                    >
+                      {featureTitle}
+                    </Typography>
+                  </Box>
 
                   <Typography
                     id={descId}
                     variant="body2"
                     sx={{
                       color: '#424843',
-                      fontSize: '13px',
+                      fontSize: '13.5px',
                       lineHeight: 1.5,
                     }}
                   >
@@ -300,28 +308,30 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
                 {/* Tactile Brass Toggle Footer */}
                 <Box
                   sx={{
-                    mt: 2.5,
-                    pt: 1.5,
+                    mt: 2,
+                    pt: 1.25,
                     borderTop: '1px solid rgba(3, 37, 23, 0.1)',
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
+                    gap: 1,
                   }}
                 >
                   <Typography
                     component="label"
                     htmlFor={toggleId}
-                    variant="caption"
+                    variant="body2"
                     sx={{
                       fontFamily: "'Inter', sans-serif",
-                      fontWeight: 700,
-                      letterSpacing: '0.12em',
-                      fontSize: '10px',
-                      color: '#775a00',
+                      fontWeight: 600,
+                      fontSize: '13px',
+                      color: enabled ? '#1b3b2b' : '#424843',
                       cursor: 'pointer',
                     }}
                   >
-                    {translate('features.module_status', { _: 'ESTADO DEL MÓDULO' })}
+                    {enabled
+                      ? translate('features.active', { _: 'Activo' })
+                      : translate('features.inactive', { _: 'Inactivo' })}
                   </Typography>
                   <input
                     id={toggleId}
@@ -350,12 +360,13 @@ export const FeatureSettingsModal = ({ open, onClose }) => {
           alignItems: { xs: 'stretch', sm: 'center' },
           gap: 1,
           px: { xs: 2, sm: 3 },
-          py: { xs: 1.5, sm: 2 },
+          pt: { xs: 1.5, sm: 2 },
+          pb: { xs: 'calc(12px + env(safe-area-inset-bottom, 0px))', sm: 2 },
           backgroundColor: '#f6f3ee',
           borderTop: '1px solid rgba(3, 37, 23, 0.15)',
           '& > .MuiButton-root': {
             width: { xs: '100%', sm: 'auto' },
-            minHeight: 38,
+            minHeight: { xs: 48, sm: 40 },
             m: '0 !important',
           },
         }}

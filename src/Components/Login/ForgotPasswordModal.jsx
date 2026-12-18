@@ -78,7 +78,7 @@ export const ForgotPasswordModal = ({ open, onClose }) => {
           sx: {
             m: { xs: 1.5, sm: 3 },
             width: { xs: 'calc(100% - 24px)', sm: '100%' },
-            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
+            maxHeight: { xs: 'calc(100dvh - 24px)', sm: 'calc(100dvh - 48px)' },
             backgroundColor: '#fcf9f4',
             border: '1px solid rgba(3, 37, 23, 0.25)',
             borderTop: '5px solid #c29b38',
@@ -142,8 +142,8 @@ export const ForgotPasswordModal = ({ open, onClose }) => {
                 lineHeight: 1.35,
                 mt: 0.25,
                 fontFamily: "'Inter', sans-serif",
-                color: 'rgba(3, 37, 23, 0.65)',
-                fontSize: '11px',
+                color: '#424843',
+                fontSize: '12px',
               }}
             >
               {translate('forgot_password.subtitle', { _: 'Protocolo de Seguridad Institucional' })}
@@ -156,12 +156,12 @@ export const ForgotPasswordModal = ({ open, onClose }) => {
           onClick={handleReset}
           aria-label={translate('profile.close', { _: 'Cerrar' })}
           sx={{
-            width: 36,
-            height: 36,
-            minWidth: 36,
-            minHeight: 36,
+            width: { xs: 48, sm: 36 },
+            height: { xs: 48, sm: 36 },
+            minWidth: { xs: 48, sm: 36 },
+            minHeight: { xs: 48, sm: 36 },
             flexShrink: 0,
-            color: 'rgba(3, 37, 23, 0.6)',
+            color: '#424843',
             '&:hover': { color: '#032517' },
           }}
         >
@@ -169,7 +169,15 @@ export const ForgotPasswordModal = ({ open, onClose }) => {
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 2, pb: 1, overflowY: 'auto' }}>
+      <DialogContent
+        sx={{
+          px: { xs: 2, sm: 3 },
+          pt: 2,
+          pb: 1.5,
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+        }}
+      >
         {errorMsg && (
           <Alert id={errorAlertId} severity="error" sx={{ mb: 2, borderRadius: 1 }}>
             {errorMsg}
@@ -223,8 +231,22 @@ export const ForgotPasswordModal = ({ open, onClose }) => {
                   _: 'Administración de la Clínica:',
                 })}
               </Typography>
-              <Typography variant="caption" sx={{ color: 'rgba(3, 37, 23, 0.7)', display: 'block' }}>
-                soporte@anthropometry.com • +57 300 367 6929
+              <Typography variant="caption" sx={{ color: '#424843', display: 'block', fontSize: '12.5px', mt: 0.5 }}>
+                <Box
+                  component="a"
+                  href="mailto:soporte@anthropometry.com"
+                  sx={{ color: '#1b3b2b', fontWeight: 600 }}
+                >
+                  soporte@anthropometry.com
+                </Box>
+                {' • '}
+                <Box
+                  component="a"
+                  href="tel:+573003676929"
+                  sx={{ color: '#1b3b2b', fontWeight: 600 }}
+                >
+                  +57 300 367 6929
+                </Box>
               </Typography>
             </Box>
           </Box>
@@ -288,7 +310,7 @@ export const ForgotPasswordModal = ({ open, onClose }) => {
           gap: 1,
           '& > .MuiButton-root': {
             width: { xs: '100%', sm: 'auto' },
-            minHeight: 38,
+            minHeight: { xs: 48, sm: 40 },
             m: '0 !important',
           },
         }}
@@ -316,7 +338,7 @@ export const ForgotPasswordModal = ({ open, onClose }) => {
             type="submit"
             variant="contained"
             disabled={loading}
-            endIcon={<SendIcon />}
+            endIcon={<SendIcon aria-hidden="true" />}
             sx={{
               backgroundColor: '#032517',
               color: '#fcf9f4',

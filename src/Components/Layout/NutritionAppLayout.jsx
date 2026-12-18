@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext, useMemo, useCallback } from 'react';
 import {
   Layout,
   AppBar,
@@ -20,6 +20,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
 
 import { NutritionAppMenu } from './NutritionAppMenu';
+import { ShellModalsContext } from './ShellModalsContext';
 import { FeatureSettingsModal } from '../Settings/FeatureSettingsModal';
 import { AtelierTour, TOUR_STORAGE_KEY } from '../Tour/AtelierTour';
 import { NutritionistProfileModal } from '../Profile/NutritionistProfileModal';
@@ -75,20 +76,21 @@ export const DemoModeBanner = ({ onConvertToAccount, onExitDemo }) => {
         boxSizing: 'border-box',
         backgroundColor: '#f7eed7',
         borderBottom: '2px solid #c29b38',
-        px: { xs: 1.5, sm: 2.5 },
-        py: 1,
+        px: { xs: 1.25, sm: 2.5 },
+        py: { xs: 0.75, sm: 1 },
+        mb: { xs: 1, sm: 1.5 },
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexWrap: 'wrap',
-        gap: 1,
+        gap: { xs: 0.75, sm: 1 },
       }}
     >
       <Typography
         variant="body2"
         sx={{
           fontFamily: "'Inter', sans-serif",
-          fontSize: { xs: '12px', sm: '13px' },
+          fontSize: { xs: '12.5px', sm: '13px' },
           fontWeight: 600,
           color: '#032517',
           lineHeight: 1.35,
@@ -99,7 +101,15 @@ export const DemoModeBanner = ({ onConvertToAccount, onExitDemo }) => {
         })}
       </Typography>
 
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          flexWrap: 'wrap',
+          width: { xs: '100%', sm: 'auto' },
+        }}
+      >
         <Button
           type="button"
           size="small"
@@ -107,14 +117,15 @@ export const DemoModeBanner = ({ onConvertToAccount, onExitDemo }) => {
           onClick={handleConvertToAccount}
           startIcon={<PersonAddAlt1Icon aria-hidden="true" sx={{ fontSize: 16 }} />}
           sx={{
-            minHeight: 36,
+            minHeight: { xs: 48, sm: 36 },
+            flex: { xs: '1 1 auto', sm: '0 0 auto' },
             px: 1.5,
             py: 0.5,
             backgroundColor: '#1b3b2b',
             color: '#fcf9f4',
             border: '1px solid #c29b38',
             fontFamily: "'Inter', sans-serif",
-            fontSize: '12px',
+            fontSize: { xs: '13px', sm: '12px' },
             fontWeight: 700,
             textTransform: 'none',
             '&:hover': {
@@ -132,14 +143,16 @@ export const DemoModeBanner = ({ onConvertToAccount, onExitDemo }) => {
           variant="text"
           onClick={handleExitDemo}
           sx={{
-            minHeight: 36,
-            px: 1,
+            minHeight: { xs: 48, sm: 36 },
+            px: { xs: 1.5, sm: 1 },
             color: '#032517',
             fontFamily: "'Inter', sans-serif",
-            fontSize: '12px',
+            fontSize: { xs: '13px', sm: '12px' },
             fontWeight: 600,
             textTransform: 'none',
             textDecoration: 'underline',
+            textUnderlineOffset: '3px',
+            whiteSpace: 'nowrap',
             '&:hover': {
               backgroundColor: 'rgba(3, 37, 23, 0.06)',
             },
@@ -153,10 +166,11 @@ export const DemoModeBanner = ({ onConvertToAccount, onExitDemo }) => {
 };
 
 export const NutritionAppBar = (props) => {
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
-  const [isTourAutomatic, setIsTourAutomatic] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
+  const shellModals = useContext(ShellModalsContext);
+  const [localSettingsOpen, setLocalSettingsOpen] = useState(false);
+  const [localTourOpen, setLocalTourOpen] = useState(false);
+  const [localTourAutomatic, setLocalTourAutomatic] = useState(false);
+  const [localProfileOpen, setLocalProfileOpen] = useState(false);
   const translate = useTranslate();
   const [locale, setLocale] = useLocaleState();
   const { data: identity } = useGetIdentity();
@@ -164,21 +178,42 @@ export const NutritionAppBar = (props) => {
   const logout = useLogout();
 
   useEffect(() => {
+    if (shellModals) return;
     const isCompleted = localStorage.getItem(TOUR_STORAGE_KEY);
     if (isCompleted !== 'true') {
-      setIsTourAutomatic(true);
-      setTourOpen(true);
+      setLocalTourAutomatic(true);
+      setLocalTourOpen(true);
     }
-  }, []);
+  }, [shellModals]);
 
   const handleOpenManualTour = () => {
-    setIsTourAutomatic(false);
-    setTourOpen(true);
+    if (shellModals) {
+      shellModals.openTour();
+      return;
+    }
+    setLocalTourAutomatic(false);
+    setLocalTourOpen(true);
   };
 
-  const handleCloseTour = () => {
-    setTourOpen(false);
-    setIsTourAutomatic(false);
+  const handleOpenSettings = () => {
+    if (shellModals) {
+      shellModals.openSettings();
+      return;
+    }
+    setLocalSettingsOpen(true);
+  };
+
+  const handleOpenProfile = () => {
+    if (shellModals) {
+      shellModals.openProfile();
+      return;
+    }
+    setLocalProfileOpen(true);
+  };
+
+  const handleCloseLocalTour = () => {
+    setLocalTourOpen(false);
+    setLocalTourAutomatic(false);
   };
 
   const handleToggleLocale = () => {
@@ -220,8 +255,8 @@ export const NutritionAppBar = (props) => {
             outlineOffset: 2,
           },
           '& .RaAppBar-toolbar, & .MuiToolbar-root': {
-            minHeight: { xs: 52, sm: 64 },
-            px: { xs: 0.5, sm: 2 },
+            minHeight: { xs: 56, sm: 64 },
+            px: { xs: 0.75, sm: 2 },
             gap: { xs: 0.5, sm: 1 },
             flexWrap: 'nowrap',
             minWidth: 0,
@@ -230,8 +265,8 @@ export const NutritionAppBar = (props) => {
           },
           '& .RaAppBar-menuButton': {
             mr: { xs: 0.25, sm: 1 },
-            minWidth: 36,
-            minHeight: 36,
+            minWidth: { xs: 48, sm: 40 },
+            minHeight: { xs: 48, sm: 40 },
             flexShrink: 0,
           },
         }}
@@ -261,9 +296,9 @@ export const NutritionAppBar = (props) => {
               sx={{
                 fontFamily: "'EB Garamond', Georgia, serif",
                 fontWeight: 700,
-                letterSpacing: '0.03em',
+                letterSpacing: { xs: '0.01em', sm: '0.03em' },
                 lineHeight: 1.15,
-                fontSize: { xs: '15px', sm: '19px', md: '21px' },
+                fontSize: { xs: '16px', sm: '19px', md: '21px' },
                 color: '#fcf9f4',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -293,10 +328,10 @@ export const NutritionAppBar = (props) => {
 
         <Box
           sx={{
-            mr: { xs: 0.25, sm: 1 },
+            mr: { xs: 0, sm: 1 },
             display: 'flex',
             alignItems: 'center',
-            gap: { xs: 0.5, sm: 1 },
+            gap: { xs: 1, sm: 1 },
             flexShrink: 0,
           }}
         >
@@ -306,11 +341,11 @@ export const NutritionAppBar = (props) => {
               variant="outlined"
               size="small"
               onClick={handleToggleLocale}
-              aria-label={`${localeCode} — ${localeSwitchHint}`}
+              aria-label={`${localeCode}: ${localeSwitchHint}`}
               sx={{
-                minWidth: 36,
-                minHeight: 36,
-                px: { xs: 0.75, sm: 1.2 },
+                minWidth: { xs: 48, sm: 40 },
+                minHeight: { xs: 48, sm: 36 },
+                px: { xs: 1, sm: 1.2 },
                 py: 0.5,
                 gap: 0.5,
                 borderColor: 'rgba(194, 155, 56, 0.5)',
@@ -344,7 +379,7 @@ export const NutritionAppBar = (props) => {
               variant="outlined"
               size="small"
               onClick={handleOpenManualTour}
-              aria-label={`${tourLabel} — ${tourTooltip}`}
+              aria-label={`${tourLabel}: ${tourTooltip}`}
               startIcon={<AutoAwesomeIcon aria-hidden="true" sx={{ color: '#fed269' }} />}
               sx={{
                 minHeight: 36,
@@ -372,8 +407,8 @@ export const NutritionAppBar = (props) => {
               type="button"
               variant="outlined"
               size="small"
-              onClick={() => setSettingsOpen(true)}
-              aria-label={`${modulesLabel} — ${modulesTooltip}`}
+              onClick={handleOpenSettings}
+              aria-label={`${modulesLabel}: ${modulesTooltip}`}
               startIcon={<TuneIcon aria-hidden="true" sx={{ color: '#c29b38' }} />}
               sx={{
                 minHeight: 36,
@@ -400,7 +435,7 @@ export const NutritionAppBar = (props) => {
             <Tooltip title={profileTooltip}>
               <Chip
                 size="small"
-                onClick={() => setProfileOpen(true)}
+                onClick={handleOpenProfile}
                 icon={
                   permissions?.role === 'admin' ? (
                     <ShieldIcon
@@ -443,16 +478,16 @@ export const NutritionAppBar = (props) => {
           <Tooltip title={profileTooltip}>
             <IconButton
               type="button"
-              onClick={() => setProfileOpen(true)}
+              onClick={handleOpenProfile}
               aria-label={translate('profile.title', { _: 'Mi Perfil Profesional' })}
               sx={{
                 color: '#fed269',
                 border: '1px solid rgba(194, 155, 56, 0.45)',
                 borderRadius: '2px',
-                width: 36,
-                height: 36,
-                minWidth: 36,
-                minHeight: 36,
+                width: { sm: 40 },
+                height: { sm: 40 },
+                minWidth: { sm: 40 },
+                minHeight: { sm: 40 },
                 p: 0.5,
                 display: { xs: 'none', sm: 'inline-flex', md: 'none' },
                 '&:hover': {
@@ -473,10 +508,10 @@ export const NutritionAppBar = (props) => {
                 color: '#fed269',
                 border: '1px solid rgba(194, 155, 56, 0.4)',
                 borderRadius: '2px',
-                width: 36,
-                height: 36,
-                minWidth: 36,
-                minHeight: 36,
+                width: { xs: 48, sm: 36 },
+                height: { xs: 48, sm: 36 },
+                minWidth: { xs: 48, sm: 36 },
+                minHeight: { xs: 48, sm: 36 },
                 p: 0.5,
                 '&:hover': {
                   backgroundColor: 'rgba(194, 155, 56, 0.2)',
@@ -490,6 +525,122 @@ export const NutritionAppBar = (props) => {
           </Tooltip>
         </Box>
       </AppBar>
+
+      {!shellModals && (
+        <>
+          <FeatureSettingsModal
+            open={localSettingsOpen}
+            onClose={() => setLocalSettingsOpen(false)}
+          />
+
+          <AtelierTour
+            open={localTourOpen}
+            isAutomatic={localTourAutomatic}
+            onClose={handleCloseLocalTour}
+          />
+
+          <NutritionistProfileModal
+            open={localProfileOpen}
+            onClose={() => setLocalProfileOpen(false)}
+          />
+        </>
+      )}
+    </>
+  );
+};
+
+export const NutritionAppLayout = ({ children, ...props }) => {
+  const demoActive = useDemoModeActive();
+  const logout = useLogout();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [isTourAutomatic, setIsTourAutomatic] = useState(false);
+
+  useEffect(() => {
+    const isCompleted = localStorage.getItem(TOUR_STORAGE_KEY);
+    if (isCompleted !== 'true') {
+      setIsTourAutomatic(true);
+      setTourOpen(true);
+    }
+  }, []);
+
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
+  const openProfile = useCallback(() => setProfileOpen(true), []);
+  const openTour = useCallback(() => {
+    setIsTourAutomatic(false);
+    setTourOpen(true);
+  }, []);
+
+  const handleCloseTour = useCallback(() => {
+    setTourOpen(false);
+    setIsTourAutomatic(false);
+  }, []);
+
+  const shellModalsValue = useMemo(
+    () => ({ openSettings, openProfile, openTour }),
+    [openSettings, openProfile, openTour]
+  );
+
+  const handleConvertDemoToAccount = () => {
+    logout({ openRegister: true }, '/login', false);
+  };
+
+  const handleExitDemo = () => {
+    logout({ openRegister: false }, '/login', false);
+  };
+
+  return (
+    <ShellModalsContext.Provider value={shellModalsValue}>
+      <Layout
+        {...props}
+        appBar={NutritionAppBar}
+        menu={NutritionAppMenu}
+        sx={{
+          minWidth: 0,
+          width: '100%',
+          maxWidth: '100%',
+          minHeight: '100vh',
+          '@supports (min-height: 100dvh)': {
+            minHeight: '100dvh',
+          },
+          overflowX: 'clip',
+          '& .RaLayout-appFrame': {
+            minWidth: 0,
+            width: '100%',
+            maxWidth: '100%',
+            minHeight: '100vh',
+            '@supports (min-height: 100dvh)': {
+              minHeight: '100dvh',
+            },
+            marginTop: { xs: '56px', sm: '64px' },
+            overflowX: 'clip',
+            boxSizing: 'border-box',
+          },
+          '& .RaLayout-contentWithSidebar': {
+            flex: '1 1 0%',
+            minWidth: 0,
+            maxWidth: '100%',
+            overflowX: 'clip',
+            boxSizing: 'border-box',
+          },
+          '& .RaLayout-content': {
+            flex: '1 1 0%',
+            minWidth: 0,
+            maxWidth: '100%',
+            overflowX: 'clip',
+            boxSizing: 'border-box',
+          },
+        }}
+      >
+        {demoActive && (
+          <DemoModeBanner
+            onConvertToAccount={handleConvertDemoToAccount}
+            onExitDemo={handleExitDemo}
+          />
+        )}
+        {children}
+      </Layout>
 
       <FeatureSettingsModal
         open={settingsOpen}
@@ -506,70 +657,6 @@ export const NutritionAppBar = (props) => {
         open={profileOpen}
         onClose={() => setProfileOpen(false)}
       />
-    </>
-  );
-};
-
-export const NutritionAppLayout = ({ children, ...props }) => {
-  const demoActive = useDemoModeActive();
-  const logout = useLogout();
-
-  const handleConvertDemoToAccount = () => {
-    logout({ openRegister: true }, '/login', false);
-  };
-
-  const handleExitDemo = () => {
-    logout({ openRegister: false }, '/login', false);
-  };
-
-  return (
-    <Layout
-      {...props}
-      appBar={NutritionAppBar}
-      menu={NutritionAppMenu}
-      sx={{
-        minWidth: 0,
-        width: '100%',
-        maxWidth: '100%',
-        minHeight: '100vh',
-        '@supports (min-height: 100dvh)': {
-          minHeight: '100dvh',
-        },
-        overflowX: 'hidden',
-        '& .RaLayout-appFrame': {
-          minWidth: 0,
-          width: '100%',
-          maxWidth: '100%',
-          minHeight: '100vh',
-          '@supports (min-height: 100dvh)': {
-            minHeight: '100dvh',
-          },
-          overflowX: 'hidden',
-          boxSizing: 'border-box',
-        },
-        '& .RaLayout-contentWithSidebar': {
-          flex: '1 1 0%',
-          minWidth: 0,
-          maxWidth: '100%',
-          overflowX: 'hidden',
-          boxSizing: 'border-box',
-        },
-        '& .RaLayout-content': {
-          flex: '1 1 0%',
-          minWidth: 0,
-          maxWidth: '100%',
-          overflowX: 'hidden',
-          boxSizing: 'border-box',
-        },
-      }}
-    >
-      {demoActive && (
-        <DemoModeBanner
-          onConvertToAccount={handleConvertDemoToAccount}
-          onExitDemo={handleExitDemo}
-        />
-      )}
-      {children}
-    </Layout>
+    </ShellModalsContext.Provider>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useId, useState, useEffect } from 'react';
+import React, { useId, useRef, useState, useEffect } from 'react';
 import { useTranslate, usePermissions, useGetIdentity, useNotify } from 'react-admin';
 import {
   Dialog,
@@ -11,10 +11,10 @@ import {
   Button,
   IconButton,
   Grid,
-  Chip,
   Alert,
   Divider,
   LinearProgress,
+  useMediaQuery,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import LockResetIcon from '@mui/icons-material/LockReset';
@@ -28,6 +28,8 @@ import { evaluatePasswordStrength } from '../../Utils/cryptoUtils';
 
 export const NutritionistProfileModal = ({ open, onClose }) => {
   const translate = useTranslate();
+  const isMobile = useMediaQuery('(max-width:599.95px)');
+  const contentRef = useRef(null);
   const { permissions } = usePermissions();
   const { data: identity } = useGetIdentity();
   const notify = useNotify();
@@ -39,6 +41,16 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [demoMode, setDemoMode] = useState(false);
+
+  useEffect(() => {
+    if ((errorMsg || successMsg) && contentRef.current) {
+      if (typeof contentRef.current.scrollTo === 'function') {
+        contentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        contentRef.current.scrollTop = 0;
+      }
+    }
+  }, [errorMsg, successMsg]);
 
   const [profileData, setProfileData] = useState({
     id: '',
@@ -212,6 +224,7 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
       open={open}
       onClose={onClose}
       aria-labelledby={titleId}
+      fullScreen={isMobile}
       maxWidth="sm"
       fullWidth
       slotProps={{
@@ -219,16 +232,17 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
           component: 'form',
           onSubmit: handleSave,
           sx: {
-            m: { xs: 1.5, sm: 3 },
-            width: { xs: 'calc(100% - 24px)', sm: '100%' },
-            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
+            m: { xs: 0, sm: 3 },
+            width: '100%',
+            height: { xs: '100dvh', sm: 'auto' },
+            maxHeight: { xs: '100dvh', sm: 'calc(100dvh - 48px)' },
             backgroundColor: '#fcf9f4',
-            border: '1px solid rgba(3, 37, 23, 0.25)',
+            border: { xs: 'none', sm: '1px solid rgba(3, 37, 23, 0.25)' },
             borderTop: '5px solid #032517',
-            borderRadius: 2,
-            p: { xs: 0.5, sm: 2 },
+            borderRadius: { xs: 0, sm: 2 },
+            p: { xs: 0, sm: 2 },
             boxSizing: 'border-box',
-            boxShadow: '0 25px 60px rgba(3, 37, 23, 0.25)',
+            boxShadow: { xs: 'none', sm: '0 25px 60px rgba(3, 37, 23, 0.25)' },
           },
         },
       }}
@@ -242,15 +256,16 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
           alignItems: 'center',
           gap: 1,
           px: { xs: 2, sm: 3 },
-          pt: 2,
-          pb: 1,
+          pt: { xs: 'calc(12px + env(safe-area-inset-top, 0px))', sm: 2 },
+          pb: 1.25,
+          borderBottom: '1px solid rgba(3, 37, 23, 0.12)',
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
           <Box
             sx={{
-              width: 42,
-              height: 42,
+              width: { xs: 38, sm: 42 },
+              height: { xs: 38, sm: 42 },
               flexShrink: 0,
               borderRadius: '50%',
               backgroundColor: 'rgba(3, 37, 23, 0.08)',
@@ -261,9 +276,9 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
             }}
           >
             {isNutritionist ? (
-              <LocalPharmacyIcon aria-hidden="true" sx={{ color: '#032517', fontSize: 22 }} />
+              <LocalPharmacyIcon aria-hidden="true" sx={{ color: '#032517', fontSize: { xs: 20, sm: 22 } }} />
             ) : (
-              <ShieldIcon aria-hidden="true" sx={{ color: '#032517', fontSize: 22 }} />
+              <ShieldIcon aria-hidden="true" sx={{ color: '#032517', fontSize: { xs: 20, sm: 22 } }} />
             )}
           </Box>
           <Box sx={{ minWidth: 0 }}>
@@ -289,8 +304,8 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
                 lineHeight: 1.35,
                 mt: 0.25,
                 fontFamily: "'Inter', sans-serif",
-                color: 'rgba(3, 37, 23, 0.65)',
-                fontSize: '11.5px',
+                color: '#424843',
+                fontSize: '12px',
               }}
             >
               {translate('profile.subtitle', { _: 'Gestión de Datos de Contacto y Seguridad' })}
@@ -303,12 +318,12 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
           onClick={onClose}
           aria-label={translate('profile.close', { _: 'Cerrar' })}
           sx={{
-            width: 36,
-            height: 36,
-            minWidth: 36,
-            minHeight: 36,
+            width: { xs: 48, sm: 36 },
+            height: { xs: 48, sm: 36 },
+            minWidth: { xs: 48, sm: 36 },
+            minHeight: { xs: 48, sm: 36 },
             flexShrink: 0,
-            color: 'rgba(3, 37, 23, 0.6)',
+            color: '#424843',
             '&:hover': { color: '#032517' },
           }}
         >
@@ -316,7 +331,16 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 2, pb: 1, overflowY: 'auto' }}>
+      <DialogContent
+        ref={contentRef}
+        sx={{
+          px: { xs: 2, sm: 3 },
+          pt: '16px !important',
+          pb: 2,
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+        }}
+      >
         {isSuperAdmin && (
           <Alert severity="info" sx={{ mb: 2, borderRadius: 1 }}>
             {translate('profile.super_admin_env_notice', {
@@ -345,88 +369,99 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
           </Alert>
         )}
 
-        {/* Identity summary banner */}
+        {/* Identity summary strip (flat parchment ledger row, high contrast, no decorative chips) */}
         <Box
           sx={{
-            backgroundColor: '#ffffff',
-            border: '1px solid rgba(3, 37, 23, 0.12)',
-            borderRadius: 1,
-            p: 2,
+            backgroundColor: '#f6f3ee',
+            borderTop: '1px solid rgba(3, 37, 23, 0.14)',
+            borderBottom: '1px solid rgba(3, 37, 23, 0.14)',
+            px: 1.75,
+            py: 1.5,
             mb: 2.5,
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 2,
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            display: 'grid',
+            gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'auto 1fr auto' },
+            gap: { xs: 1.5, sm: 2.5 },
+            alignItems: 'start',
           }}
         >
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <Typography
               variant="caption"
               sx={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontWeight: 700,
-                color: 'rgba(3, 37, 23, 0.6)',
-                letterSpacing: '0.08em',
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                fontSize: '12px',
+                color: '#424843',
                 display: 'block',
+                mb: 0.25,
               }}
             >
-              {translate('profile.specialist_id', { _: 'ID DE ESPECIALISTA' })}
+              {translate('profile.specialist_id', { _: 'ID de Especialista' })}
             </Typography>
             <Typography
               variant="body2"
-              sx={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, color: '#032517' }}
+              sx={{
+                fontFamily: "'JetBrains Mono', monospace",
+                fontWeight: 700,
+                fontSize: '14px',
+                color: '#032517',
+              }}
             >
               #{profileData.id}
             </Typography>
           </Box>
 
-          <Box>
+          <Box sx={{ minWidth: 0, gridColumn: { xs: '1 / -1', sm: 'auto' }, order: { xs: 3, sm: 2 } }}>
             <Typography
               variant="caption"
               sx={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontWeight: 700,
-                color: 'rgba(3, 37, 23, 0.6)',
-                letterSpacing: '0.08em',
-                display: 'block',
-              }}
-            >
-              {translate('profile.role', { _: 'ROL ASIGNADO' })}
-            </Typography>
-            <Chip
-              size="small"
-              label={
-                isNutritionist
-                  ? translate('auth.role_nutritionist', { _: 'Especialista Nutricionista' })
-                  : translate('auth.role_super_admin', { _: 'Super Administrador' })
-              }
-              sx={{
-                backgroundColor: 'rgba(194, 155, 56, 0.15)',
-                border: '1px solid #c29b38',
-                color: '#032517',
+                fontFamily: "'Inter', sans-serif",
                 fontWeight: 600,
-                fontSize: '11px',
-              }}
-            />
-          </Box>
-
-          <Box>
-            <Typography
-              variant="caption"
-              sx={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontWeight: 700,
-                color: 'rgba(3, 37, 23, 0.6)',
-                letterSpacing: '0.08em',
+                fontSize: '12px',
+                color: '#424843',
                 display: 'block',
+                mb: 0.25,
               }}
             >
-              {translate('profile.assigned_patients', { _: 'EXPEDIENTES' })}
+              {translate('profile.role', { _: 'Rol Asignado' })}
             </Typography>
             <Typography
               variant="body2"
-              sx={{ fontFamily: "'JetBrains Mono', monospace", fontWeight: 700, color: '#c29b38' }}
+              sx={{
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 700,
+                fontSize: '13.5px',
+                color: '#1b3b2b',
+              }}
+            >
+              {isNutritionist
+                ? translate('auth.role_nutritionist', { _: 'Especialista Nutricionista' })
+                : translate('auth.role_super_admin', { _: 'Super Administrador' })}
+            </Typography>
+          </Box>
+
+          <Box sx={{ minWidth: 0, order: { xs: 2, sm: 3 }, textAlign: { xs: 'left', sm: 'right' } }}>
+            <Typography
+              variant="caption"
+              sx={{
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                fontSize: '12px',
+                color: '#424843',
+                display: 'block',
+                mb: 0.25,
+              }}
+            >
+              {translate('profile.assigned_patients', { _: 'Expedientes Asignados' })}
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{
+                fontFamily: "'JetBrains Mono', monospace",
+                fontWeight: 700,
+                fontSize: '14px',
+                color: '#775a00',
+              }}
             >
               {profileData.assignedCount}
             </Typography>
@@ -661,13 +696,13 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
                   <Typography
                     variant="caption"
-                    sx={{ fontSize: '11px', color: 'rgba(3, 37, 23, 0.7)' }}
+                    sx={{ fontSize: '12px', color: '#424843' }}
                   >
                     {translate('profile.password_strength', { _: 'Seguridad:' })}
                   </Typography>
                   <Typography
                     variant="caption"
-                    sx={{ fontSize: '11px', fontWeight: 700, color: strength.color }}
+                    sx={{ fontSize: '12px', fontWeight: 700, color: strength.color }}
                   >
                     {strength.label}
                   </Typography>
@@ -714,15 +749,17 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
       <DialogActions
         sx={{
           px: { xs: 2, sm: 3 },
-          py: { xs: 1.5, sm: 2 },
-          borderTop: '1px solid rgba(3, 37, 23, 0.1)',
+          pt: { xs: 1.5, sm: 2 },
+          pb: { xs: 'calc(12px + env(safe-area-inset-bottom, 0px))', sm: 2 },
+          borderTop: '1px solid rgba(3, 37, 23, 0.12)',
+          backgroundColor: '#f6f3ee',
           flexDirection: { xs: 'column-reverse', sm: 'row' },
           alignItems: { xs: 'stretch', sm: 'center' },
           justifyContent: 'flex-end',
           gap: 1,
           '& > .MuiButton-root': {
             width: { xs: '100%', sm: 'auto' },
-            minHeight: 38,
+            minHeight: { xs: 48, sm: 40 },
             m: '0 !important',
           },
         }}
@@ -747,7 +784,7 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
           type="submit"
           variant="contained"
           disabled={inputsDisabled}
-          startIcon={<SaveIcon />}
+          startIcon={<SaveIcon aria-hidden="true" />}
           sx={{
             backgroundColor: '#032517',
             color: '#fcf9f4',

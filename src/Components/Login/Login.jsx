@@ -145,7 +145,9 @@ const LoginPage = () => {
         backgroundImage: `radial-gradient(#1b3b2b 0.6px, transparent 0.6px), radial-gradient(#c29b38 0.6px, #f5f0e8 0.6px)`,
         backgroundSize: '24px 24px',
         backgroundPosition: '0 0, 12px 12px',
-        p: 2,
+        px: { xs: 1.5, sm: 2 },
+        pt: { xs: 1.5, sm: 2 },
+        pb: { xs: 10, sm: 2 },
       }}
     >
       <Card
@@ -165,7 +167,7 @@ const LoginPage = () => {
           sx={{
             backgroundColor: '#1b3b2b',
             color: '#fcf9f4',
-            p: 3,
+            p: { xs: 2, sm: 3 },
             textAlign: 'center',
             borderBottom: '3px solid #c29b38',
             position: 'relative',
@@ -174,24 +176,24 @@ const LoginPage = () => {
           <Box
             sx={{
               display: 'inline-flex',
-              p: 1.2,
+              p: { xs: 1, sm: 1.2 },
               borderRadius: '50%',
               backgroundColor: '#fcf9f4',
               color: '#1b3b2b',
               border: '2px solid #fed269',
               boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
-              mb: 1.5,
+              mb: { xs: 1, sm: 1.5 },
             }}
           >
-            <LocalFloristIcon aria-hidden="true" sx={{ fontSize: 32, color: '#1b3b2b' }} />
+            <LocalFloristIcon aria-hidden="true" sx={{ fontSize: { xs: 28, sm: 32 }, color: '#1b3b2b' }} />
           </Box>
           <Typography
             variant="h5"
             sx={{
               fontFamily: "'EB Garamond', Georgia, serif",
               fontWeight: 700,
-              letterSpacing: '0.04em',
-              fontSize: '22px',
+              letterSpacing: '0.03em',
+              fontSize: { xs: '21px', sm: '22px' },
               lineHeight: 1.2,
               color: '#fcf9f4',
             }}
@@ -202,12 +204,12 @@ const LoginPage = () => {
             variant="caption"
             sx={{
               fontFamily: "'Inter', sans-serif",
-              fontSize: '11px',
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
+              fontSize: '12px',
+              letterSpacing: '0.03em',
               color: '#fed269',
               display: 'block',
               mt: 0.5,
+              lineHeight: 1.35,
             }}
           >
             {translate('auth.welcome_subtitle', {
@@ -216,15 +218,15 @@ const LoginPage = () => {
           </Typography>
         </Box>
 
-        <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
+        <CardContent sx={{ p: { xs: 2, sm: 3.5 } }}>
           <Typography
             variant="body2"
             sx={{
               fontFamily: "'Inter', sans-serif",
               color: '#424843',
-              fontSize: '13px',
+              fontSize: '13.5px',
               textAlign: 'center',
-              mb: 2.25,
+              mb: { xs: 1.75, sm: 2.25 },
               lineHeight: 1.5,
             }}
           >
@@ -254,20 +256,18 @@ const LoginPage = () => {
           )}
 
           <form onSubmit={handleSubmit}>
-            <Box sx={{ mb: 2 }}>
+            <Box sx={{ mb: 1.75 }}>
               <Typography
                 component="label"
                 htmlFor={usernameId}
-                variant="caption"
+                variant="body2"
                 sx={{
-                  fontFamily: "'EB Garamond', Georgia, serif",
-                  fontWeight: 700,
-                  fontSize: '14px',
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 600,
+                  fontSize: '13.5px',
                   color: '#032517',
                   display: 'block',
                   mb: 0.5,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
                   cursor: 'pointer',
                 }}
               >
@@ -313,8 +313,9 @@ const LoginPage = () => {
                   backgroundColor: '#fff',
                   '& .MuiOutlinedInput-root': {
                     borderRadius: '2px',
+                    minHeight: { xs: 48, sm: 40 },
                     fontFamily: "'Inter', sans-serif",
-                    fontSize: '14px',
+                    fontSize: { xs: '16px', sm: '14px' },
                     '& fieldset': { borderColor: 'rgba(3, 37, 23, 0.3)' },
                     '&:hover fieldset': { borderColor: '#1b3b2b' },
                     '&.Mui-focused fieldset': { borderColor: '#c29b38', borderWidth: '2px' },
@@ -323,20 +324,18 @@ const LoginPage = () => {
               />
             </Box>
 
-            <Box sx={{ mb: 2.5 }}>
+            <Box sx={{ mb: 2 }}>
               <Typography
                 component="label"
                 htmlFor={passwordId}
-                variant="caption"
+                variant="body2"
                 sx={{
-                  fontFamily: "'EB Garamond', Georgia, serif",
-                  fontWeight: 700,
-                  fontSize: '14px',
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 600,
+                  fontSize: '13.5px',
                   color: '#032517',
                   display: 'block',
                   mb: 0.5,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.05em',
                   cursor: 'pointer',
                 }}
               >
@@ -384,11 +383,11 @@ const LoginPage = () => {
                               : translate('auth.show_password', { _: 'Mostrar contraseña' })
                           }
                           sx={{
-                            color: '#5b655f',
-                            width: 36,
-                            height: 36,
-                            minWidth: 36,
-                            minHeight: 36,
+                            color: '#424843',
+                            width: { xs: 48, sm: 36 },
+                            height: { xs: 48, sm: 36 },
+                            minWidth: { xs: 48, sm: 36 },
+                            minHeight: { xs: 48, sm: 36 },
                           }}
                         >
                           {showPassword ? (
@@ -405,15 +404,16 @@ const LoginPage = () => {
                   backgroundColor: '#fff',
                   '& .MuiOutlinedInput-root': {
                     borderRadius: '2px',
+                    minHeight: { xs: 48, sm: 40 },
                     fontFamily: "'Inter', sans-serif",
-                    fontSize: '14px',
+                    fontSize: { xs: '16px', sm: '14px' },
                     '& fieldset': { borderColor: 'rgba(3, 37, 23, 0.3)' },
                     '&:hover fieldset': { borderColor: '#1b3b2b' },
                     '&.Mui-focused fieldset': { borderColor: '#c29b38', borderWidth: '2px' },
                   },
                 }}
               />
-              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.25 }}>
                 <Button
                   type="button"
                   variant="text"
@@ -421,17 +421,17 @@ const LoginPage = () => {
                   onClick={() => setForgotOpen(true)}
                   sx={{
                     fontFamily: "'Inter', sans-serif",
-                    fontSize: '12px',
+                    fontSize: { xs: '13px', sm: '12px' },
                     color: '#032517',
                     textTransform: 'none',
                     py: 0.75,
                     px: 1,
-                    minHeight: 36,
+                    minHeight: { xs: 48, sm: 36 },
                     minWidth: 'auto',
                     textDecoration: 'underline',
                     textUnderlineOffset: '3px',
                     '&:hover': {
-                      color: '#c29b38',
+                      color: '#775a00',
                       backgroundColor: 'transparent',
                     },
                   }}
@@ -447,7 +447,7 @@ const LoginPage = () => {
               variant="contained"
               disabled={loading || demoLoading}
               sx={{
-                minHeight: 46,
+                minHeight: { xs: 48, sm: 46 },
                 py: 1.25,
                 backgroundColor: '#1b3b2b',
                 color: '#fcf9f4',
@@ -473,11 +473,11 @@ const LoginPage = () => {
 
           <Divider
             sx={{
-              my: 2.25,
+              my: { xs: 1.75, sm: 2.25 },
               borderColor: 'rgba(3, 37, 23, 0.15)',
               fontFamily: "'Inter', sans-serif",
-              fontSize: '11.5px',
-              color: '#5b655f',
+              fontSize: '12px',
+              color: '#424843',
             }}
           >
             {translate('auth.or_divider', { _: 'o acceda rápido' })}
@@ -492,15 +492,19 @@ const LoginPage = () => {
               onClick={handleStartDemo}
               startIcon={<PlayArrowRoundedIcon aria-hidden="true" />}
               sx={{
-                minHeight: 46,
-                py: 1.1,
+                minHeight: { xs: 48, sm: 46 },
+                py: 1,
+                px: { xs: 1.5, sm: 2 },
                 backgroundColor: '#fed269',
                 color: '#032517',
                 border: '1.5px solid #775a00',
                 borderRadius: '2px',
                 fontFamily: "'Inter', sans-serif",
-                fontSize: '13.5px',
+                fontSize: { xs: '12.5px', sm: '13.5px' },
                 fontWeight: 700,
+                lineHeight: 1.25,
+                textAlign: 'center',
+                textWrap: 'balance',
                 textTransform: 'none',
                 boxShadow: 'none',
                 '&:hover': {
@@ -523,16 +527,20 @@ const LoginPage = () => {
               onClick={() => setRegisterOpen(true)}
               startIcon={<PersonAddAlt1Icon aria-hidden="true" />}
               sx={{
-                minHeight: 44,
+                minHeight: { xs: 48, sm: 44 },
                 py: 1,
+                px: { xs: 1.5, sm: 2 },
                 backgroundColor: '#ffffff',
                 borderColor: '#1b3b2b',
                 borderWidth: '1.5px',
                 borderRadius: '2px',
                 color: '#032517',
                 fontFamily: "'Inter', sans-serif",
-                fontSize: '13.5px',
+                fontSize: { xs: '13px', sm: '13.5px' },
                 fontWeight: 600,
+                lineHeight: 1.25,
+                textAlign: 'center',
+                textWrap: 'balance',
                 textTransform: 'none',
                 '&:hover': {
                   backgroundColor: 'rgba(27, 59, 43, 0.06)',

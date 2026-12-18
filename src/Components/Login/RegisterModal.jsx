@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslate } from 'react-admin';
 import {
   Dialog,
@@ -15,6 +15,7 @@ import {
   Alert,
   InputAdornment,
   LinearProgress,
+  useMediaQuery,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
@@ -40,6 +41,8 @@ const INITIAL_FORM = {
 
 export const RegisterModal = ({ open, onClose, onRegistered }) => {
   const translate = useTranslate();
+  const isMobile = useMediaQuery('(max-width:599.95px)');
+  const contentRef = useRef(null);
   const baseId = useId();
   const titleId = `${baseId}-register-title`;
   const errorAlertId = `${baseId}-register-error`;
@@ -48,6 +51,16 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useEffect(() => {
+    if (errorMsg && contentRef.current) {
+      if (typeof contentRef.current.scrollTo === 'function') {
+        contentRef.current.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        contentRef.current.scrollTop = 0;
+      }
+    }
+  }, [errorMsg]);
 
   const strength = evaluatePasswordStrength(form.password);
 
@@ -161,6 +174,7 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
       open={open}
       onClose={handleClose}
       aria-labelledby={titleId}
+      fullScreen={isMobile}
       maxWidth="sm"
       fullWidth
       slotProps={{
@@ -169,16 +183,17 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
           onSubmit: handleSubmit,
           noValidate: true,
           sx: {
-            m: { xs: 1.5, sm: 3 },
-            width: { xs: 'calc(100% - 24px)', sm: '100%' },
-            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
+            m: { xs: 0, sm: 3 },
+            width: '100%',
+            height: { xs: '100dvh', sm: 'auto' },
+            maxHeight: { xs: '100dvh', sm: 'calc(100dvh - 48px)' },
             backgroundColor: '#fcf9f4',
-            border: '1px solid rgba(3, 37, 23, 0.25)',
+            border: { xs: 'none', sm: '1px solid rgba(3, 37, 23, 0.25)' },
             borderTop: '5px solid #1b3b2b',
-            borderRadius: 2,
-            p: { xs: 0.5, sm: 1.5 },
+            borderRadius: { xs: 0, sm: 2 },
+            p: { xs: 0, sm: 1.5 },
             boxSizing: 'border-box',
-            boxShadow: '0 25px 60px rgba(3, 37, 23, 0.25)',
+            boxShadow: { xs: 'none', sm: '0 25px 60px rgba(3, 37, 23, 0.25)' },
           },
         },
       }}
@@ -189,17 +204,18 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 1.5,
+          gap: 1.25,
           px: { xs: 2, sm: 3 },
-          pt: 2,
-          pb: 1,
+          pt: { xs: 'calc(12px + env(safe-area-inset-top, 0px))', sm: 2 },
+          pb: 1.25,
+          borderBottom: '1px solid rgba(3, 37, 23, 0.12)',
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
           <Box
             sx={{
-              width: 42,
-              height: 42,
+              width: { xs: 38, sm: 42 },
+              height: { xs: 38, sm: 42 },
               flexShrink: 0,
               borderRadius: '50%',
               backgroundColor: '#1b3b2b',
@@ -209,7 +225,7 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
               justifyContent: 'center',
             }}
           >
-            <PersonAddAlt1Icon aria-hidden="true" sx={{ color: '#fed269', fontSize: 22 }} />
+            <PersonAddAlt1Icon aria-hidden="true" sx={{ color: '#fed269', fontSize: { xs: 20, sm: 22 } }} />
           </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography
@@ -232,8 +248,9 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
                 display: 'block',
                 mt: 0.25,
                 fontFamily: "'Inter', sans-serif",
-                color: 'rgba(3, 37, 23, 0.7)',
-                fontSize: '11.5px',
+                color: '#424843',
+                fontSize: '12px',
+                lineHeight: 1.35,
               }}
             >
               {translate('register_modal.subtitle', {
@@ -249,11 +266,12 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
           disabled={submitting}
           aria-label={translate('register_modal.cancel', { _: 'Cancelar' })}
           sx={{
-            width: 40,
-            height: 40,
-            minWidth: 40,
-            minHeight: 40,
-            color: 'rgba(3, 37, 23, 0.65)',
+            width: { xs: 48, sm: 40 },
+            height: { xs: 48, sm: 40 },
+            minWidth: { xs: 48, sm: 40 },
+            minHeight: { xs: 48, sm: 40 },
+            flexShrink: 0,
+            color: '#424843',
             '&:hover': { color: '#032517' },
           }}
         >
@@ -261,7 +279,16 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 1.5, pb: 1, overflowY: 'auto' }}>
+      <DialogContent
+        ref={contentRef}
+        sx={{
+          px: { xs: 2, sm: 3 },
+          pt: '16px !important',
+          pb: 2,
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+        }}
+      >
         {errorMsg && (
           <Alert id={errorAlertId} severity="error" sx={{ mb: 2, borderRadius: 1 }}>
             {errorMsg}
@@ -406,7 +433,7 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
               size="small"
               name="professional_license"
               label={translate('register_modal.professional_license', {
-                _: 'Registro / Tarjeta Profesional (Opcional)',
+                _: 'Registro / Tarjeta Profesional',
               })}
               placeholder={translate('register_modal.professional_license_placeholder', {
                 _: 'ej: TP-48291 / Col. Nutricionistas',
@@ -442,7 +469,12 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
                             ? translate('auth.hide_password', { _: 'Ocultar contraseña' })
                             : translate('auth.show_password', { _: 'Mostrar contraseña' })
                         }
-                        sx={{ width: 36, height: 36, minWidth: 36, minHeight: 36 }}
+                        sx={{
+                          width: { xs: 48, sm: 36 },
+                          height: { xs: 48, sm: 36 },
+                          minWidth: { xs: 48, sm: 36 },
+                          minHeight: { xs: 48, sm: 36 },
+                        }}
                       >
                         {showPassword ? (
                           <VisibilityOff aria-hidden="true" fontSize="small" />
@@ -458,12 +490,12 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
             {form.password && (
               <Box sx={{ mt: 0.8 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.4 }}>
-                  <Typography variant="caption" sx={{ fontSize: '11px', color: '#424843' }}>
+                  <Typography variant="caption" sx={{ fontSize: '12px', color: '#424843' }}>
                     {translate('register_modal.password_strength', { _: 'Fortaleza:' })}
                   </Typography>
                   <Typography
                     variant="caption"
-                    sx={{ fontSize: '11px', fontWeight: 700, color: strength.color }}
+                    sx={{ fontSize: '12px', fontWeight: 700, color: strength.color }}
                   >
                     {strength.label}
                   </Typography>
@@ -515,15 +547,17 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
       <DialogActions
         sx={{
           px: { xs: 2, sm: 3 },
-          py: { xs: 1.5, sm: 2 },
+          pt: { xs: 1.5, sm: 2 },
+          pb: { xs: 'calc(12px + env(safe-area-inset-bottom, 0px))', sm: 2 },
           borderTop: '1px solid rgba(3, 37, 23, 0.12)',
+          backgroundColor: '#f6f3ee',
           flexDirection: { xs: 'column-reverse', sm: 'row' },
           alignItems: { xs: 'stretch', sm: 'center' },
           justifyContent: 'flex-end',
           gap: 1,
           '& > .MuiButton-root': {
             width: { xs: '100%', sm: 'auto' },
-            minHeight: 42,
+            minHeight: { xs: 48, sm: 42 },
             m: '0 !important',
           },
         }}

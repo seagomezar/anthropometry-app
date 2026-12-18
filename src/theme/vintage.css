@@ -31,6 +31,12 @@ input.visually-hidden {
   white-space: nowrap !important;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html, body {
   background-color: var(--vintage-parchment);
   color: var(--vintage-ink);
@@ -126,10 +132,28 @@ div.layout,
   box-sizing: border-box !important;
 }
 
+@media (max-width: 899.95px) {
+  .RaLayout-content:has(.RaCreateButton-floating),
+  [class*="RaLayout-content"]:has(.RaCreateButton-floating) {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 @media (max-width: 600px) {
   .RaLayout-content,
   [class*="RaLayout-content"] {
-    padding: 8px 6px !important;
+    padding: 10px 12px calc(24px + env(safe-area-inset-bottom, 0px)) 12px !important;
+  }
+
+  .RaSidebar-paper,
+  .RaSidebar-modal .MuiDrawer-paper {
+    width: min(280px, 84vw) !important;
+    max-width: 84vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    background-color: var(--vintage-parchment) !important;
+    border-right: 1px solid rgba(194, 155, 56, 0.35) !important;
+    box-shadow: 4px 0 24px rgba(3, 37, 23, 0.18) !important;
   }
 }
 
@@ -137,6 +161,8 @@ div.layout,
 .RaCreateButton-floating,
 a.RaCreateButton-floating {
   z-index: 900 !important;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+  right: 16px !important;
 }
 
 body:has([role="dialog"]) .RaCreateButton-floating,
@@ -157,7 +183,7 @@ header.MuiAppBar-root :focus-visible,
   outline-color: var(--vintage-brass-light);
 }
 
-/* Touch & Pointer Target Minimum Sizing (WCAG 2.5.8 >=24px floor, >=36px compact controls, >=44px coarse pointer content controls) */
+/* Touch & Pointer Target Minimum Sizing (WCAG 2.5.8 >=24px floor, >=36px desktop compact controls, >=48px mobile/coarse targets) */
 :where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), [role="button"], nav a) {
   min-block-size: 24px;
   min-inline-size: 24px;
@@ -170,12 +196,45 @@ header.MuiAppBar-root :focus-visible,
   min-height: 36px !important;
 }
 
-@media (pointer: coarse) {
+@media (max-width: 600px), (pointer: coarse) {
+  .MuiButton-root,
+  .MuiTab-root,
   .RaLayout-content :where(button, [role="button"], select),
   .RaSidebar-fixed .MuiMenuItem-root,
+  .RaSidebar-paper .MuiMenuItem-root,
+  .MuiMenu-list .MuiMenuItem-root,
   .brass-toggle {
-    min-block-size: 44px;
+    min-block-size: 48px;
   }
+
+  .MuiIconButton-root,
+  .MuiAutocomplete-popupIndicator,
+  .MuiAutocomplete-clearIndicator,
+  .MuiCheckbox-root {
+    min-width: 48px !important;
+    min-height: 48px !important;
+  }
+
+  .MuiInputBase-input,
+  .MuiOutlinedInput-input,
+  .MuiSelect-select {
+    font-size: 1rem;
+  }
+
+  .MuiOutlinedInput-root:not(.MuiInputBase-multiline) {
+    min-height: 48px;
+  }
+}
+
+/* React-Admin 404 Not Found Screen Contrast & Typography */
+.RaNotFound-message {
+  opacity: 0.9 !important;
+  color: var(--vintage-ink-muted) !important;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+.RaNotFound-message h1 {
+  color: var(--vintage-forest-dark) !important;
 }
 
 .MuiAutocomplete-hasPopupIcon.MuiAutocomplete-root .MuiAutocomplete-endAdornment,
@@ -184,13 +243,16 @@ header.MuiAppBar-root :focus-visible,
   transform: translateY(-50%) !important;
 }
 
-/* Vintage Inner Table Scroll Container (Standard CSS Scrollbars + High-Contrast + Legacy Fallback) */
-.vintage-table-container {
+/* Vintage Inner Table Scroll Container & Global Datagrid Horizontal Scroll Safety Net */
+.vintage-table-container,
+.RaDatagrid-tableWrapper,
+.MuiTableContainer-root {
   --scrollbar-thumb: var(--vintage-brass-dark);
   --scrollbar-track: #f6f3ee;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: auto;
   scrollbar-gutter: stable;
@@ -287,10 +349,6 @@ p, blockquote, li {
   background: #e5e2dd;
   border-radius: 12px;
   border: 1px solid rgba(119, 90, 0, 0.35);
-
-  @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 0.25s ease, border-color 0.25s ease;
-  }
 }
 
 .brass-toggle::after {
@@ -305,8 +363,14 @@ p, blockquote, li {
   border-radius: 50%;
   border: 1px solid #775a00;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
 
-  @media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
+  .brass-toggle::before {
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+  }
+
+  .brass-toggle::after {
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   }
 }
@@ -446,27 +510,40 @@ div.RaList-actions,
   .RaList-actions,
   div.RaList-actions,
   [class*="RaListToolbar-root"] {
-    flex-direction: column !important;
-    flex-wrap: nowrap !important;
-    align-items: stretch !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
     padding: 8px 10px !important;
+    margin-bottom: 12px !important;
     gap: 8px !important;
+    min-height: 0 !important;
   }
 
   .RaList-actions form,
   .RaList-actions [class*="RaFilterForm-root"],
   [class*="RaListToolbar-root"] form {
-    flex: 0 0 auto !important;
-    width: 100% !important;
+    flex: 1 1 180px !important;
+    width: auto !important;
     min-width: 0 !important;
     max-width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+  }
+
+  .RaList-actions .RaFilterForm-clearFix,
+  [class*="RaListToolbar-root"] .RaFilterForm-clearFix {
+    display: none !important;
   }
 
   .RaList-actions .filter-field,
   [class*="RaListToolbar-root"] .filter-field {
-    width: 100% !important;
+    flex: 1 1 180px !important;
+    width: auto !important;
     min-width: 0 !important;
     max-width: 100% !important;
+    align-items: center !important;
   }
 
   .RaList-actions .RaFilterFormInput-spacer,
@@ -479,6 +556,7 @@ div.RaList-actions,
     width: 100% !important;
     min-width: 0 !important;
     max-width: 100% !important;
+    margin: 0 !important;
   }
 
   .RaList-actions .RaTopToolbar-root,
@@ -486,11 +564,13 @@ div.RaList-actions,
   .RaList-actions .MuiToolbar-root,
   [class*="RaListToolbar-root"] [class*="RaTopToolbar-root"] {
     flex: 0 0 auto !important;
-    width: 100% !important;
+    width: auto !important;
     min-width: 0 !important;
     max-width: 100% !important;
+    min-height: 0 !important;
+    align-items: center !important;
     justify-content: flex-end !important;
-    padding: 4px 0 0 0 !important;
+    padding: 0 !important;
   }
 }
 
@@ -505,6 +585,35 @@ div.RaList-actions,
   flex-wrap: wrap !important;
   gap: 6px !important;
   padding: 8px 12px !important;
+}
+
+@media (max-width: 600px) {
+  .MuiTablePagination-toolbar {
+    justify-content: space-between !important;
+    padding: 8px !important;
+    gap: 4px !important;
+    min-height: 52px !important;
+  }
+
+  .MuiTablePagination-spacer {
+    display: none !important;
+  }
+
+  .MuiTablePagination-actions {
+    margin-left: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  .MuiTablePagination-select {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 16px !important;
+  }
 }
 
 /* Voice Assistant Recently Updated Field Highlight */
@@ -531,16 +640,36 @@ div.RaList-actions,
   }
 }
 
-/* Mobile bottom dock clearance so React-Admin Save toolbar scrolls completely above fixed voice dock */
+/* Prevent React-Admin fixed mobile form toolbar from overlapping bottom fields on narrow viewports */
+@media (max-width: 599.95px) {
+  .RaToolbar-mobileToolbar {
+    position: static !important;
+    width: 100% !important;
+    margin-top: 16px !important;
+    padding: 12px !important;
+    background-color: var(--vintage-surface-low) !important;
+    border: 1px solid var(--vintage-ledger-border) !important;
+    border-radius: 4px !important;
+    gap: 8px !important;
+  }
+
+  .RaToolbar-mobileToolbar .RaToolbar-defaultToolbar {
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+}
+
+/* Mobile bottom dock clearance so React-Admin Save toolbar scrolls above fixed voice dock */
 @media (max-width: 899.95px) {
   form:has([data-testid="voice-assistant-dock"]) {
-    padding-bottom: 196px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
   form:has([data-testid="voice-assistant-dock"]) .RaToolbar-mobileToolbar {
     position: static !important;
     width: 100%;
     margin-top: 12px;
-    border-radius: 2px;
+    border-radius: 4px;
   }
 }
