@@ -440,7 +440,7 @@ export const ReferencedSomatotypeList = () => {
                   "& .MuiTableRow-root:nth-of-type(even)": {
                     backgroundColor: "#faf7f2",
                   },
-                  "& .column-id span": {
+                  "& .MuiTableCell-body.column-id span": {
                     display: "inline-block",
                     fontFamily: "'JetBrains Mono', monospace",
                     fontWeight: 700,
@@ -453,7 +453,7 @@ export const ReferencedSomatotypeList = () => {
                     borderRadius: "1px",
                     color: "#032517",
                   },
-                  "& .column-gender span": {
+                  "& .MuiTableCell-body.column-gender span": {
                     display: "inline-block",
                     px: 1,
                     py: 0.2,
@@ -467,13 +467,13 @@ export const ReferencedSomatotypeList = () => {
                     backgroundColor: "rgba(194, 155, 56, 0.12)",
                     color: "#775a00",
                   },
-                  "& .column-endomorph, & .column-mesomorph, & .column-ectomorph": {
+                  "& .MuiTableCell-body.column-endomorph, & .MuiTableCell-body.column-mesomorph, & .MuiTableCell-body.column-ectomorph": {
                     fontFamily: "'JetBrains Mono', monospace",
                     fontWeight: 600,
                     fontVariantNumeric: "tabular-nums",
                     color: "#032517",
                   },
-                  "& .column-x span, & .column-y span": {
+                  "& .MuiTableCell-body.column-x span, & .MuiTableCell-body.column-y span": {
                     display: "inline-block",
                     fontFamily: "'JetBrains Mono', monospace",
                     fontWeight: 700,
@@ -484,7 +484,7 @@ export const ReferencedSomatotypeList = () => {
                     py: 0.2,
                     borderRadius: "1px",
                   },
-                  "& .column-created_at, & .column-updated_at": {
+                  "& .MuiTableCell-body.column-created_at, & .MuiTableCell-body.column-updated_at": {
                     fontFamily: "'JetBrains Mono', monospace",
                     fontSize: "12.5px",
                     color: "#424843",

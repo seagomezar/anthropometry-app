@@ -581,7 +581,7 @@ export const UserList = (props) => {
                   "& .MuiTableRow-root:nth-of-type(even)": {
                     backgroundColor: "#faf7f2",
                   },
-                  "& .column-id span": {
+                  "& .MuiTableCell-body.column-id span": {
                     display: "inline-block",
                     fontFamily: "'JetBrains Mono', monospace",
                     fontWeight: 700,
@@ -594,11 +594,11 @@ export const UserList = (props) => {
                     borderRadius: "1px",
                     color: "#032517",
                   },
-                  "& .column-phone, & .column-birthday, & .column-created_at, & .column-updated_at": {
+                  "& .MuiTableCell-body.column-phone, & .MuiTableCell-body.column-birthday, & .MuiTableCell-body.column-created_at, & .MuiTableCell-body.column-updated_at": {
                     fontFamily: "'JetBrains Mono', monospace",
                     fontSize: "12.5px",
                   },
-                  "& .column-gender span": {
+                  "& .MuiTableCell-body.column-gender span": {
                     display: "inline-block",
                     px: 1,
                     py: 0.2,
