@@ -10,6 +10,7 @@ import {
   Paper,
   Tooltip,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import MicIcon from '@mui/icons-material/Mic';
 import MicOffIcon from '@mui/icons-material/MicOff';
@@ -23,6 +24,7 @@ import ChecklistIcon from '@mui/icons-material/Checklist';
 import VolumeUpIcon from '@mui/icons-material/VolumeUp';
 import VolumeOffIcon from '@mui/icons-material/VolumeOff';
 import DeleteIcon from '@mui/icons-material/Delete';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import {
   SECTION_META,
   SECTION_ORDER,
@@ -85,7 +87,9 @@ function getStatusLabel(status, downloadProgress, translate) {
 
 export const VoiceAssistantDock = ({ assistantOverrides }) => {
   const translate = useTranslate();
+  const isMobile = useMediaQuery((theme) => theme.breakpoints.down('md'));
   const [expandedPanel, setExpandedPanel] = useState(null); // null | 'progress' | 'settings'
+  const [mobileExpanded, setMobileExpanded] = useState(false);
   const baseId = React.useId();
 
   const assistant = useVoiceMeasurementAssistant(assistantOverrides);
@@ -124,6 +128,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
     resolvePendingDisambiguation,
     dismissDisambiguations,
     handleClearCache,
+    ensureCapabilitiesChecked,
   } = assistant;
 
   const isSessionActive =
@@ -135,6 +140,14 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
 
   const isDownloading = status === 'downloading' || status === 'initializing';
   const isListeningLive = status === 'listening' || status === 'recording';
+  const hasActiveState =
+    isSessionActive ||
+    isDownloading ||
+    status === 'consent' ||
+    Boolean(errorMessage) ||
+    pendingDisambiguations.length > 0 ||
+    Boolean(expandedPanel);
+  const isCompactMobileBar = isMobile && !mobileExpanded && !hasActiveState;
 
   const engineLabel =
     engine === 'gemma4'
@@ -149,17 +162,31 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
   const nextLabel = suggestedNext ? getFieldLabel(suggestedNext.key, locale) : null;
 
   const togglePanel = (panelName) => {
-    setExpandedPanel((curr) => (curr === panelName ? null : panelName));
+    setExpandedPanel((curr) => {
+      const next = curr === panelName ? null : panelName;
+      if (next === 'settings' && !capabilities) {
+        ensureCapabilitiesChecked?.();
+      }
+      return next;
+    });
+  };
+
+  const handleCollapseMobileDock = () => {
+    setExpandedPanel(null);
+    setMobileExpanded(false);
   };
 
   React.useEffect(() => {
-    if (!expandedPanel) return undefined;
+    if (!expandedPanel && !mobileExpanded) return undefined;
     const onEsc = (e) => {
-      if (e.key === 'Escape') setExpandedPanel(null);
+      if (e.key === 'Escape') {
+        setExpandedPanel(null);
+        setMobileExpanded(false);
+      }
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [expandedPanel]);
+  }, [expandedPanel, mobileExpanded]);
 
   return (
     <Box
@@ -183,24 +210,155 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
     >
       <Paper
         elevation={0}
+        data-compact-mobile={isCompactMobileBar ? 'true' : 'false'}
         sx={{
           backgroundColor: '#faf7f2',
           border: '1px solid rgba(3, 37, 23, 0.22)',
           borderLeft: isListeningLive ? '4px solid #c29b38' : '4px solid #1b3b2b',
           borderTop: { xs: '2px solid #1b3b2b', md: '1px solid rgba(3, 37, 23, 0.22)' },
           borderRadius: { xs: '8px 8px 0 0', md: '2px' },
-          px: { xs: 1.5, sm: 2.25 },
-          pt: { xs: 1.15, sm: 1.5 },
-          pb: { xs: 'calc(10px + env(safe-area-inset-bottom, 0px))', sm: 1.5 },
+          px: isCompactMobileBar ? 1.25 : { xs: 1.5, sm: 2.25 },
+          pt: isCompactMobileBar ? 0.75 : { xs: 1.15, sm: 1.5 },
+          pb: {
+            xs: isCompactMobileBar
+              ? 'calc(6px + env(safe-area-inset-bottom, 0px))'
+              : 'calc(10px + env(safe-area-inset-bottom, 0px))',
+            sm: isCompactMobileBar
+              ? 'calc(6px + env(safe-area-inset-bottom, 0px))'
+              : 1.5,
+          },
           boxShadow: {
             xs: '0 -6px 20px rgba(3, 37, 23, 0.14)',
             md: '0 4px 14px rgba(3, 37, 23, 0.08)',
           },
-          maxHeight: { xs: '72vh', md: 'none' },
+          maxHeight: { xs: 'min(72vh, 72dvh)', md: 'none' },
           overflowY: { xs: 'auto', md: 'visible' },
+          overscrollBehavior: 'contain',
+          boxSizing: 'border-box',
         }}
       >
         {/* Main Primary Control Row */}
+        {isCompactMobileBar ? (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'nowrap',
+              gap: 0.75,
+              minWidth: 0,
+            }}
+          >
+            <Typography component="h2" className="sr-only">
+              {translate('voice_assistant.title', {
+                _: 'Dictado Antropométrico por Voz',
+              })}
+            </Typography>
+            <Typography component="span" className="sr-only" aria-live="polite">
+              {statusText}
+            </Typography>
+
+            <Button
+              type="button"
+              variant="contained"
+              onClick={startDictation}
+              disabled={engine === 'unsupported' || status === 'checking'}
+              startIcon={<MicIcon aria-hidden="true" />}
+              sx={{
+                minHeight: 48,
+                px: 1.75,
+                backgroundColor: '#1b3b2b',
+                color: '#fcf9f4',
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                fontSize: '13.5px',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+                transition: `transform 180ms ${MOTION_EASE}, opacity 180ms ${MOTION_EASE}`,
+                '&:hover': { backgroundColor: '#032517' },
+                '&:active': { transform: 'scale(0.98)' },
+                '@media (prefers-reduced-motion: reduce)': {
+                  transition: 'none',
+                  '&:active': { transform: 'none' },
+                },
+              }}
+            >
+              {translate('voice_assistant.start_button', { _: 'Iniciar dictado' })}
+            </Button>
+
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 0.5,
+                minWidth: 0,
+                flexShrink: 0,
+              }}
+            >
+              <Typography
+                component="span"
+                aria-label={translate('voice_assistant.progress_summary', {
+                  filled: progress.filled,
+                  total: progress.total,
+                  _: `${progress.filled} de ${progress.total} campos completados`,
+                })}
+                sx={{
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize: '12.5px',
+                  fontWeight: 700,
+                  color: '#1b3b2b',
+                  px: 0.5,
+                  fontVariantNumeric: 'tabular-nums',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {progress.filled}/{progress.total}
+              </Typography>
+
+              <Tooltip title={translate('voice_assistant.progress_button', { _: 'Progreso' })}>
+                <IconButton
+                  type="button"
+                  onClick={() => togglePanel('progress')}
+                  aria-expanded={expandedPanel === 'progress'}
+                  aria-controls={`${baseId}-progress`}
+                  aria-label={translate('voice_assistant.progress_button', { _: 'Progreso' })}
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    minWidth: 48,
+                    minHeight: 48,
+                    color: '#1b3b2b',
+                    backgroundColor: 'rgba(27, 59, 43, 0.06)',
+                    '&:hover': { backgroundColor: 'rgba(27, 59, 43, 0.14)' },
+                  }}
+                >
+                  <ChecklistIcon aria-hidden="true" fontSize="small" />
+                </IconButton>
+              </Tooltip>
+
+              <Tooltip title={translate('voice_assistant.settings_button', { _: 'Opciones' })}>
+                <IconButton
+                  type="button"
+                  onClick={() => togglePanel('settings')}
+                  aria-expanded={expandedPanel === 'settings'}
+                  aria-controls={`${baseId}-settings`}
+                  aria-label={translate('voice_assistant.settings_button', { _: 'Opciones' })}
+                  sx={{
+                    width: 48,
+                    height: 48,
+                    minWidth: 48,
+                    minHeight: 48,
+                    color: '#1b3b2b',
+                    backgroundColor: 'rgba(27, 59, 43, 0.06)',
+                    '&:hover': { backgroundColor: 'rgba(27, 59, 43, 0.14)' },
+                  }}
+                >
+                  <TuneIcon aria-hidden="true" fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </Box>
+          </Box>
+        ) : (
         <Box
           sx={{
             display: 'flex',
@@ -208,10 +366,20 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
             justifyContent: 'space-between',
             flexWrap: 'wrap',
             gap: { xs: 1, sm: 1.5 },
+            minWidth: 0,
           }}
         >
           {/* Left: Primary Microphone Trigger + Title & Live Status */}
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0, flex: '1 1 240px' }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              flexWrap: { xs: 'wrap', sm: 'nowrap' },
+              gap: { xs: 1, sm: 1.5 },
+              minWidth: 0,
+              flex: '1 1 220px',
+            }}
+          >
             {!isSessionActive && !isDownloading && status !== 'consent' ? (
               <Button
                 type="button"
@@ -391,14 +559,20 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: { xs: 'space-between', sm: 'flex-end' },
+              flexWrap: 'wrap',
               width: { xs: '100%', sm: 'auto' },
               gap: 0.75,
+              minWidth: 0,
               flexShrink: 0,
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexShrink: 0 }}>
               {isSessionActive && (
-                <AudioLevelMeter level={audioLevel} active={isListeningLive} />
+                <AudioLevelMeter
+                  level={audioLevel}
+                  active={isListeningLive}
+                  width={isMobile ? 52 : 76}
+                />
               )}
 
               <Typography
@@ -413,15 +587,26 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   fontSize: '13px',
                   fontWeight: 700,
                   color: '#1b3b2b',
-                  px: 0.75,
+                  px: 0.5,
                   fontVariantNumeric: 'tabular-nums',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {progress.filled}/{progress.total}
               </Typography>
             </Box>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end',
+                gap: 0.5,
+                minWidth: 0,
+                maxWidth: '100%',
+              }}
+            >
               {canUndo && (
                 <Button
                   type="button"
@@ -431,10 +616,12 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   startIcon={<UndoIcon aria-hidden="true" fontSize="small" />}
                   sx={{
                     minHeight: 48,
+                    px: { xs: 1.25, sm: 1.5 },
                     borderColor: 'rgba(3, 37, 23, 0.35)',
                     color: '#1b3b2b',
                     backgroundColor: '#ffffff',
                     fontSize: '13px',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {translate('voice_assistant.undo_button', { _: 'Deshacer' })}
@@ -523,9 +710,35 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   <TuneIcon aria-hidden="true" fontSize="small" />
                 </IconButton>
               </Tooltip>
+
+              {isMobile && (expandedPanel || mobileExpanded) && (
+                <Tooltip
+                  title={translate('voice_assistant.close_panel', { _: 'Cerrar panel' })}
+                >
+                  <IconButton
+                    type="button"
+                    onClick={handleCollapseMobileDock}
+                    aria-label={translate('voice_assistant.close_panel', {
+                      _: 'Cerrar panel',
+                    })}
+                    sx={{
+                      width: 48,
+                      height: 48,
+                      minWidth: 48,
+                      minHeight: 48,
+                      color: '#1b3b2b',
+                      border: '1px solid rgba(3, 37, 23, 0.2)',
+                      backgroundColor: '#ffffff',
+                    }}
+                  >
+                    <ExpandMoreIcon aria-hidden="true" fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
             </Box>
           </Box>
         </Box>
+        )}
 
         {/* First-time Gemma 4 E2B Consent Banner */}
         {status === 'consent' && (
@@ -564,6 +777,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                 onClick={confirmGemmaDownload}
                 sx={{
                   minHeight: 48,
+                  width: { xs: '100%', sm: 'auto' },
                   backgroundColor: '#1b3b2b',
                   color: '#fcf9f4',
                   '&:hover': { backgroundColor: '#032517' },
@@ -580,6 +794,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   onClick={useFallbackNow}
                   sx={{
                     minHeight: 48,
+                    width: { xs: '100%', sm: 'auto' },
                     borderColor: '#1b3b2b',
                     color: '#1b3b2b',
                     backgroundColor: '#ffffff',
@@ -594,7 +809,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                 type="button"
                 variant="text"
                 onClick={stopDictation}
-                sx={{ minHeight: 48, color: '#424843' }}
+                sx={{ minHeight: 48, width: { xs: '100%', sm: 'auto' }, color: '#424843' }}
               >
                 {translate('voice_assistant.consent_cancel', { _: 'Cancelar' })}
               </Button>
@@ -645,14 +860,19 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
               >
                 {downloadFile ? `${downloadFile} (${downloadProgress}%)` : `${downloadProgress}%`}
               </Typography>
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                 {capabilities?.hasWebSpeech && (
                   <Button
                     type="button"
                     size="small"
                     variant="outlined"
                     onClick={useFallbackNow}
-                    sx={{ minHeight: 48, borderColor: '#1b3b2b', color: '#1b3b2b' }}
+                    sx={{
+                      minHeight: 48,
+                      width: { xs: '100%', sm: 'auto' },
+                      borderColor: '#1b3b2b',
+                      color: '#1b3b2b',
+                    }}
                   >
                     {translate('voice_assistant.consent_fallback', {
                       _: 'Usar Web Speech ahora',
@@ -664,7 +884,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   size="small"
                   variant="text"
                   onClick={cancelDownload}
-                  sx={{ minHeight: 48, color: '#ba1a1a' }}
+                  sx={{ minHeight: 48, width: { xs: '100%', sm: 'auto' }, color: '#ba1a1a' }}
                 >
                   {translate('voice_assistant.cancel_download', {
                     _: 'Cancelar descarga',
@@ -720,7 +940,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
         </Box>
 
         {/* Soft Notice (Fallback or Command Feedback) */}
-        {noticeMessage && !errorMessage && (
+        {!isCompactMobileBar && noticeMessage && !errorMessage && (
           <Typography
             variant="body2"
             sx={{
@@ -772,6 +992,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                       onClick={() => resolvePendingDisambiguation(item, opt)}
                       sx={{
                         minHeight: 48,
+                        width: { xs: '100%', sm: 'auto' },
                         borderColor: '#1b3b2b',
                         color: '#1b3b2b',
                         backgroundColor: '#ffffff',
@@ -786,7 +1007,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                     type="button"
                     variant="text"
                     onClick={dismissDisambiguations}
-                    sx={{ minHeight: 48, color: '#424843' }}
+                    sx={{ minHeight: 48, width: { xs: '100%', sm: 'auto' }, color: '#424843' }}
                   >
                     {translate('voice_assistant.consent_cancel', { _: 'Cancelar' })}
                   </Button>
@@ -797,7 +1018,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
         )}
 
         {/* Live Transcript & Applied Updates Strip */}
-        {(isSessionActive || lastTranscript || recentUpdates.length > 0) && (
+        {!isCompactMobileBar && (isSessionActive || lastTranscript || recentUpdates.length > 0) && (
           <Box
             sx={{
               mt: 1.25,
@@ -812,7 +1033,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
               <Typography
                 variant="body2"
                 aria-live="polite"
-                sx={{ color: '#1c1c19', fontSize: '13px', lineHeight: 1.4 }}
+                sx={{ color: '#1c1c19', fontSize: '13px', lineHeight: 1.4, overflowWrap: 'anywhere' }}
               >
                 <Box component="strong" sx={{ color: '#424843', fontWeight: 600 }}>
                   {translate('voice_assistant.last_transcript', { _: 'Último dictado' })}:{' '}
@@ -836,6 +1057,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   flexWrap: 'wrap',
                   alignItems: 'center',
                   gap: 1.25,
+                  minWidth: 0,
                 }}
               >
                 {recentUpdates.slice(0, 4).map((item, idx) => (
@@ -846,11 +1068,11 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                       fontFamily: "'JetBrains Mono', monospace",
                       fontSize: '12px',
                       color: '#032517',
-                      backgroundColor: '#ffffff',
-                      border: '1px solid rgba(3, 37, 23, 0.2)',
-                      borderRadius: '2px',
-                      px: 1,
-                      py: 0.35,
+                      borderLeft: '2px solid #c29b38',
+                      pl: 0.85,
+                      py: 0.15,
+                      maxWidth: '100%',
+                      overflowWrap: 'anywhere',
                       fontVariantNumeric: 'tabular-nums',
                     }}
                   >
@@ -992,7 +1214,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   _: 'Motor de reconocimiento',
                 })}
               </Typography>
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                 <Button
                   type="button"
                   size="small"
@@ -1001,6 +1223,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   onClick={() => switchEngine('gemma4')}
                   sx={{
                     minHeight: 48,
+                    width: { xs: '100%', sm: 'auto' },
                     backgroundColor: engine === 'gemma4' ? '#1b3b2b' : '#ffffff',
                     color: engine === 'gemma4' ? '#fcf9f4' : '#1b3b2b',
                     borderColor: '#1b3b2b',
@@ -1018,6 +1241,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   onClick={() => switchEngine('webspeech')}
                   sx={{
                     minHeight: 48,
+                    width: { xs: '100%', sm: 'auto' },
                     backgroundColor: engine === 'webspeech' ? '#1b3b2b' : '#ffffff',
                     color: engine === 'webspeech' ? '#fcf9f4' : '#1b3b2b',
                     borderColor: '#1b3b2b',
@@ -1041,11 +1265,11 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                 rowGap: 1.25,
               }}
             >
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minWidth: 0 }}>
                 <Typography
                   component="label"
                   htmlFor={`${baseId}-tts`}
-                  sx={{ fontSize: '13px', color: '#1c1c19', cursor: 'pointer' }}
+                  sx={{ fontSize: '13px', color: '#1c1c19', cursor: 'pointer', minWidth: 0, overflowWrap: 'anywhere' }}
                 >
                   {translate('voice_assistant.tts_toggle', {
                     _: 'Confirmación hablada (TTS)',
@@ -1061,11 +1285,11 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                 />
               </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minWidth: 0 }}>
                 <Typography
                   component="label"
                   htmlFor={`${baseId}-suggest`}
-                  sx={{ fontSize: '13px', color: '#1c1c19', cursor: 'pointer' }}
+                  sx={{ fontSize: '13px', color: '#1c1c19', cursor: 'pointer', minWidth: 0, overflowWrap: 'anywhere' }}
                 >
                   {translate('voice_assistant.suggest_next_toggle', {
                     _: 'Sugerir siguiente campo vacío',
@@ -1081,11 +1305,11 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                 />
               </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minWidth: 0 }}>
                 <Typography
                   component="label"
                   htmlFor={`${baseId}-chime`}
-                  sx={{ fontSize: '13px', color: '#1c1c19', cursor: 'pointer' }}
+                  sx={{ fontSize: '13px', color: '#1c1c19', cursor: 'pointer', minWidth: 0, overflowWrap: 'anywhere' }}
                 >
                   {translate('voice_assistant.chime_toggle', {
                     _: 'Tonos cortos de confirmación',

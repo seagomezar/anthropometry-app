@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
 import { MemoryRouter } from "react-router-dom";
@@ -9,6 +9,12 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 let lastCapturedPdfElement = null;
 
 vi.mock("@react-pdf/renderer", () => ({
+  pdf: (doc) => {
+    lastCapturedPdfElement = doc || null;
+    return {
+      toBlob: () => Promise.resolve(new Blob(["pdf"], { type: "application/pdf" })),
+    };
+  },
   PDFDownloadLink: ({ children, document }) => {
     lastCapturedPdfElement = document || null;
     return typeof children === "function"
@@ -282,10 +288,33 @@ describe("MeasurementShowLayout, ExportablePDF v2 & PdfSomatocartaSvg", () => {
     const skinfoldsChip = screen.getByTestId("delta-skinfolds-chip");
     expect(skinfoldsChip).toHaveTextContent(/Δ Pliegues: -\d+\.\d mm/);
 
-    // Verify ExportablePDF receives previousRecord (id 99) and computed previousResults
-    expect(lastCapturedPdfElement).not.toBeNull();
-    expect(lastCapturedPdfElement.props.previousRecord?.id).toBe(99);
-    expect(lastCapturedPdfElement.props.previousResults).toBeTruthy();
+    // Verify PDF button is a clean button (never nested inside <a>) and generates ExportablePDF on demand
+    const pdfButton = screen.getByRole("button", { name: /Descargar Ficha PDF/i });
+    expect(pdfButton.closest("a")).toBeNull();
+    expect(lastCapturedPdfElement).toBeNull();
+
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+    const prevCreateObjectURL = window.URL.createObjectURL;
+    const prevRevokeObjectURL = window.URL.revokeObjectURL;
+    window.URL.createObjectURL = vi.fn(() => "blob:mock-pdf-url");
+    window.URL.revokeObjectURL = vi.fn();
+
+    try {
+      fireEvent.click(pdfButton);
+
+      await waitFor(() => {
+        expect(lastCapturedPdfElement).not.toBeNull();
+      });
+      expect(lastCapturedPdfElement.props.previousRecord?.id).toBe(99);
+      expect(lastCapturedPdfElement.props.previousResults).toBeTruthy();
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      clickSpy.mockRestore();
+      window.URL.createObjectURL = prevCreateObjectURL;
+      window.URL.revokeObjectURL = prevRevokeObjectURL;
+    }
   });
 
   it("uses female physiological equations in MeasurementShowLayout when user.gender is false", async () => {

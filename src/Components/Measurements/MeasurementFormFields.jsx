@@ -7,9 +7,19 @@ import {
   useTranslate,
   AutocompleteInput,
   usePermissions,
+  Toolbar,
+  SaveButton,
+  DeleteButton,
 } from "react-admin";
 import { useFormContext, useWatch } from "react-hook-form";
-import { Box, Typography, Paper, Button } from "@mui/material";
+import {
+  Box,
+  Typography,
+  Paper,
+  Button,
+  Collapse,
+  useMediaQuery,
+} from "@mui/material";
 import StraightenIcon from "@mui/icons-material/Straighten";
 import FitnessCenterIcon from "@mui/icons-material/FitnessCenter";
 import ScienceIcon from "@mui/icons-material/Science";
@@ -17,6 +27,7 @@ import AssignmentIcon from "@mui/icons-material/Assignment";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import ArchitectureIcon from "@mui/icons-material/Architecture";
 import TrackChangesIcon from "@mui/icons-material/TrackChanges";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { useFeaturePreferences } from "../../config/features";
 import { VoiceAssistantDock } from "./VoiceAssistant/VoiceAssistantDock";
 
@@ -221,59 +232,254 @@ export const createMeasurementValidators = (translate) => {
   };
 };
 
-const SectionCard = ({ title, icon: Icon, accentGold = false, children }) => (
-  <Paper
-    elevation={0}
-    sx={{
-      p: { xs: 1.75, sm: 2.5 },
-      mb: 2.5,
-      width: "100%",
-      maxWidth: "100%",
-      minWidth: 0,
-      boxSizing: "border-box",
-      backgroundColor: "#fff",
-      border: "1px solid rgba(3, 37, 23, 0.16)",
-      borderLeft: accentGold ? "4px solid #c29b38" : "4px solid #1b3b2b",
-      borderRadius: "2px",
-    }}
-  >
-    <Box
+const TARGET_FIELD_NAMES = ["target_fat_pct", "target_imc", "target_weight"];
+
+const PARACLINICAL_FIELD_NAMES = [
+  "blood_pressure",
+  "glucose",
+  "hba1c",
+  "hemoglobin",
+  "cholesterol_total",
+  "cholesterol_hdl",
+  "cholesterol_ldl",
+  "triglycerides",
+  "creatinine",
+  "uric_acid",
+  "t3_t4",
+  "paraclinicals_notes",
+];
+
+export const MeasurementFormToolbar = ({ showDelete = false, ...props }) => {
+  const { isFeatureEnabled } = useFeaturePreferences();
+  const voiceAssistantEnabled = isFeatureEnabled("voice_assistant");
+
+  return (
+    <Toolbar
+      {...props}
       sx={{
+        position: "static !important",
         display: "flex",
+        flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
+        justifyContent: "space-between",
         gap: 1.5,
-        mb: 2,
-        pb: 1,
-        minWidth: 0,
-        borderBottom: "1px solid rgba(3, 37, 23, 0.1)",
+        width: "100%",
+        maxWidth: 860,
+        margin: "16px auto 0",
+        mb: {
+          xs: voiceAssistantEnabled
+            ? "calc(36px + env(safe-area-inset-bottom, 0px))"
+            : 2,
+          md: 0,
+        },
+        px: { xs: 1.5, sm: 2.5 },
+        py: { xs: 1.5, sm: 2 },
+        boxSizing: "border-box",
+        backgroundColor: "#faf7f2",
+        border: "1px solid rgba(3, 37, 23, 0.18)",
+        borderTop: "3px solid #1b3b2b",
+        borderRadius: "2px",
+        "& .RaToolbar-defaultToolbar": {
+          width: "100%",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1.5,
+        },
       }}
     >
-      {Icon && (
-        <Icon
-          aria-hidden="true"
-          sx={{ color: "#c29b38", fontSize: "20px", flexShrink: 0 }}
+      <SaveButton
+        sx={{
+          minHeight: 48,
+          px: 2.5,
+          flex: { xs: showDelete ? "1 1 180px" : "1 1 100%", sm: "0 0 auto" },
+          backgroundColor: "#1b3b2b",
+          color: "#fcf9f4",
+          fontWeight: 600,
+          "&:hover": { backgroundColor: "#032517" },
+        }}
+      />
+      {showDelete && (
+        <DeleteButton
+          sx={{
+            minHeight: 48,
+            minWidth: 48,
+            px: 2,
+            flex: { xs: "0 0 auto", sm: "0 0 auto" },
+          }}
         />
       )}
-      <Typography
-        variant="subtitle1"
-        sx={{
-          fontFamily: "'EB Garamond', Georgia, serif",
-          fontWeight: 700,
-          color: "#032517",
-          fontSize: "17px",
-          letterSpacing: "0.02em",
-          overflowWrap: "anywhere",
-        }}
-      >
-        {title}
-      </Typography>
-    </Box>
+    </Toolbar>
+  );
+};
+
+const FieldGrid = ({ columns = 2, mb = 2, children }) => (
+  <Box
+    sx={{
+      display: "grid",
+      gridTemplateColumns: {
+        xs: "minmax(0, 1fr)",
+        sm: `repeat(${Math.min(columns, 2)}, minmax(0, 1fr))`,
+        md: `repeat(${columns}, minmax(0, 1fr))`,
+      },
+      columnGap: 2,
+      rowGap: 2,
+      mb,
+      minWidth: 0,
+      "& > *": {
+        minWidth: 0,
+      },
+      "& .MuiFormControl-root": {
+        marginTop: 0,
+        marginBottom: 0,
+      },
+    }}
+  >
     {children}
-  </Paper>
+  </Box>
 );
+
+const SectionCard = ({
+  id,
+  title,
+  icon: Icon,
+  accentGold = false,
+  collapsible = false,
+  expanded = true,
+  onToggle,
+  children,
+}) => {
+  const contentId = id ? `${id}-content` : undefined;
+
+  return (
+    <Paper
+      id={id}
+      elevation={0}
+      sx={{
+        p: { xs: 1.5, sm: 2.5 },
+        mb: { xs: 2, sm: 2.5 },
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        boxSizing: "border-box",
+        backgroundColor: "#fff",
+        border: "1px solid rgba(3, 37, 23, 0.16)",
+        borderLeft: accentGold ? "4px solid #c29b38" : "4px solid #1b3b2b",
+        borderRadius: "2px",
+        scrollMarginTop: { xs: "116px", md: "96px" },
+      }}
+    >
+      {collapsible ? (
+        <Button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={expanded}
+          aria-controls={contentId}
+          fullWidth
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.25,
+            minHeight: 48,
+            p: 0,
+            mb: expanded ? 2 : 0,
+            pb: expanded ? 1 : 0,
+            minWidth: 0,
+            textAlign: "left",
+            textTransform: "none",
+            borderRadius: 0,
+            borderBottom: expanded ? "1px solid rgba(3, 37, 23, 0.1)" : "none",
+            color: "#032517",
+            "&:hover": {
+              backgroundColor: "transparent",
+            },
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
+            {Icon && (
+              <Icon
+                aria-hidden="true"
+                sx={{ color: "#c29b38", fontSize: "20px", flexShrink: 0 }}
+              />
+            )}
+            <Typography
+              variant="subtitle1"
+              component="span"
+              sx={{
+                fontFamily: "'EB Garamond', Georgia, serif",
+                fontWeight: 700,
+                color: "#032517",
+                fontSize: "17px",
+                letterSpacing: "0.02em",
+                overflowWrap: "anywhere",
+              }}
+            >
+              {title}
+            </Typography>
+          </Box>
+          <ExpandMoreIcon
+            aria-hidden="true"
+            sx={{
+              color: "#1b3b2b",
+              flexShrink: 0,
+              transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
+              transition: "transform 180ms ease",
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+              },
+            }}
+          />
+        </Button>
+      ) : (
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 1.25,
+            mb: 2,
+            pb: 1,
+            minWidth: 0,
+            borderBottom: "1px solid rgba(3, 37, 23, 0.1)",
+          }}
+        >
+          {Icon && (
+            <Icon
+              aria-hidden="true"
+              sx={{ color: "#c29b38", fontSize: "20px", flexShrink: 0 }}
+            />
+          )}
+          <Typography
+            variant="subtitle1"
+            sx={{
+              fontFamily: "'EB Garamond', Georgia, serif",
+              fontWeight: 700,
+              color: "#032517",
+              fontSize: "17px",
+              letterSpacing: "0.02em",
+              overflowWrap: "anywhere",
+            }}
+          >
+            {title}
+          </Typography>
+        </Box>
+      )}
+      {collapsible ? (
+        <Collapse in={expanded} unmountOnExit={false}>
+          <Box id={contentId}>{children}</Box>
+        </Collapse>
+      ) : (
+        children
+      )}
+    </Paper>
+  );
+};
 
 export const MeasurementFormFields = () => {
   const translate = useTranslate();
+  const isMobile = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const { permissions } = usePermissions();
   const formContext = useFormContext();
   const { isFeatureEnabled } = useFeaturePreferences();
@@ -296,6 +502,7 @@ export const MeasurementFormFields = () => {
       "target_fat_pct",
       "target_imc",
       "target_weight",
+      ...PARACLINICAL_FIELD_NAMES,
     ],
   });
 
@@ -309,6 +516,7 @@ export const MeasurementFormFields = () => {
     wTargetFat,
     wTargetImc,
     wTargetWeight,
+    ...watchedParaclinicals
   ] = watchedProtocolFields || [];
 
   const hasExistingLevel2Data = [
@@ -319,7 +527,43 @@ export const MeasurementFormFields = () => {
     wDmBiiliocristal,
   ].some((val) => !isEmptyValue(val) && Number(val) > 0);
 
+  const hasAnyCustomTarget = [wTargetFat, wTargetImc, wTargetWeight].some(
+    (v) => !isEmptyValue(v)
+  );
+
+  const hasAnyParaclinicalData = watchedParaclinicals.some(
+    (v) => !isEmptyValue(v)
+  );
+
   const [manualProtocolLevel, setManualProtocolLevel] = React.useState(null);
+  const [targetsOverride, setTargetsOverride] = React.useState(null);
+  const [paraclinicalsOverride, setParaclinicalsOverride] = React.useState(null);
+
+  const targetsExpanded =
+    !isMobile ||
+    (targetsOverride !== null ? targetsOverride : hasAnyCustomTarget);
+  const paraclinicalsExpanded =
+    !isMobile ||
+    (paraclinicalsOverride !== null
+      ? paraclinicalsOverride
+      : hasAnyParaclinicalData);
+
+  // Auto-expand collapsible optional sections when voice dictation populates one of their fields
+  React.useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    const onVoiceFieldFocus = (event) => {
+      const fieldName = event?.detail?.field;
+      if (!fieldName) return;
+      if (TARGET_FIELD_NAMES.includes(fieldName)) {
+        setTargetsOverride(true);
+      } else if (PARACLINICAL_FIELD_NAMES.includes(fieldName)) {
+        setParaclinicalsOverride(true);
+      }
+    };
+    window.addEventListener("atelier:voice-field-focus", onVoiceFieldFocus);
+    return () =>
+      window.removeEventListener("atelier:voice-field-focus", onVoiceFieldFocus);
+  }, []);
 
   const activeProtocolLevel =
     watchedLevel === "level2" || watchedLevel === "2" || watchedLevel === 2
@@ -354,7 +598,7 @@ export const MeasurementFormFields = () => {
 
   const clearCustomTargets = () => {
     if (!formContext?.setValue) return;
-    for (const key of ["target_fat_pct", "target_imc", "target_weight"]) {
+    for (const key of TARGET_FIELD_NAMES) {
       formContext.setValue(key, null, {
         shouldDirty: true,
         shouldTouch: true,
@@ -363,14 +607,44 @@ export const MeasurementFormFields = () => {
     }
   };
 
-  const hasAnyCustomTarget = [wTargetFat, wTargetImc, wTargetWeight].some(
-    (v) => !isEmptyValue(v)
-  );
+  const jumpToSection = (sectionId) => {
+    if (sectionId === "measurement-sec-targets") {
+      setTargetsOverride(true);
+    } else if (sectionId === "measurement-sec-f") {
+      setParaclinicalsOverride(true);
+    }
+    if (typeof document === "undefined") return;
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(sectionId);
+      if (el && typeof el.scrollIntoView === "function") {
+        const reducedMotion =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        el.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+    });
+  };
 
   const validators = React.useMemo(
     () => createMeasurementValidators(translate),
     [translate]
   );
+
+  const mobileNavSections = [
+    { id: "measurement-sec-a", label: "A. Datos" },
+    { id: "measurement-sec-targets", label: "Metas" },
+    ...(activeProtocolLevel === "level2"
+      ? [{ id: "measurement-sec-level2", label: "Nivel 2" }]
+      : []),
+    { id: "measurement-sec-b", label: "B. Pliegues" },
+    { id: "measurement-sec-c", label: "C. Perímetros" },
+    { id: "measurement-sec-d", label: "D. Diámetros" },
+    { id: "measurement-sec-e", label: "E. Somatotipo" },
+    { id: "measurement-sec-f", label: "F. Lab" },
+  ];
 
   return (
     <Box
@@ -378,9 +652,79 @@ export const MeasurementFormFields = () => {
         width: "100%",
         maxWidth: 860,
         margin: "0 auto",
+        minWidth: 0,
+        boxSizing: "border-box",
+        "& .MuiInputBase-root": {
+          minHeight: { xs: 48, sm: "auto" },
+        },
+        "& .MuiInputBase-input, & .MuiSelect-select": {
+          fontSize: { xs: "16px", sm: "0.95rem" },
+        },
+        "& .MuiFormControl-root": {
+          scrollMarginTop: { xs: "116px", md: "160px" },
+          scrollMarginBottom: { xs: "110px", md: "40px" },
+        },
+        "& .MuiFormHelperText-root": {
+          lineHeight: 1.35,
+          mt: 0.5,
+        },
       }}
     >
       {voiceAssistantEnabled && <VoiceAssistantDock />}
+
+      {/* Mobile Sticky Section Quick-Jump Bar */}
+      <Box
+        component="nav"
+        aria-label={translate("measurement_form.protocol_selector_title", {
+          _: "Secciones del formulario ISAK",
+        })}
+        sx={{
+          display: { xs: "flex", md: "none" },
+          position: "sticky",
+          top: { xs: 56, sm: 64 },
+          zIndex: 15,
+          alignItems: "center",
+          gap: 0.75,
+          overflowX: "auto",
+          scrollbarWidth: "none",
+          "&::-webkit-scrollbar": { display: "none" },
+          py: 0.75,
+          px: 0.75,
+          mb: 2,
+          backgroundColor: "#fcf9f4",
+          border: "1px solid rgba(3, 37, 23, 0.16)",
+          borderRadius: "2px",
+        }}
+      >
+        {mobileNavSections.map((sec) => (
+          <Button
+            key={sec.id}
+            type="button"
+            size="small"
+            variant="outlined"
+            onClick={() => jumpToSection(sec.id)}
+            sx={{
+              minHeight: 48,
+              px: 1.5,
+              flexShrink: 0,
+              whiteSpace: "nowrap",
+              borderRadius: "2px",
+              borderColor: "rgba(3, 37, 23, 0.24)",
+              backgroundColor: "#ffffff",
+              color: "#1b3b2b",
+              fontFamily: "'Inter', sans-serif",
+              fontSize: "13px",
+              fontWeight: 600,
+              "&:hover": {
+                backgroundColor: "rgba(27, 59, 43, 0.08)",
+                borderColor: "#1b3b2b",
+              },
+            }}
+          >
+            {sec.label}
+          </Button>
+        ))}
+      </Box>
 
       {/* ISAK Protocol Level Toggle Bar */}
       <SectionCard
@@ -421,8 +765,8 @@ export const MeasurementFormFields = () => {
             variant={activeProtocolLevel === "level1" ? "contained" : "outlined"}
             onClick={() => handleProtocolChange("level1")}
             sx={{
-              flex: "1 1 240px",
-              minHeight: 44,
+              flex: { xs: "1 1 100%", sm: "1 1 240px" },
+              minHeight: 48,
               borderRadius: "2px",
               textTransform: "none",
               fontFamily: "'Inter', sans-serif",
@@ -454,8 +798,8 @@ export const MeasurementFormFields = () => {
             variant={activeProtocolLevel === "level2" ? "contained" : "outlined"}
             onClick={() => handleProtocolChange("level2")}
             sx={{
-              flex: "1 1 240px",
-              minHeight: 44,
+              flex: { xs: "1 1 100%", sm: "1 1 240px" },
+              minHeight: 48,
               borderRadius: "2px",
               textTransform: "none",
               fontFamily: "'Inter', sans-serif",
@@ -485,107 +829,94 @@ export const MeasurementFormFields = () => {
 
       {/* Section A: Administrative & Baseline Ledger */}
       <SectionCard
+        id="measurement-sec-a"
         title={translate("measurement_form.section_a", {
           _: "Sección A: Datos Administrativos & Generales",
         })}
         icon={AssignmentIcon}
       >
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <ReferenceInput
-              source="user_id"
-              reference="user"
-              filter={userFilter}
-              fullWidth
-            >
-              <AutocompleteInput
-                filterToQuery={userToQuery}
-                optionText={(r) =>
-                  r ? `${r.firstname || ""} ${r.lastname || ""}`.trim() : ""
-                }
-              />
-            </ReferenceInput>
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <ReferenceInput
-              source="referenced_somatotype_id"
-              reference="referenced_somatotype"
-              fullWidth
-            >
-              <AutocompleteInput filterToQuery={filterToQuery} />
-            </ReferenceInput>
-          </Box>
-        </Box>
-
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="control"
-              step={1}
-              slotProps={numericHtmlInputSlotProps}
+        <FieldGrid columns={2}>
+          <ReferenceInput
+            source="user_id"
+            reference="user"
+            filter={userFilter}
+            fullWidth
+          >
+            <AutocompleteInput
+              filterToQuery={userToQuery}
+              optionText={(r) =>
+                r ? `${r.firstname || ""} ${r.lastname || ""}`.trim() : ""
+              }
               fullWidth
             />
-          </Box>
+          </ReferenceInput>
+          <ReferenceInput
+            source="referenced_somatotype_id"
+            reference="referenced_somatotype"
+            fullWidth
+          >
+            <AutocompleteInput filterToQuery={filterToQuery} fullWidth />
+          </ReferenceInput>
+
+          <NumberInput
+            source="control"
+            step={1}
+            slotProps={numericHtmlInputSlotProps}
+            fullWidth
+          />
           {!isNutritionist && (
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <ReferenceInput
-                source="nutritionist_id"
-                reference="nutritionist"
-                fullWidth
-              />
-            </Box>
+            <ReferenceInput
+              source="nutritionist_id"
+              reference="nutritionist"
+              fullWidth
+            />
           )}
+
+          <TextInput source="training_period" fullWidth />
+          <DateInput source="evaluation_date" fullWidth />
+        </FieldGrid>
+
+        <Box sx={{ mb: 2, "& .MuiFormControl-root": { my: 0 } }}>
+          <TextInput source="notes" fullWidth multiline minRows={3} maxRows={6} />
         </Box>
 
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput source="training_period" fullWidth />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <DateInput source="evaluation_date" fullWidth />
-          </Box>
-        </Box>
-
-        <Box sx={{ mb: 1.5 }}>
-          <TextInput source="notes" fullWidth multiline rows={2} />
-        </Box>
-
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="weight"
-              validate={validators.weight}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="height"
-              validate={validators.height}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
+        <FieldGrid columns={2} mb={0}>
+          <NumberInput
+            source="weight"
+            validate={validators.weight}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="height"
+            validate={validators.height}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+        </FieldGrid>
       </SectionCard>
 
       {/* Personalized Clinical Targets (Optional) */}
       <SectionCard
+        id="measurement-sec-targets"
         title={translate("measurement_form.section_targets", {
           _: "Metas Clínicas Personalizadas (Opcional)",
         })}
         icon={TrackChangesIcon}
         accentGold
+        collapsible={isMobile}
+        expanded={targetsExpanded}
+        onToggle={() => setTargetsOverride(!targetsExpanded)}
       >
         <Typography
-          variant="caption"
+          variant="body2"
           sx={{
             display: "block",
             mb: 1.5,
             color: "#424843",
             fontFamily: "'Inter', sans-serif",
-            fontSize: "12.5px",
+            fontSize: "13px",
+            lineHeight: 1.45,
           }}
         >
           {translate("measurement_form.section_targets_notice", {
@@ -615,12 +946,13 @@ export const MeasurementFormFields = () => {
                 variant={isSelected ? "contained" : "outlined"}
                 onClick={() => applyTargetPreset(preset)}
                 sx={{
-                  minHeight: 38,
+                  minHeight: { xs: 48, sm: 40 },
+                  width: { xs: "100%", sm: "auto" },
                   borderRadius: "2px",
                   textTransform: "none",
                   fontFamily: "'Inter', sans-serif",
                   fontWeight: 600,
-                  fontSize: "12.5px",
+                  fontSize: "13px",
                   backgroundColor: isSelected ? "#1b3b2b" : "#faf7f2",
                   color: isSelected ? "#fed269" : "#1b3b2b",
                   borderColor: isSelected
@@ -646,10 +978,11 @@ export const MeasurementFormFields = () => {
               variant="text"
               onClick={clearCustomTargets}
               sx={{
-                minHeight: 38,
+                minHeight: { xs: 48, sm: 40 },
+                width: { xs: "100%", sm: "auto" },
                 textTransform: "none",
                 color: "#775a00",
-                fontSize: "12.5px",
+                fontSize: "13px",
               }}
             >
               {translate("measurement_form.preset_clear", {
@@ -659,49 +992,44 @@ export const MeasurementFormFields = () => {
           )}
         </Box>
 
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="target_fat_pct"
-              label={translate("resources.measurement.fields.target_fat_pct", {
-                _: "% Grasa Objetivo (%)",
-              })}
-              validate={validators.targetFatPct}
-              slotProps={decimalHtmlInputSlotProps}
-              helperText="Rango: 3–45 %"
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="target_imc"
-              label={translate("resources.measurement.fields.target_imc", {
-                _: "IMC Objetivo (kg/m²)",
-              })}
-              validate={validators.targetImc}
-              slotProps={decimalHtmlInputSlotProps}
-              helperText="Rango: 15–40 kg/m²"
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="target_weight"
-              label={translate("resources.measurement.fields.target_weight", {
-                _: "Peso Corporal Objetivo (kg)",
-              })}
-              validate={validators.targetWeight}
-              slotProps={decimalHtmlInputSlotProps}
-              helperText="Rango: 20–250 kg"
-              fullWidth
-            />
-          </Box>
-        </Box>
+        <FieldGrid columns={3} mb={0}>
+          <NumberInput
+            source="target_fat_pct"
+            label={translate("resources.measurement.fields.target_fat_pct", {
+              _: "% Grasa Objetivo (%)",
+            })}
+            validate={validators.targetFatPct}
+            slotProps={decimalHtmlInputSlotProps}
+            helperText="Rango: 3–45 %"
+            fullWidth
+          />
+          <NumberInput
+            source="target_imc"
+            label={translate("resources.measurement.fields.target_imc", {
+              _: "IMC Objetivo (kg/m²)",
+            })}
+            validate={validators.targetImc}
+            slotProps={decimalHtmlInputSlotProps}
+            helperText="Rango: 15–40 kg/m²"
+            fullWidth
+          />
+          <NumberInput
+            source="target_weight"
+            label={translate("resources.measurement.fields.target_weight", {
+              _: "Peso Corporal Objetivo (kg)",
+            })}
+            validate={validators.targetWeight}
+            slotProps={decimalHtmlInputSlotProps}
+            helperText="Rango: 20–250 kg"
+            fullWidth
+          />
+        </FieldGrid>
       </SectionCard>
 
       {/* Conditional ISAK Level 2 Card: Deborah Kerr (1988) 5-Way Fractionation Measures */}
       {activeProtocolLevel === "level2" && (
         <SectionCard
+          id="measurement-sec-level2"
           title={translate("measurement_form.section_level2", {
             _: "Sección Nivel 2: Perfil Completo Kerr 5 Masas (Cefálico, Tronco & Antebrazo)",
           })}
@@ -709,17 +1037,17 @@ export const MeasurementFormFields = () => {
           accentGold
         >
           <Typography
-            variant="caption"
+            variant="body2"
             sx={{
               display: "block",
               mb: 2,
-              p: 1.2,
-              backgroundColor: "#faf7f2",
-              border: "1px solid rgba(194, 155, 56, 0.45)",
-              borderRadius: "2px",
+              pl: 1.5,
+              py: 0.5,
+              borderLeft: "3px solid #c29b38",
               color: "#775a00",
               fontFamily: "'Inter', sans-serif",
-              fontSize: "12px",
+              fontSize: "12.5px",
+              lineHeight: 1.45,
             }}
           >
             {translate("measurement_form.section_level2_notice", {
@@ -727,359 +1055,282 @@ export const MeasurementFormFields = () => {
             })}
           </Typography>
 
-          <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <NumberInput
-                source="height_sitting"
-                label={translate(
-                  "resources.measurement.fields.height_sitting",
-                  {
-                    _: "Talla Sentado (cm)",
-                  }
-                )}
-                validate={validators.sittingHeight}
-                slotProps={decimalHtmlInputSlotProps}
-                helperText="Rango: 40–160 cm"
-                fullWidth
-              />
-            </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <NumberInput
-                source="prm_head"
-                label={translate("resources.measurement.fields.prm_head", {
-                  _: "Perímetro Cefálico / Cabeza (cm)",
-                })}
-                validate={validators.headPerimeter}
-                slotProps={decimalHtmlInputSlotProps}
-                helperText="Rango: 30–75 cm"
-                fullWidth
-              />
-            </Box>
-          </Box>
-
-          <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <NumberInput
-                source="prm_forearm"
-                label={translate("resources.measurement.fields.prm_forearm", {
-                  _: "Perímetro Antebrazo (cm)",
-                })}
-                validate={validators.forearmPerimeter}
-                slotProps={decimalHtmlInputSlotProps}
-                helperText="Rango: 10–60 cm"
-                fullWidth
-              />
-            </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <NumberInput
-                source="dm_biacromial"
-                label={translate("resources.measurement.fields.dm_biacromial", {
-                  _: "Diámetro Biacromial (cm)",
-                })}
-                validate={validators.trunkBreadth}
-                slotProps={decimalHtmlInputSlotProps}
-                helperText="Rango: 15–65 cm"
-                fullWidth
-              />
-            </Box>
-          </Box>
-
-          <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2 }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <NumberInput
-                source="dm_biiliocristal"
-                label={translate(
-                  "resources.measurement.fields.dm_biiliocristal",
-                  {
-                    _: "Diámetro Biiliocrestal (cm)",
-                  }
-                )}
-                validate={validators.trunkBreadth}
-                slotProps={decimalHtmlInputSlotProps}
-                helperText="Rango: 15–65 cm"
-                fullWidth
-              />
-            </Box>
-            <Box sx={{ flex: 1 }} />
-          </Box>
+          <FieldGrid columns={2} mb={0}>
+            <NumberInput
+              source="height_sitting"
+              label={translate(
+                "resources.measurement.fields.height_sitting",
+                {
+                  _: "Talla Sentado (cm)",
+                }
+              )}
+              validate={validators.sittingHeight}
+              slotProps={decimalHtmlInputSlotProps}
+              helperText="Rango: 40–160 cm"
+              fullWidth
+            />
+            <NumberInput
+              source="prm_head"
+              label={translate("resources.measurement.fields.prm_head", {
+                _: "Perímetro Cefálico / Cabeza (cm)",
+              })}
+              validate={validators.headPerimeter}
+              slotProps={decimalHtmlInputSlotProps}
+              helperText="Rango: 30–75 cm"
+              fullWidth
+            />
+            <NumberInput
+              source="prm_forearm"
+              label={translate("resources.measurement.fields.prm_forearm", {
+                _: "Perímetro Antebrazo (cm)",
+              })}
+              validate={validators.forearmPerimeter}
+              slotProps={decimalHtmlInputSlotProps}
+              helperText="Rango: 10–60 cm"
+              fullWidth
+            />
+            <NumberInput
+              source="dm_biacromial"
+              label={translate("resources.measurement.fields.dm_biacromial", {
+                _: "Diámetro Biacromial (cm)",
+              })}
+              validate={validators.trunkBreadth}
+              slotProps={decimalHtmlInputSlotProps}
+              helperText="Rango: 15–65 cm"
+              fullWidth
+            />
+            <NumberInput
+              source="dm_biiliocristal"
+              label={translate(
+                "resources.measurement.fields.dm_biiliocristal",
+                {
+                  _: "Diámetro Biiliocrestal (cm)",
+                }
+              )}
+              validate={validators.trunkBreadth}
+              slotProps={decimalHtmlInputSlotProps}
+              helperText="Rango: 15–65 cm"
+              fullWidth
+            />
+          </FieldGrid>
         </SectionCard>
       )}
 
       {/* Section B: Skinfolds */}
       <SectionCard
+        id="measurement-sec-b"
         title={translate("measurement_form.section_b", {
           _: "Sección B: Pliegues Cutáneos Caliper (mm)",
         })}
         icon={StraightenIcon}
       >
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_triceps"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_bicep"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_subscapular"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_suprailiac"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_supraspinal"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_abdominal"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_thigh"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_calf"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_chest"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="plg_armpit"
-              validate={validators.skinfold}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
+        <FieldGrid columns={2} mb={0}>
+          <NumberInput
+            source="plg_triceps"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_bicep"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_subscapular"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_suprailiac"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_supraspinal"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_abdominal"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_thigh"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_calf"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_chest"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="plg_armpit"
+            validate={validators.skinfold}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+        </FieldGrid>
       </SectionCard>
 
       {/* Section C: Perimeters */}
       <SectionCard
+        id="measurement-sec-c"
         title={translate("measurement_form.section_c", {
           _: "Sección C: Perímetros Corporales (cm)",
         })}
         icon={FitnessCenterIcon}
       >
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="prm_arm"
-              validate={validators.perimeter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="prm_arm_contracted"
-              validate={validators.perimeter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="prm_wrist"
-              validate={validators.perimeter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="prm_waist"
-              validate={validators.perimeter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="prm_hip"
-              validate={validators.perimeter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="prm_calf"
-              validate={validators.perimeter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="prm_chest"
-              validate={validators.perimeter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="prm_thigh"
-              validate={validators.perimeter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
+        <FieldGrid columns={2} mb={0}>
+          <NumberInput
+            source="prm_arm"
+            validate={validators.perimeter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="prm_arm_contracted"
+            validate={validators.perimeter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="prm_wrist"
+            validate={validators.perimeter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="prm_waist"
+            validate={validators.perimeter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="prm_hip"
+            validate={validators.perimeter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="prm_calf"
+            validate={validators.perimeter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="prm_chest"
+            validate={validators.perimeter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="prm_thigh"
+            validate={validators.perimeter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+        </FieldGrid>
       </SectionCard>
 
       {/* Section D: Diameters */}
       <SectionCard
+        id="measurement-sec-d"
         title={translate("measurement_form.section_d", {
           _: "Sección D: Diámetros Óseos (cm)",
         })}
         icon={StraightenIcon}
       >
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="dm_elbow"
-              validate={validators.diameter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="dm_knee"
-              validate={validators.diameter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="dm_wrist"
-              validate={validators.diameter}
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1 }} />
-        </Box>
+        <FieldGrid columns={2} mb={0}>
+          <NumberInput
+            source="dm_elbow"
+            validate={validators.diameter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="dm_knee"
+            validate={validators.diameter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+          <NumberInput
+            source="dm_wrist"
+            validate={validators.diameter}
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+          />
+        </FieldGrid>
       </SectionCard>
 
       {/* Section E: Somatotype & Coordenadas */}
       <SectionCard
+        id="measurement-sec-e"
         title={translate("measurement_form.section_e", {
           _: "Sección E: Coordenadas & Condición Física",
         })}
         icon={ScienceIcon}
       >
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="x"
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-              helperText="Coordenada X Somatotipo (opcional si calcula automático)"
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="y"
-              slotProps={decimalHtmlInputSlotProps}
-              fullWidth
-              helperText="Coordenada Y Somatotipo (opcional si calcula automático)"
-            />
-          </Box>
-        </Box>
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <NumberInput
-              source="fitness_level"
-              validate={validators.fitnessLevel}
-              slotProps={numericHtmlInputSlotProps}
-              fullWidth
-            />
-          </Box>
-          <Box sx={{ flex: 1 }} />
-        </Box>
+        <FieldGrid columns={2} mb={0}>
+          <NumberInput
+            source="x"
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+            helperText="Coordenada X Somatotipo (opcional si calcula automático)"
+          />
+          <NumberInput
+            source="y"
+            slotProps={decimalHtmlInputSlotProps}
+            fullWidth
+            helperText="Coordenada Y Somatotipo (opcional si calcula automático)"
+          />
+          <NumberInput
+            source="fitness_level"
+            validate={validators.fitnessLevel}
+            slotProps={numericHtmlInputSlotProps}
+            fullWidth
+          />
+        </FieldGrid>
       </SectionCard>
 
       {/* Section F: Exámenes Paraclínicos (Opcionales) */}
       <SectionCard
+        id="measurement-sec-f"
         title={translate("measurement_form.section_f", {
           _: "Sección F: Exámenes Paraclínicos & Laboratorio (Opcionales)",
         })}
         icon={LocalPharmacyIcon}
+        collapsible={isMobile}
+        expanded={paraclinicalsExpanded}
+        onToggle={() => setParaclinicalsOverride(!paraclinicalsExpanded)}
       >
         <Typography
-          variant="caption"
+          variant="body2"
           sx={{
             display: "block",
             mb: 2,
-            p: 1.2,
-            backgroundColor: "#faf7f2",
-            border: "1px dashed rgba(194, 155, 56, 0.6)",
-            borderRadius: "2px",
+            pl: 1.5,
+            py: 0.5,
+            borderLeft: "3px solid #c29b38",
             color: "#775a00",
             fontFamily: "'Inter', sans-serif",
-            fontSize: "12px",
+            fontSize: "12.5px",
+            lineHeight: 1.45,
           }}
         >
           {translate("measurement_form.paraclinicals_notice", {
@@ -1087,119 +1338,87 @@ export const MeasurementFormFields = () => {
           })}
         </Typography>
 
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="blood_pressure"
-              slotProps={codeParaclinicalSlotProps}
-              fullWidth
-              helperText="Presión Arterial (Ej: 120/80 mmHg)"
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="glucose"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Glucosa en ayunas (mg/dL)"
-            />
-          </Box>
-        </Box>
+        <FieldGrid columns={2}>
+          <TextInput
+            source="blood_pressure"
+            slotProps={codeParaclinicalSlotProps}
+            fullWidth
+            helperText="Presión Arterial (Ej: 120/80 mmHg)"
+          />
+          <TextInput
+            source="glucose"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Glucosa en ayunas (mg/dL)"
+          />
+          <TextInput
+            source="hba1c"
+            label="HbA1c (%)"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Hemoglobina Glicosilada (%)"
+          />
+          <TextInput
+            source="hemoglobin"
+            label="Hemoglobina / Hto (g/dL)"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Hemoglobina / Hematocrito (g/dL)"
+          />
+          <TextInput
+            source="cholesterol_total"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Colesterol Total (mg/dL)"
+          />
+          <TextInput
+            source="cholesterol_hdl"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Colesterol HDL (mg/dL)"
+          />
+          <TextInput
+            source="cholesterol_ldl"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Colesterol LDL (mg/dL)"
+          />
+          <TextInput
+            source="triglycerides"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Triglicéridos (mg/dL)"
+          />
+          <TextInput
+            source="creatinine"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Creatinina Sérica (mg/dL)"
+          />
+          <TextInput
+            source="uric_acid"
+            slotProps={decimalParaclinicalSlotProps}
+            fullWidth
+            helperText="Ácido Úrico (mg/dL)"
+          />
+          <TextInput
+            source="t3_t4"
+            label={translate("measurement_form.t3_t4", {
+              _: "T3 / T4 Tiroides",
+            })}
+            slotProps={codeParaclinicalSlotProps}
+            fullWidth
+            helperText="Perfil Tiroideo T3 / T4"
+          />
+        </FieldGrid>
 
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="hba1c"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Hemoglobina Glicosilada (%)"
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="hemoglobin"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Hemoglobina / Hematocrito (g/dL)"
-            />
-          </Box>
-        </Box>
-
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="cholesterol_total"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Colesterol Total (mg/dL)"
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="cholesterol_hdl"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Colesterol HDL (mg/dL)"
-            />
-          </Box>
-        </Box>
-
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="cholesterol_ldl"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Colesterol LDL (mg/dL)"
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="triglycerides"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Triglicéridos (mg/dL)"
-            />
-          </Box>
-        </Box>
-
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="creatinine"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Creatinina Sérica (mg/dL)"
-            />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="uric_acid"
-              slotProps={decimalParaclinicalSlotProps}
-              fullWidth
-              helperText="Ácido Úrico (mg/dL)"
-            />
-          </Box>
-        </Box>
-
-        <Box sx={{ display: { xs: "block", md: "flex" }, gap: 2, mb: 1.5 }}>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <TextInput
-              source="t3_t4"
-              slotProps={codeParaclinicalSlotProps}
-              fullWidth
-              helperText="Perfil Tiroideo T3 / T4"
-            />
-          </Box>
-          <Box sx={{ flex: 1 }} />
-        </Box>
-
-        <Box>
+        <Box sx={{ "& .MuiFormControl-root": { my: 0 } }}>
           <TextInput
             source="paraclinicals_notes"
             fullWidth
             multiline
-            rows={2}
+            minRows={3}
+            maxRows={6}
             helperText="Observaciones e interpretaciones paraclínicas adicionales"
           />
         </Box>

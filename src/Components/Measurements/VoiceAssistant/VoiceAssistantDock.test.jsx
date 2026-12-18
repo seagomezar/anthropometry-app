@@ -304,4 +304,56 @@ describe('VoiceAssistantDock integration with Measurement forms', () => {
     // Value remains at initial mockMeasurement weight (75), NOT mutated to stale 99
     expect(container.querySelector('input[name="weight"]')).toHaveValue(75);
   });
+
+  it('defaults to compact single-row mobile bar when idle and supports expanding/collapsing panels', async () => {
+    setFeatureEnabled('voice_assistant', false);
+    const prevMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query.includes('max-width'),
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    try {
+      const detectCapabilities = vi.fn().mockResolvedValue({
+        hasWebGPU: false,
+        canUseGemma4: false,
+        hasWebSpeech: true,
+        hasMediaDevices: true,
+        hasSpeechSynthesis: false,
+        recommendedEngine: 'webspeech',
+        recommendedDtype: 'q4',
+        modelCached: false,
+      });
+
+      renderInAdmin(
+        <SimpleForm defaultValues={{}}>
+          <VoiceAssistantDock assistantOverrides={{ detectCapabilities }} />
+          <MeasurementFormFields />
+        </SimpleForm>
+      );
+
+      const dock = await screen.findByTestId('voice-assistant-dock');
+      const paper = dock.querySelector('[data-compact-mobile]');
+      expect(paper).toHaveAttribute('data-compact-mobile', 'true');
+
+      // Expanding Progress panel opens full dock and exposes explicit Close panel control
+      fireEvent.click(screen.getByRole('button', { name: /Progreso/i }));
+      await waitFor(() => {
+        expect(paper).toHaveAttribute('data-compact-mobile', 'false');
+      });
+      const closePanelBtn = screen.getByRole('button', { name: /Cerrar panel/i });
+      fireEvent.click(closePanelBtn);
+      await waitFor(() => {
+        expect(paper).toHaveAttribute('data-compact-mobile', 'true');
+      });
+    } finally {
+      window.matchMedia = prevMatchMedia;
+    }
+  });
 });

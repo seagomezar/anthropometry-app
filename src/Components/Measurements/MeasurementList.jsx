@@ -7,20 +7,372 @@ import {
   TextField,
   EditButton,
   DeleteButton,
-  SimpleList,
+  ExportButton,
+  TopToolbar,
   TextInput,
+  RecordContextProvider,
   useTranslate,
   useListContext,
   usePermissions,
   FunctionField,
 } from "react-admin";
 import { SafeList as List } from "../Layout/SafeList";
-import { useMediaQuery, Box, Typography, Paper, Chip, Button } from "@mui/material";
+import { useMediaQuery, Box, Typography, Paper, Button } from "@mui/material";
 import StraightenIcon from "@mui/icons-material/Straighten";
 import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import AnalyticsIcon from "@mui/icons-material/Analytics";
+import EditIcon from "@mui/icons-material/Edit";
+import AddIcon from "@mui/icons-material/Add";
 import { Link as RouterLink } from "react-router-dom";
 import { useFeaturePreferences } from "../../config/features";
+
+const MeasurementListActions = ({ hasCreate = true }) => {
+  const translate = useTranslate();
+
+  return (
+    <TopToolbar
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: 1,
+        p: 0,
+        minHeight: "unset",
+      }}
+    >
+      {hasCreate && (
+        <Button
+          component={RouterLink}
+          to="/measurement/create"
+          variant="contained"
+          size="small"
+          startIcon={<AddIcon aria-hidden="true" fontSize="small" />}
+          sx={{
+            minHeight: { xs: 48, sm: 38 },
+            px: 1.75,
+            backgroundColor: "#1b3b2b",
+            color: "#fcf9f4",
+            fontFamily: "'Inter', sans-serif",
+            fontWeight: 600,
+            fontSize: "13px",
+            textTransform: "none",
+            "&:hover": { backgroundColor: "#032517" },
+          }}
+        >
+          {translate("ra.action.create", { _: "Crear" })}
+        </Button>
+      )}
+      <ExportButton
+        sx={{
+          minHeight: { xs: 48, sm: 38 },
+          px: 1.5,
+          border: "1px solid rgba(3, 37, 23, 0.28)",
+          backgroundColor: "#ffffff",
+          color: "#1b3b2b",
+          fontWeight: 600,
+          "&:hover": { backgroundColor: "rgba(27, 59, 43, 0.06)" },
+        }}
+      />
+    </TopToolbar>
+  );
+};
+
+const MeasurementMobileList = ({ embedded = false }) => {
+  const { data, isPending } = useListContext();
+  const translate = useTranslate();
+  const { isFeatureEnabled } = useFeaturePreferences();
+  const showResults = isFeatureEnabled("results_analytics");
+
+  if (isPending || !Array.isArray(data)) {
+    return null;
+  }
+
+  if (data.length === 0) {
+    return (
+      <Box
+        sx={{
+          p: 2.5,
+          textAlign: "center",
+          backgroundColor: embedded ? "transparent" : "#fcf9f4",
+          border: embedded ? "none" : "1px solid rgba(3, 37, 23, 0.16)",
+          borderRadius: "3px",
+        }}
+      >
+        <Typography
+          variant="subtitle1"
+          sx={{
+            fontFamily: "'EB Garamond', Georgia, serif",
+            fontWeight: 700,
+            color: "#032517",
+          }}
+        >
+          {translate("measurement_list.empty_title", {
+            _: "Sin evaluaciones antropométricas",
+          })}
+        </Typography>
+        <Typography
+          variant="body2"
+          sx={{
+            fontFamily: "'Inter', sans-serif",
+            fontSize: "13px",
+            color: "#424843",
+            mt: 0.5,
+          }}
+        >
+          {translate("measurement_list.empty_desc", {
+            _: "No existen registros de protocolos ISAK capturados en el sistema.",
+          })}
+        </Typography>
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      component="ul"
+      data-testid="measurement-mobile-list"
+      sx={{
+        listStyle: "none",
+        p: 0,
+        m: 0,
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+        display: "flex",
+        flexDirection: "column",
+        gap: embedded ? 0 : 1.5,
+      }}
+    >
+      {data.map((record) => {
+        const metricParts = [];
+        if (record.weight != null && record.weight !== "") {
+          metricParts.push(`${record.weight} kg`);
+        }
+        if (record.height != null && record.height !== "") {
+          metricParts.push(`${record.height} cm`);
+        }
+        const dateSource = record.evaluation_date ? "evaluation_date" : "created_at";
+
+        return (
+          <RecordContextProvider key={record.id} value={record}>
+            <Box
+              component="li"
+              sx={
+                embedded
+                  ? {
+                      py: 1.5,
+                      borderBottom: "1px solid rgba(3, 37, 23, 0.14)",
+                      "&:last-child": { borderBottom: "none", pb: 0.5 },
+                      minWidth: 0,
+                    }
+                  : {
+                      backgroundColor: "#fcf9f4",
+                      border: "1px solid rgba(3, 37, 23, 0.18)",
+                      borderLeft: "4px solid #1b3b2b",
+                      borderRadius: "3px",
+                      p: 1.5,
+                      minWidth: 0,
+                      boxSizing: "border-box",
+                    }
+              }
+            >
+              {/* Primary card body link -> Show view (no nested interactive controls) */}
+              <Box
+                component={RouterLink}
+                to={`/measurement/${record.id}/show`}
+                sx={{
+                  display: "block",
+                  textDecoration: "none",
+                  color: "inherit",
+                  minHeight: 48,
+                  minWidth: 0,
+                  borderRadius: "2px",
+                  "&:focus-visible": {
+                    outline: "2px solid #1b3b2b",
+                    outlineOffset: "2px",
+                  },
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "baseline",
+                    justifyContent: "space-between",
+                    gap: 1,
+                    mb: 0.5,
+                    minWidth: 0,
+                  }}
+                >
+                  <Typography
+                    component="div"
+                    sx={{
+                      fontFamily: "'EB Garamond', Georgia, serif",
+                      fontWeight: 700,
+                      fontSize: "17px",
+                      lineHeight: 1.25,
+                      color: "#032517",
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                      "& span": {
+                        fontFamily: "inherit",
+                        fontWeight: "inherit",
+                        fontSize: "inherit",
+                        color: "inherit",
+                      },
+                    }}
+                  >
+                    <ReferenceField source="user_id" reference="user" link={false} />
+                  </Typography>
+                  <Typography
+                    component="span"
+                    sx={{
+                      fontFamily: "'JetBrains Mono', monospace",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      color: "#775a00",
+                      whiteSpace: "nowrap",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {`Control #${record.control || record.id}`}
+                  </Typography>
+                </Box>
+
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 1,
+                    color: "#424843",
+                    fontSize: "13px",
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {record[dateSource] && (
+                    <Box component="span" sx={{ color: "#424843" }}>
+                      <DateField record={record} source={dateSource} />
+                    </Box>
+                  )}
+                  {metricParts.length > 0 && (
+                    <Box
+                      component="span"
+                      sx={{ fontWeight: 600, color: "#032517" }}
+                    >
+                      {record[dateSource] ? `· ${metricParts.join(" · ")}` : metricParts.join(" · ")}
+                    </Box>
+                  )}
+                </Box>
+
+                {(record.training_period || record.notes) && (
+                  <Box sx={{ mt: 0.75, minWidth: 0 }}>
+                    {record.training_period && (
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontFamily: "'Inter', sans-serif",
+                          fontSize: "12.5px",
+                          fontWeight: 600,
+                          color: "#1b3b2b",
+                          overflowWrap: "anywhere",
+                        }}
+                      >
+                        {record.training_period}
+                      </Typography>
+                    )}
+                    {record.notes && (
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontFamily: "'Inter', sans-serif",
+                          fontSize: "12.5px",
+                          color: "#424843",
+                          lineHeight: 1.4,
+                          mt: 0.25,
+                          overflowWrap: "anywhere",
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
+                        }}
+                      >
+                        {record.notes}
+                      </Typography>
+                    )}
+                  </Box>
+                )}
+              </Box>
+
+              {/* Sibling Action Row (48px touch targets) */}
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 1,
+                  mt: 1.25,
+                  pt: 1,
+                  borderTop: "1px solid rgba(3, 37, 23, 0.1)",
+                }}
+              >
+                {showResults && (
+                  <Button
+                    component={RouterLink}
+                    to={`/results/${record.id}`}
+                    variant="contained"
+                    size="small"
+                    startIcon={<AnalyticsIcon aria-hidden="true" fontSize="small" />}
+                    sx={{
+                      minHeight: 48,
+                      flex: "1 1 140px",
+                      backgroundColor: "#1b3b2b",
+                      color: "#fed269",
+                      fontFamily: "'EB Garamond', Georgia, serif",
+                      fontWeight: 700,
+                      fontSize: "14px",
+                      textTransform: "none",
+                      border: "1px solid #c29b38",
+                      boxShadow: "none",
+                      "&:hover": {
+                        backgroundColor: "#032517",
+                        color: "#fff",
+                      },
+                    }}
+                  >
+                    {translate("myroot.results", { _: "Ver Resultados" })}
+                  </Button>
+                )}
+                <Button
+                  component={RouterLink}
+                  to={`/measurement/${record.id}`}
+                  variant="outlined"
+                  size="small"
+                  startIcon={<EditIcon aria-hidden="true" fontSize="small" />}
+                  sx={{
+                    minHeight: 48,
+                    minWidth: 48,
+                    flex: showResults ? "0 1 auto" : "1 1 100%",
+                    px: 1.75,
+                    borderColor: "#1b3b2b",
+                    color: "#1b3b2b",
+                    backgroundColor: "#ffffff",
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 600,
+                    fontSize: "13px",
+                    textTransform: "none",
+                    "&:hover": { backgroundColor: "rgba(27, 59, 43, 0.06)" },
+                  }}
+                >
+                  {translate("ra.action.edit", { _: "Editar" })}
+                </Button>
+              </Box>
+            </Box>
+          </RecordContextProvider>
+        );
+      })}
+    </Box>
+  );
+};
 
 const MeasurementListHeader = () => {
   const translate = useTranslate();
@@ -33,8 +385,8 @@ const MeasurementListHeader = () => {
     <Paper
       elevation={0}
       sx={{
-        p: { xs: 2, md: 2.5 },
-        mb: 2.5,
+        p: { xs: 1.5, sm: 2, md: 2.5 },
+        mb: { xs: 2, sm: 2.5 },
         width: "100%",
         maxWidth: "100%",
         minWidth: 0,
@@ -47,10 +399,10 @@ const MeasurementListHeader = () => {
         alignItems: "center",
         justifyContent: "space-between",
         flexWrap: "wrap",
-        gap: 2,
+        gap: { xs: 1.5, sm: 2 },
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0, flex: "1 1 240px" }}>
         <Box
           aria-hidden="true"
           sx={{
@@ -66,7 +418,7 @@ const MeasurementListHeader = () => {
             border: "2px solid #c29b38",
           }}
         >
-          <StraightenIcon fontSize="small" />
+          <StraightenIcon aria-hidden="true" fontSize="small" />
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography
@@ -86,15 +438,14 @@ const MeasurementListHeader = () => {
             })}
           </Typography>
           <Typography
-            variant="caption"
+            variant="body2"
             sx={{
               fontFamily: "'Inter', sans-serif",
               color: "#424843",
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              fontSize: "11px",
+              fontSize: "13px",
+              lineHeight: 1.4,
               display: "block",
-              mt: 0.3,
+              mt: 0.35,
               overflowWrap: "anywhere",
             }}
           >
@@ -105,57 +456,53 @@ const MeasurementListHeader = () => {
         </Box>
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: { xs: "column", sm: "row" },
+          alignItems: { xs: "flex-start", sm: "center" },
+          gap: { xs: 0.5, sm: 2 },
+          minWidth: 0,
+          maxWidth: "100%",
+        }}
+      >
         {isNutritionist && (
-          <Chip
-            icon={<LocalPharmacyIcon fontSize="small" sx={{ color: "#1b3b2b !important", flexShrink: 0 }} />}
-            label={translate("auth.specialist_assigned", {
-              _: "Asignado a su consulta profesional",
-            })}
-            size="small"
+          <Typography
+            variant="body2"
             sx={{
-              maxWidth: "100%",
-              height: "auto",
-              py: 0.4,
-              backgroundColor: "rgba(27, 59, 43, 0.08)",
-              border: "1px solid rgba(27, 59, 43, 0.3)",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 0.6,
               color: "#1b3b2b",
               fontFamily: "'Inter', sans-serif",
               fontWeight: 600,
-              fontSize: "11.5px",
-              "& .MuiChip-label": {
-                whiteSpace: "normal",
-                overflowWrap: "anywhere",
-                display: "block",
-                py: 0.2,
-              },
+              fontSize: "12.5px",
+              overflowWrap: "anywhere",
             }}
-          />
+          >
+            <LocalPharmacyIcon aria-hidden="true" sx={{ fontSize: 16, color: "#1b3b2b", flexShrink: 0 }} />
+            {translate("auth.specialist_assigned", {
+              _: "Asignado a su consulta profesional",
+            })}
+          </Typography>
         )}
-        <Chip
-          label={translate("measurement_list.total_evaluations", {
+        <Typography
+          variant="body2"
+          sx={{
+            pl: { xs: 0, sm: 1.5 },
+            borderLeft: { xs: "none", sm: "2px solid #c29b38" },
+            color: "#775a00",
+            fontFamily: "'JetBrains Mono', monospace",
+            fontWeight: 700,
+            fontSize: "12.5px",
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {translate("measurement_list.total_evaluations", {
             count,
             _: `Evaluaciones Totales: ${count}`,
           })}
-          size="small"
-          sx={{
-            maxWidth: "100%",
-            height: "auto",
-            backgroundColor: "rgba(194, 155, 56, 0.15)",
-            color: "#775a00",
-            border: "1px solid rgba(194, 155, 56, 0.4)",
-            fontFamily: "'JetBrains Mono', monospace",
-            fontWeight: 700,
-            fontSize: "12px",
-            px: 1,
-            py: 0.5,
-            borderRadius: "2px",
-            "& .MuiChip-label": {
-              whiteSpace: "normal",
-              overflowWrap: "anywhere",
-            },
-          }}
-        />
+        </Typography>
       </Box>
     </Paper>
   );
@@ -194,22 +541,21 @@ const MeasurementListLedgerFooter = () => {
           _: "Registro Oficial del Cuaderno Antropométrico • Folio de Archivo Activo",
         })}
       </Typography>
-      <Chip
-        label={translate("measurement_list.active_entries", {
-          count,
-          _: `Total Registrados: ${count}`,
-        })}
-        size="small"
+      <Typography
+        variant="body2"
         sx={{
           fontFamily: "'JetBrains Mono', monospace",
           fontWeight: 700,
-          fontSize: "11.5px",
-          backgroundColor: "#fff",
-          border: "1px solid rgba(27, 59, 43, 0.3)",
+          fontSize: "12px",
           color: "#032517",
-          borderRadius: "2px",
+          fontVariantNumeric: "tabular-nums",
         }}
-      />
+      >
+        {translate("measurement_list.active_entries", {
+          count,
+          _: `Total Registrados: ${count}`,
+        })}
+      </Typography>
     </Box>
   );
 };
@@ -241,6 +587,7 @@ export const MeasurementList = (props) => {
             backgroundColor: "#fcf9f4",
             borderRadius: "2px",
             fontFamily: "'Inter', sans-serif",
+            minHeight: { xs: 48, sm: "auto" },
             "& fieldset": {
               borderColor: "rgba(3, 37, 23, 0.25)",
             },
@@ -250,6 +597,9 @@ export const MeasurementList = (props) => {
             "&.Mui-focused fieldset": {
               borderColor: "#c29b38",
             },
+          },
+          "& .MuiInputBase-input": {
+            fontSize: { xs: "16px", sm: "0.95rem" },
           },
         }}
       />,
@@ -267,7 +617,7 @@ export const MeasurementList = (props) => {
   return (
     <Box
       sx={{
-        p: embedded ? 0 : { xs: 1, sm: 2 },
+        p: embedded ? 0 : { xs: 0.5, sm: 2 },
         width: "100%",
         maxWidth: "100%",
         minWidth: 0,
@@ -277,55 +627,33 @@ export const MeasurementList = (props) => {
       <List
         {...listProps}
         hasCreate={embedded ? false : listProps.hasCreate}
-        filters={measurementFilters}
+        actions={
+          embedded
+            ? false
+            : listProps.actions ?? (
+                <MeasurementListActions hasCreate={listProps.hasCreate !== false} />
+              )
+        }
+        filters={embedded ? undefined : measurementFilters}
         filter={mergedFilter}
         component="div"
       >
         {!embedded && <MeasurementListHeader />}
         {isSmall ? (
-          <SimpleList
-            sx={{
-              width: "100%",
-              maxWidth: "100%",
-              minWidth: 0,
-              "& .MuiListItemText-root": {
-                minWidth: 0,
-                overflowWrap: "anywhere",
-                wordBreak: "break-word",
-              },
-            }}
-            primaryText={() => (
-              <ReferenceField source="user_id" reference="user" link={false} />
-            )}
-            secondaryText={(record) =>
-              `Control #${record.control || record.id} • ${record.weight || 0} kg, ${record.height || 0} cm`
-            }
-            tertiaryText={(record) => (
-              <DateField record={record} source="created_at" />
-            )}
-            rowStyle={() => ({
-              backgroundColor: "#fcf9f4",
-              border: "1px solid rgba(3, 37, 23, 0.18)",
-              borderLeft: "4px solid #1b3b2b",
-              borderRadius: "3px",
-              margin: "10px 0",
-              padding: "12px 14px",
-              boxShadow: "0 1px 4px rgba(27, 59, 43, 0.05)",
-            })}
-            linkType="show"
-          />
+          <MeasurementMobileList embedded={embedded} />
         ) : (
-          <Paper
-            elevation={0}
+          <Box
+            component={embedded ? "div" : Paper}
+            {...(embedded ? {} : { elevation: 0 })}
             sx={{
               width: "100%",
               maxWidth: "100%",
               boxSizing: "border-box",
-              border: "2px solid #1b3b2b",
+              border: embedded ? "1px solid rgba(3, 37, 23, 0.14)" : "2px solid #1b3b2b",
               borderRadius: "3px",
               overflow: "hidden",
               backgroundColor: "#fff",
-              boxShadow: "0 2px 10px rgba(27, 59, 43, 0.08)",
+              boxShadow: embedded ? "none" : "0 2px 10px rgba(27, 59, 43, 0.08)",
             }}
           >
             <Box
@@ -472,8 +800,8 @@ export const MeasurementList = (props) => {
               <DeleteButton className="delete-button" />
             </Datagrid>
           </Box>
-          <MeasurementListLedgerFooter />
-        </Paper>
+          {!embedded && <MeasurementListLedgerFooter />}
+        </Box>
         )}
       </List>
     </Box>
