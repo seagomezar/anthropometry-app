@@ -488,7 +488,7 @@ export const NutritionistList = () => {
                   "& .MuiTableRow-root:nth-of-type(even)": {
                     backgroundColor: "#faf7f2",
                   },
-                  "& .column-id span": {
+                  "& .MuiTableCell-body.column-id span": {
                     display: "inline-block",
                     fontFamily: "'JetBrains Mono', monospace",
                     fontWeight: 700,
@@ -501,7 +501,7 @@ export const NutritionistList = () => {
                     borderRadius: "1px",
                     color: "#032517",
                   },
-                  "& .column-phone, & .column-created_at, & .column-updated_at": {
+                  "& .MuiTableCell-body.column-phone, & .MuiTableCell-body.column-created_at, & .MuiTableCell-body.column-updated_at": {
                     fontFamily: "'JetBrains Mono', monospace",
                     fontSize: "12.5px",
                   },
