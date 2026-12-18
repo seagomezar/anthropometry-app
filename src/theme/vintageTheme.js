@@ -137,8 +137,12 @@ export const vintageTheme = createTheme({
         select: {
           '@media (max-width: 600px), (pointer: coarse)': {
             fontSize: '1rem',
+            minHeight: '48px',
+            boxSizing: 'border-box',
             display: 'flex',
             alignItems: 'center',
+            paddingTop: 12,
+            paddingBottom: 12,
           },
         },
       },

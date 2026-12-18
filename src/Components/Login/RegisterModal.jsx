@@ -403,6 +403,16 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
               value={form.isak_certification}
               onChange={updateField('isak_certification')}
               disabled={submitting}
+              sx={{
+                '& .MuiSelect-select': {
+                  '@media (max-width: 600px), (pointer: coarse)': {
+                    minHeight: '48px',
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    alignItems: 'center',
+                  },
+                },
+              }}
             >
               <MenuItem value="">
                 {translate('register_modal.isak_none', {
