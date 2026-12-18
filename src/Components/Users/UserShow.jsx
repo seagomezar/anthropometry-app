@@ -16,7 +16,6 @@ import {
   CardContent,
   Avatar,
   Box,
-  Chip,
   Divider,
   Paper,
   Button,
@@ -34,13 +33,14 @@ import AnalyticsIcon from '@mui/icons-material/Analytics';
 import FolderSharedIcon from '@mui/icons-material/FolderShared';
 import ShieldIcon from '@mui/icons-material/Shield';
 import PostAddIcon from '@mui/icons-material/PostAdd';
+import EditIcon from '@mui/icons-material/Edit';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { MeasurementList } from '../Measurements/MeasurementList';
 import LineChartField from '../LineChartField/LineChartField';
 import ResultsFieldChart from '../Results/ResultsFieldChart';
 import { useFeaturePreferences } from '../../config/features';
-import { formatUserGender, isMaleUserGender } from './UserList';
+import { formatUserGender } from './UserList';
 
 const ISO_CALENDAR_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -89,7 +89,11 @@ const UserHeaderCard = () => {
   if (!record) return null;
 
   const initials = `${record.firstname ? record.firstname[0] : ''}${record.lastname ? record.lastname[0] : ''}`.toUpperCase();
-  const isMale = isMaleUserGender(record.gender);
+  const genderLabel = formatUserGender(record.gender, translate);
+  const dossierSubtitle = translate('user_show.dossier_title', {
+    id: record.id,
+    _: `Expediente del atleta · ID #${record.id}`,
+  }).replace(/\s*—\s*/g, ' · ');
 
   return (
     <Paper
@@ -105,29 +109,31 @@ const UserHeaderCard = () => {
         border: '1px solid rgba(3, 37, 23, 0.2)',
         borderTop: '4px solid #1b3b2b',
         display: 'flex',
-        alignItems: 'center',
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: { xs: 'stretch', sm: 'center' },
         gap: { xs: 2, sm: 3 },
         flexWrap: 'wrap',
       }}
     >
-      <Avatar
-        sx={{
-          width: { xs: 60, sm: 76 },
-          height: { xs: 60, sm: 76 },
-          flexShrink: 0,
-          bgcolor: '#1b3b2b',
-          color: '#fed269',
-          border: '2px solid #c29b38',
-          fontSize: { xs: '1.45rem', sm: '1.8rem' },
-          fontWeight: 700,
-          fontFamily: "'EB Garamond', serif",
-        }}
-      >
-        {initials || <PersonIcon fontSize="large" />}
-      </Avatar>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.75, sm: 2.5 }, flexGrow: 1, minWidth: 0 }}>
+        <Avatar
+          aria-hidden="true"
+          sx={{
+            width: { xs: 56, sm: 72 },
+            height: { xs: 56, sm: 72 },
+            flexShrink: 0,
+            bgcolor: '#1b3b2b',
+            color: '#fed269',
+            border: '2px solid #c29b38',
+            fontSize: { xs: '1.35rem', sm: '1.75rem' },
+            fontWeight: 700,
+            fontFamily: "'EB Garamond', serif",
+          }}
+        >
+          {initials || <PersonIcon fontSize="large" />}
+        </Avatar>
 
-      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.5, flexWrap: 'wrap', minWidth: 0 }}>
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
           <Typography
             variant="h4"
             sx={{
@@ -141,92 +147,87 @@ const UserHeaderCard = () => {
           >
             {record.firstname} {record.lastname}
           </Typography>
-          <Chip
-            icon={<WcIcon style={{ color: '#775a00' }} />}
-            label={isMale ? translate('myroot.male') : translate('myroot.female')}
-            size="small"
+
+          <Typography
+            variant="body2"
             sx={{
-              bgcolor: 'rgba(194, 155, 56, 0.15)',
+              fontFamily: "'JetBrains Mono', monospace",
               color: '#775a00',
+              fontSize: '12px',
               fontWeight: 600,
-              border: '1px solid rgba(194, 155, 56, 0.3)',
+              mt: 0.4,
+              mb: 1,
+              overflowWrap: 'anywhere',
             }}
-          />
-        </Box>
+          >
+            {genderLabel !== '—' ? `${genderLabel} · ${dossierSubtitle}` : dossierSubtitle}
+          </Typography>
 
-        <Typography
-          variant="caption"
-          sx={{
-            fontFamily: "'JetBrains Mono', monospace",
-            color: '#775a00',
-            letterSpacing: '0.1em',
-            display: 'block',
-            mb: 1,
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {translate('user_show.dossier_title', {
-            id: record.id,
-            _: `EXPEDIENTE DEL ATLETA / PACIENTE — ID #${record.id}`,
-          })}
-        </Typography>
-
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.25, sm: 2.5 }, flexWrap: 'wrap', minWidth: 0 }}>
-          {record.email && (
-            <Box
-              component="span"
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                fontSize: '13px',
-                color: '#424843',
-                minWidth: 0,
-                maxWidth: '100%',
-                overflowWrap: 'anywhere',
-                wordBreak: 'break-word',
-              }}
-            >
-              <EmailIcon fontSize="small" sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {record.email}
-            </Box>
-          )}
-          {record.phone && (
-            <Box
-              component="span"
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                fontSize: '13px',
-                color: '#424843',
-                minWidth: 0,
-                maxWidth: '100%',
-                overflowWrap: 'anywhere',
-              }}
-            >
-              <PhoneIcon fontSize="small" sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {record.phone}
-            </Box>
-          )}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2.5 }, flexWrap: 'wrap', minWidth: 0 }}>
+            {record.email && (
+              <Box
+                component="span"
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13.5px',
+                  color: '#424843',
+                  minWidth: 0,
+                  maxWidth: '100%',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
+                }}
+              >
+                <EmailIcon aria-hidden="true" fontSize="small" sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {record.email}
+              </Box>
+            )}
+            {record.phone && (
+              <Box
+                component="span"
+                sx={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '13.5px',
+                  color: '#424843',
+                  minWidth: 0,
+                  maxWidth: '100%',
+                  overflowWrap: 'anywhere',
+                }}
+              >
+                <PhoneIcon aria-hidden="true" fontSize="small" sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {record.phone}
+              </Box>
+            )}
+          </Box>
         </Box>
       </Box>
 
-      {isFeatureEnabled('measurement') && (
-        <Box sx={{ ml: { xs: 0, sm: 'auto' }, width: { xs: '100%', sm: 'auto' } }}>
+      <Box
+        sx={{
+          ml: { xs: 0, sm: 'auto' },
+          width: { xs: '100%', sm: 'auto' },
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: 1,
+        }}
+      >
+        {isFeatureEnabled('measurement') && (
           <Button
             variant="contained"
             component={RouterLink}
             to={`/measurement/create?user_id=${record.id}`}
-            startIcon={<PostAddIcon />}
+            startIcon={<PostAddIcon aria-hidden="true" />}
             sx={{
               width: { xs: '100%', sm: 'auto' },
-              minHeight: 38,
+              minHeight: { xs: 48, sm: 40 },
               backgroundColor: '#1b3b2b',
               color: '#fed269',
               fontFamily: "'EB Garamond', Georgia, serif",
               fontWeight: 700,
-              fontSize: '15px',
+              fontSize: '15.5px',
               border: '1px solid #c29b38',
-              px: 2,
+              px: 2.25,
               py: 0.8,
               boxShadow: '0 2px 6px rgba(27, 59, 43, 0.2)',
               '&:hover': { backgroundColor: '#032517', color: '#fff' },
@@ -234,8 +235,28 @@ const UserHeaderCard = () => {
           >
             {translate('user_show.new_measurement_btn', { _: 'Nueva Medición' })}
           </Button>
-        </Box>
-      )}
+        )}
+        <Button
+          variant="outlined"
+          component={RouterLink}
+          to={`/user/${record.id}`}
+          startIcon={<EditIcon aria-hidden="true" />}
+          sx={{
+            width: { xs: '100%', sm: 'auto' },
+            minHeight: { xs: 48, sm: 40 },
+            borderColor: 'rgba(3, 37, 23, 0.35)',
+            color: '#1b3b2b',
+            backgroundColor: '#fff',
+            fontFamily: "'Inter', sans-serif",
+            fontWeight: 600,
+            fontSize: '13.5px',
+            px: 2,
+            '&:hover': { backgroundColor: 'rgba(27, 59, 43, 0.05)', borderColor: '#032517' },
+          }}
+        >
+          {translate('ra.action.edit', { _: 'Editar' })}
+        </Button>
+      </Box>
     </Paper>
   );
 };
@@ -264,18 +285,18 @@ const UserShowView = () => {
 
   if (isUnauthorized) {
     return (
-      <Box sx={{ p: 4, maxWidth: 600, margin: '40px auto', textAlign: 'center' }}>
+      <Box sx={{ p: { xs: 1.5, sm: 4 }, maxWidth: 600, margin: { xs: '20px auto', sm: '40px auto' }, textAlign: 'center' }}>
         <Paper
           role="alert"
           elevation={0}
           sx={{
-            p: 4,
+            p: { xs: 2.5, sm: 4 },
             border: '3px double #ba1a1a',
             borderRadius: '2px',
             backgroundColor: '#fffaf9',
           }}
         >
-          <ShieldIcon sx={{ fontSize: 56, color: '#ba1a1a', mb: 1.5 }} />
+          <ShieldIcon aria-hidden="true" sx={{ fontSize: 56, color: '#ba1a1a', mb: 1.5 }} />
           <Typography
             variant="h5"
             sx={{
@@ -302,8 +323,11 @@ const UserShowView = () => {
           </Typography>
           <Button
             variant="contained"
-            href="#/user"
+            component={RouterLink}
+            to="/user"
             sx={{
+              width: { xs: '100%', sm: 'auto' },
+              minHeight: { xs: 48, sm: 42 },
               backgroundColor: '#1b3b2b',
               color: '#fcf9f4',
               fontFamily: "'EB Garamond', serif",
@@ -322,13 +346,13 @@ const UserShowView = () => {
   return (
     <Box
       sx={{
-        p: { xs: 1, sm: 2, md: 3 },
+        p: { xs: 0.75, sm: 2, md: 3 },
         width: '100%',
         maxWidth: 1200,
         minWidth: 0,
         boxSizing: 'border-box',
         margin: '0 auto',
-        overflowX: 'hidden',
+        overflowX: 'clip',
       }}
     >
       <UserHeaderCard />
@@ -350,11 +374,11 @@ const UserShowView = () => {
           >
             <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
               <Typography variant="h6" sx={{ fontFamily: "'EB Garamond', serif", fontWeight: 700, mb: 1.5, color: '#032517', display: 'flex', alignItems: 'center', gap: 1 }}>
-                <FolderSharedIcon sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {translate('user_show.personal_data', { _: 'Datos Personales' })}
+                <FolderSharedIcon aria-hidden="true" sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {translate('user_show.personal_data', { _: 'Datos Personales' })}
               </Typography>
               <Divider sx={{ mb: 2, borderColor: 'rgba(3, 37, 23, 0.1)' }} />
               <Grid container spacing={2}>
-                <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
+                <Grid size={{ xs: 6 }} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600 }}>
                     {translate('resources.user.fields.firstname')}
                   </Typography>
@@ -362,7 +386,7 @@ const UserShowView = () => {
                     <TextField source="firstname" />
                   </Box>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
+                <Grid size={{ xs: 6 }} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600 }}>
                     {translate('resources.user.fields.lastname')}
                   </Typography>
@@ -370,9 +394,9 @@ const UserShowView = () => {
                     <TextField source="lastname" />
                   </Box>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
+                <Grid size={{ xs: 6 }} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <CakeIcon fontSize="inherit" /> {translate('resources.user.fields.birthday')}
+                    <CakeIcon aria-hidden="true" fontSize="inherit" /> {translate('resources.user.fields.birthday')}
                   </Typography>
                   <Box sx={{ mt: 0.5, fontFamily: "'JetBrains Mono', monospace", fontVariantNumeric: 'tabular-nums' }}>
                     <FunctionField
@@ -381,9 +405,9 @@ const UserShowView = () => {
                     />
                   </Box>
                 </Grid>
-                <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
+                <Grid size={{ xs: 6 }} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <WcIcon fontSize="inherit" /> {translate('resources.user.fields.gender')}
+                    <WcIcon aria-hidden="true" fontSize="inherit" /> {translate('resources.user.fields.gender')}
                   </Typography>
                   <Box sx={{ mt: 0.5 }}>
                     <FunctionField
@@ -413,13 +437,13 @@ const UserShowView = () => {
           >
             <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
               <Typography variant="h6" sx={{ fontFamily: "'EB Garamond', serif", fontWeight: 700, mb: 1.5, color: '#032517', display: 'flex', alignItems: 'center', gap: 1 }}>
-                <LocalPharmacyIcon sx={{ color: '#c29b38', flexShrink: 0 }} /> {translate('user_show.contact_assignment', { _: 'Contacto & Asignación' })}
+                <LocalPharmacyIcon aria-hidden="true" sx={{ color: '#c29b38', flexShrink: 0 }} /> {translate('user_show.contact_assignment', { _: 'Contacto & Asignación' })}
               </Typography>
               <Divider sx={{ mb: 2, borderColor: 'rgba(3, 37, 23, 0.1)' }} />
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <EmailIcon fontSize="inherit" /> {translate('resources.user.fields.email')}
+                    <EmailIcon aria-hidden="true" fontSize="inherit" /> {translate('resources.user.fields.email')}
                   </Typography>
                   <Box sx={{ mt: 0.5, minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                     <TextField source="email" />
@@ -427,7 +451,7 @@ const UserShowView = () => {
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <PhoneIcon fontSize="inherit" /> {translate('resources.user.fields.phone')}
+                    <PhoneIcon aria-hidden="true" fontSize="inherit" /> {translate('resources.user.fields.phone')}
                   </Typography>
                   <Box sx={{ mt: 0.5, minWidth: 0, overflowWrap: 'anywhere' }}>
                     <TextField source="phone" />
@@ -435,7 +459,7 @@ const UserShowView = () => {
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
                   <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <HomeIcon fontSize="inherit" /> {translate('resources.user.fields.address')}
+                    <HomeIcon aria-hidden="true" fontSize="inherit" /> {translate('resources.user.fields.address')}
                   </Typography>
                   <Box sx={{ mt: 0.5, minWidth: 0, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                     <TextField source="address" />
@@ -444,7 +468,7 @@ const UserShowView = () => {
                 {isFeatureEnabled('nutritionist') && (
                   <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
                     <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <LocalPharmacyIcon fontSize="inherit" /> {translate('resources.user.fields.nutritionist')}
+                      <LocalPharmacyIcon aria-hidden="true" fontSize="inherit" /> {translate('resources.user.fields.nutritionist')}
                     </Typography>
                     <Box
                       sx={{
@@ -454,7 +478,7 @@ const UserShowView = () => {
                         '& a': {
                           display: 'inline-flex',
                           alignItems: 'center',
-                          minHeight: 36,
+                          minHeight: { xs: 48, sm: 36 },
                         },
                       }}
                     >
@@ -471,57 +495,65 @@ const UserShowView = () => {
         </Grid>
       </Grid>
 
-      {/* Measurements Card - only if measurement feature enabled */}
+      {/* Measurements Section - flat container to avoid card-in-card nesting with embedded MeasurementList */}
       {isFeatureEnabled('measurement') && (
-        <Paper
+        <Box
+          component="section"
           sx={{
-            p: { xs: 1.5, sm: 2.5, md: 3 },
             mb: 3,
             width: '100%',
             maxWidth: '100%',
             minWidth: 0,
             boxSizing: 'border-box',
-            overflow: 'hidden',
-            borderRadius: 1,
-            border: '1px solid rgba(3, 37, 23, 0.15)',
-            backgroundColor: '#fff',
           }}
         >
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5, flexWrap: 'wrap', gap: 1, minWidth: 0 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              justifyContent: 'space-between',
+              alignItems: { xs: 'stretch', sm: 'center' },
+              mb: 1.5,
+              gap: 1.25,
+              minWidth: 0,
+            }}
+          >
             <Typography variant="h6" sx={{ fontFamily: "'EB Garamond', serif", fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1, color: '#032517', minWidth: 0, overflowWrap: 'anywhere' }}>
-              <StraightenIcon sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {translate('user_show.evaluation_history', { _: 'Historial de Evaluaciones Antropométricas' })}
+              <StraightenIcon aria-hidden="true" sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {translate('user_show.evaluation_history', { _: 'Historial de Evaluaciones Antropométricas' })}
             </Typography>
             <Button
               variant="outlined"
               component={RouterLink}
               to={`/measurement/create?user_id=${record.id}`}
-              startIcon={<PostAddIcon />}
+              startIcon={<PostAddIcon aria-hidden="true" />}
               size="small"
               sx={{
-                minHeight: 36,
+                width: { xs: '100%', sm: 'auto' },
+                minHeight: { xs: 48, sm: 38 },
                 borderColor: '#1b3b2b',
                 color: '#1b3b2b',
+                backgroundColor: '#fff',
                 fontFamily: "'Inter', sans-serif",
                 fontWeight: 600,
-                fontSize: '13px',
+                fontSize: '13.5px',
                 textTransform: 'none',
                 '&:hover': { backgroundColor: 'rgba(27, 59, 43, 0.05)', borderColor: '#032517' },
               }}
             >
-              {translate('user_show.new_measurement_btn', { _: '+ Registrar Medición' })}
+              {translate('user_show.new_measurement_btn', { _: 'Nueva Medición' })}
             </Button>
           </Box>
-          <Divider sx={{ mb: 2, borderColor: 'rgba(3, 37, 23, 0.1)' }} />
+          <Divider sx={{ mb: 2, borderColor: 'rgba(3, 37, 23, 0.14)' }} />
           <MeasurementList resource="measurement" filter={{ user_id: record.id }} embedded />
-        </Paper>
+        </Box>
       )}
 
-      {/* Analytics & Progress Charts - only if results_analytics feature enabled */}
+      {/* Analytics & Progress Charts - single-level Paper cards (chart wrappers render flat) */}
       {isFeatureEnabled('results_analytics') && (
         <>
           <Paper
             sx={{
-              p: { xs: 1.5, sm: 2.5, md: 3 },
+              p: { xs: 1.75, sm: 2.5, md: 3 },
               mb: 3,
               width: '100%',
               maxWidth: '100%',
@@ -534,7 +566,7 @@ const UserShowView = () => {
             }}
           >
             <Typography variant="h6" sx={{ fontFamily: "'EB Garamond', serif", fontWeight: 700, mb: 1.5, display: 'flex', alignItems: 'center', gap: 1, color: '#032517', overflowWrap: 'anywhere' }}>
-              <TimelineIcon sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {translate('user_show.body_comp_progression', { _: 'Progresión de Composición Corporal' })}
+              <TimelineIcon aria-hidden="true" sx={{ color: '#1b3b2b', flexShrink: 0 }} /> {translate('user_show.body_comp_progression', { _: 'Progresión de Composición Corporal' })}
             </Typography>
             <Divider sx={{ mb: 2, borderColor: 'rgba(3, 37, 23, 0.1)' }} />
             <LineChartField source="id" label="" />
@@ -542,7 +574,7 @@ const UserShowView = () => {
 
           <Paper
             sx={{
-              p: { xs: 1.5, sm: 2.5, md: 3 },
+              p: { xs: 1.75, sm: 2.5, md: 3 },
               width: '100%',
               maxWidth: '100%',
               minWidth: 0,
@@ -554,7 +586,7 @@ const UserShowView = () => {
             }}
           >
             <Typography variant="h6" sx={{ fontFamily: "'EB Garamond', serif", fontWeight: 700, mb: 1.5, display: 'flex', alignItems: 'center', gap: 1, color: '#032517', overflowWrap: 'anywhere' }}>
-              <AnalyticsIcon sx={{ color: '#c29b38', flexShrink: 0 }} /> {translate('user_show.somatotype_chart', { _: 'Gráfico de Somatotipo' })}
+              <AnalyticsIcon aria-hidden="true" sx={{ color: '#c29b38', flexShrink: 0 }} /> {translate('user_show.somatotype_chart', { _: 'Gráfico de Somatotipo' })}
             </Typography>
             <Divider sx={{ mb: 2, borderColor: 'rgba(3, 37, 23, 0.1)' }} />
             <ResultsFieldChart source="id" />
@@ -568,6 +600,7 @@ const UserShowView = () => {
 export const UserShow = (props) => {
   return (
     <Show
+      actions={false}
       component="div"
       sx={{
         width: '100%',

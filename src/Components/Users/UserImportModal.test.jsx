@@ -157,4 +157,22 @@ Andrés,Pino,andres@ejemplo.com,3000000001,M,,Bogotá,`;
     fetchSpy.mockRestore();
     window.localStorage.removeItem('anthropometry_jwt');
   });
+
+  it('renders dialog fullScreen on mobile viewports (<= 599px)', () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query) => ({
+      matches: query.includes('max-width:599.95px'),
+      media: query,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    render(<UserImportModal open={true} onClose={vi.fn()} />);
+    expect(document.querySelector('.MuiDialog-paperFullScreen')).toBeInTheDocument();
+
+    window.matchMedia = originalMatchMedia;
+  });
 });

@@ -255,4 +255,40 @@ describe('Nutritionist CRUD Module & DataProvider Wildcard Formatting', () => {
     expect(domWarnings).toHaveLength(0);
     consoleErrorSpy.mockRestore();
   });
+
+  it('NutritionistList exposes a single create link without duplicate CreateButton FABs', async () => {
+    const { container } = render(
+      <AdminContext
+        dataProvider={{
+          getList: async () => ({
+            data: [
+              {
+                id: 1,
+                firstname: 'Laura',
+                lastname: 'Gómez',
+                email: 'laura@atelier.com',
+                phone: '',
+                address: 'Calle 100',
+                created_at: '2026-01-15',
+                updated_at: '2026-01-15',
+              },
+            ],
+            total: 1,
+          }),
+        }}
+        i18nProvider={i18nProvider}
+      >
+        <ThemeProvider theme={theme}>
+          <ResourceContextProvider value="nutritionist">
+            <NutritionistList />
+          </ResourceContextProvider>
+        </ThemeProvider>
+      </AdminContext>
+    );
+
+    expect(await screen.findByText('Laura')).toBeInTheDocument();
+    const createLinks = screen.getAllByRole('link', { name: /Nuevo Especialista|Crear/i });
+    expect(createLinks).toHaveLength(1);
+    expect(container.querySelector('.RaCreateButton-floating')).not.toBeInTheDocument();
+  });
 });

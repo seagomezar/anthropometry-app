@@ -6,6 +6,7 @@ import {
   ReferenceInput,
   TextInput,
   Create,
+  SaveButton,
   useTranslate,
   SelectInput,
   usePermissions,
@@ -18,6 +19,50 @@ import { createMeasurementValidators } from "../Measurements/MeasurementFormFiel
 const decimalInputSlotProps = {
   htmlInput: { inputMode: "decimal" },
 };
+
+const responsiveFieldRowSx = {
+  display: "flex",
+  flexDirection: { xs: "column", md: "row" },
+  width: "100%",
+  gap: { xs: 1.5, md: 2 },
+  mb: { xs: 1.5, md: 0 },
+};
+
+const responsiveFormSx = {
+  width: "100%",
+  maxWidth: "100%",
+  minWidth: 0,
+  boxSizing: "border-box",
+  backgroundColor: "#fff",
+  border: "1px solid rgba(3, 37, 23, 0.16)",
+  borderLeft: "4px solid #1b3b2b",
+  borderRadius: "2px",
+  p: { xs: 2, sm: 3 },
+  "& .MuiInputBase-input, & .MuiSelect-select": {
+    fontSize: { xs: "16px", sm: "0.9375rem" },
+  },
+};
+
+const UserCreateToolbar = () => (
+  <Box
+    sx={{
+      mt: 2.5,
+      pt: 2,
+      width: "100%",
+      borderTop: "1px solid rgba(3, 37, 23, 0.14)",
+      display: "flex",
+      justifyContent: { xs: "stretch", sm: "flex-start" },
+    }}
+  >
+    <SaveButton
+      sx={{
+        width: { xs: "100%", sm: "auto" },
+        minHeight: { xs: 48, sm: 42 },
+        px: 3.5,
+      }}
+    />
+  </Box>
+);
 
 export const UserCreate = (props) => {
   const translate = useTranslate();
@@ -46,7 +91,7 @@ export const UserCreate = (props) => {
   return (
     <Box
       sx={{
-        p: { xs: 1, sm: 3 },
+        p: { xs: 0.75, sm: 3 },
         width: "100%",
         maxWidth: 800,
         minWidth: 0,
@@ -57,8 +102,8 @@ export const UserCreate = (props) => {
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 2, md: 2.5 },
-          mb: 3,
+          p: { xs: 1.75, sm: 2.5 },
+          mb: { xs: 2, sm: 3 },
           width: "100%",
           maxWidth: "100%",
           minWidth: 0,
@@ -69,13 +114,14 @@ export const UserCreate = (props) => {
           borderRadius: "2px",
           display: "flex",
           alignItems: "center",
-          gap: 2,
+          gap: 1.75,
         }}
       >
         <Box
+          aria-hidden="true"
           sx={{
-            width: 48,
-            height: 48,
+            width: { xs: 42, sm: 48 },
+            height: { xs: 42, sm: 48 },
             flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
@@ -86,7 +132,7 @@ export const UserCreate = (props) => {
             border: "2px solid #c29b38",
           }}
         >
-          <PersonAddAlt1Icon aria-hidden="true" fontSize="medium" />
+          <PersonAddAlt1Icon fontSize="medium" />
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography
@@ -97,21 +143,19 @@ export const UserCreate = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              fontSize: { xs: "20px", sm: "24px" },
               overflowWrap: "anywhere",
             }}
           >
             {translate("user_show.title", { _: "Expediente del Atleta" })}
           </Typography>
           <Typography
-            variant="caption"
+            variant="body2"
             sx={{
               fontFamily: "'Inter', sans-serif",
               color: "#424843",
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              fontSize: "11px",
-              display: "block",
-              mt: 0.3,
+              fontSize: "13px",
+              mt: 0.25,
               overflowWrap: "anywhere",
             }}
           >
@@ -125,17 +169,8 @@ export const UserCreate = (props) => {
       <Create component="div" transform={transform} {...props}>
         <SimpleForm
           defaultValues={defaultValues}
-          sx={{
-            width: "100%",
-            maxWidth: "100%",
-            minWidth: 0,
-            boxSizing: "border-box",
-            backgroundColor: "#fff",
-            border: "1px solid rgba(3, 37, 23, 0.16)",
-            borderLeft: "4px solid #1b3b2b",
-            borderRadius: "2px",
-            p: { xs: 2, sm: 3 },
-          }}
+          toolbar={<UserCreateToolbar />}
+          sx={responsiveFormSx}
         >
           <Typography
             variant="subtitle1"
@@ -149,7 +184,7 @@ export const UserCreate = (props) => {
           >
             {translate("myroot.identity")}
           </Typography>
-          <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+          <Box sx={responsiveFieldRowSx}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <TextInput
                 source="firstname"
@@ -158,6 +193,16 @@ export const UserCreate = (props) => {
                 fullWidth
               />
             </Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <TextInput
+                source="lastname"
+                autoComplete="family-name"
+                isRequired
+                fullWidth
+              />
+            </Box>
+          </Box>
+          <Box sx={responsiveFieldRowSx}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <SelectInput
                 source="gender"
@@ -168,29 +213,6 @@ export const UserCreate = (props) => {
                 ]}
               />
             </Box>
-          </Box>
-          <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <TextInput
-                source="lastname"
-                autoComplete="family-name"
-                isRequired
-                fullWidth
-              />
-            </Box>
-            {!isNutritionist && (
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <ReferenceInput
-                  label={translate("resources.user.fields.nutritionist")}
-                  source="nutritionist_id"
-                  reference="nutritionist"
-                  fullWidth
-                />
-              </Box>
-            )}
-          </Box>
-          <Separator />
-          <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <TextInput
                 type="email"
@@ -208,9 +230,21 @@ export const UserCreate = (props) => {
                 }}
               />
             </Box>
+          </Box>
+          <Box sx={responsiveFieldRowSx}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <DateInput source="birthday" autoComplete="bday" fullWidth />
             </Box>
+            {!isNutritionist && (
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <ReferenceInput
+                  label={translate("resources.user.fields.nutritionist")}
+                  source="nutritionist_id"
+                  reference="nutritionist"
+                  fullWidth
+                />
+              </Box>
+            )}
           </Box>
           <Separator />
 
@@ -228,17 +262,19 @@ export const UserCreate = (props) => {
               _: "Perfil Deportivo & Metas Antropométricas por Defecto (Opcional)",
             })}
           </Typography>
-          <TextInput
-            source="sport_discipline"
-            label={translate("resources.user.fields.sport_discipline", {
-              _: "Disciplina Deportiva",
-            })}
-            helperText={translate("user_form.sport_discipline_helper", {
-              _: "Ej. Ciclismo de Ruta, Natación 100m, Triatlón, Atletismo Fondo",
-            })}
-            fullWidth
-          />
-          <Box sx={{ display: { xs: "block", md: "flex" }, width: "100%", gap: 2 }}>
+          <Box sx={{ width: "100%", mb: { xs: 1.5, md: 0 } }}>
+            <TextInput
+              source="sport_discipline"
+              label={translate("resources.user.fields.sport_discipline", {
+                _: "Disciplina Deportiva",
+              })}
+              helperText={translate("user_form.sport_discipline_helper", {
+                _: "Ej. Ciclismo de Ruta, Natación 100m, Triatlón, Atletismo Fondo",
+              })}
+              fullWidth
+            />
+          </Box>
+          <Box sx={responsiveFieldRowSx}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <NumberInput
                 source="default_target_fat_pct"
@@ -296,25 +332,28 @@ export const UserCreate = (props) => {
           >
             {translate("myroot.addressAndPhone")}
           </Typography>
-          <TextInput
-            source="address"
-            autoComplete="street-address"
-            multiline
-            fullWidth
-            helperText={false}
-          />
-          <TextInput
-            type="tel"
-            source="phone"
-            autoComplete="tel"
-            fullWidth
-            helperText={false}
-            slotProps={{
-              htmlInput: {
-                inputMode: "tel",
-              },
-            }}
-          />
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, width: "100%" }}>
+            <TextInput
+              source="address"
+              autoComplete="street-address"
+              multiline
+              minRows={2}
+              fullWidth
+              helperText={false}
+            />
+            <TextInput
+              type="tel"
+              source="phone"
+              autoComplete="tel"
+              fullWidth
+              helperText={false}
+              slotProps={{
+                htmlInput: {
+                  inputMode: "tel",
+                },
+              }}
+            />
+          </Box>
         </SimpleForm>
       </Create>
     </Box>

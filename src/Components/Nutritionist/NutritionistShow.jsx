@@ -7,10 +7,12 @@ import {
   SimpleShowLayout,
   useRecordContext,
 } from "react-admin";
-import { Box, Typography, Paper, Avatar } from "@mui/material";
+import { Box, Typography, Paper, Avatar, Button } from "@mui/material";
 import GroupsIcon from "@mui/icons-material/Groups";
 import EmailIcon from "@mui/icons-material/Email";
 import PhoneIcon from "@mui/icons-material/Phone";
+import EditIcon from "@mui/icons-material/Edit";
+import { Link as RouterLink } from "react-router-dom";
 
 const NutritionistHeader = () => {
   const record = useRecordContext();
@@ -31,95 +33,127 @@ const NutritionistHeader = () => {
         borderTop: "4px solid #c29b38",
         borderRadius: 1,
         display: "flex",
-        alignItems: "center",
+        flexDirection: { xs: "column", sm: "row" },
+        alignItems: { xs: "stretch", sm: "center" },
+        justifyContent: "space-between",
         gap: { xs: 2, sm: 2.5 },
         flexWrap: "wrap",
       }}
     >
-      <Avatar
-        sx={{
-          width: { xs: 56, sm: 64 },
-          height: { xs: 56, sm: 64 },
-          flexShrink: 0,
-          bgcolor: "#1b3b2b",
-          color: "#fed269",
-          fontWeight: 700,
-          fontSize: "1.5rem",
-          fontFamily: "'EB Garamond', serif",
-          border: "2px solid #c29b38",
-        }}
-      >
-        {record.firstname ? record.firstname[0] : <GroupsIcon aria-hidden="true" />}
-      </Avatar>
-
-      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <Typography
-          variant="h5"
+      <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 1.75, sm: 2.5 }, flexGrow: 1, minWidth: 0 }}>
+        <Avatar
+          aria-hidden="true"
           sx={{
-            fontFamily: "'EB Garamond', Georgia, serif",
+            width: { xs: 56, sm: 64 },
+            height: { xs: 56, sm: 64 },
+            flexShrink: 0,
+            bgcolor: "#1b3b2b",
+            color: "#fed269",
             fontWeight: 700,
-            color: "#032517",
-            overflowWrap: "anywhere",
+            fontSize: "1.5rem",
+            fontFamily: "'EB Garamond', serif",
+            border: "2px solid #c29b38",
           }}
         >
-          {record.firstname} {record.lastname}
-        </Typography>
-        <Typography
-          variant="caption"
-          sx={{
-            fontFamily: "'JetBrains Mono', monospace",
-            color: "#775a00",
-            letterSpacing: "0.08em",
-            display: "block",
-            mt: 0.2,
-            overflowWrap: "anywhere",
-          }}
-        >
-          {translate("nutritionist_show.specialist", {
-            _: "ESPECIALISTA EN NUTRICIÓN & ANTROPOMETRÍA",
-          })}
-        </Typography>
+          {record.firstname ? record.firstname[0] : <GroupsIcon aria-hidden="true" />}
+        </Avatar>
 
-        <Box sx={{ display: "flex", gap: { xs: 1.25, sm: 2 }, mt: 1, flexWrap: "wrap", minWidth: 0 }}>
-          {record.email && (
-            <Typography
-              variant="body2"
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 0.5,
-                color: "#424843",
-                fontSize: "13px",
-                minWidth: 0,
-                maxWidth: "100%",
-                overflowWrap: "anywhere",
-                wordBreak: "break-word",
-              }}
-            >
-              <EmailIcon aria-hidden="true" fontSize="small" sx={{ color: "#775a00", flexShrink: 0 }} />{" "}
-              {record.email}
-            </Typography>
-          )}
-          {record.phone && (
-            <Typography
-              variant="body2"
-              sx={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 0.5,
-                color: "#424843",
-                fontSize: "13px",
-                minWidth: 0,
-                maxWidth: "100%",
-                overflowWrap: "anywhere",
-              }}
-            >
-              <PhoneIcon aria-hidden="true" fontSize="small" sx={{ color: "#775a00", flexShrink: 0 }} />{" "}
-              {record.phone}
-            </Typography>
-          )}
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+          <Typography
+            variant="h5"
+            sx={{
+              fontFamily: "'EB Garamond', Georgia, serif",
+              fontWeight: 700,
+              color: "#032517",
+              fontSize: { xs: "22px", sm: "26px" },
+              lineHeight: 1.2,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {record.firstname} {record.lastname}
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{
+              fontFamily: "'Inter', sans-serif",
+              color: "#775a00",
+              fontWeight: 600,
+              fontSize: "13px",
+              mt: 0.25,
+              overflowWrap: "anywhere",
+            }}
+          >
+            {translate("nutritionist_show.specialist", {
+              _: "Especialista en Nutrición & Antropometría",
+            })}
+          </Typography>
+
+          <Box sx={{ display: "flex", gap: { xs: 1, sm: 2 }, mt: 1, flexWrap: "wrap", minWidth: 0 }}>
+            {record.email && (
+              <Typography
+                variant="body2"
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: "#424843",
+                  fontSize: "13.5px",
+                  minWidth: 0,
+                  maxWidth: "100%",
+                  overflowWrap: "anywhere",
+                  wordBreak: "break-word",
+                }}
+              >
+                <EmailIcon aria-hidden="true" fontSize="small" sx={{ color: "#775a00", flexShrink: 0 }} />{" "}
+                {record.email}
+              </Typography>
+            )}
+            {record.phone && (
+              <Typography
+                variant="body2"
+                sx={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: "#424843",
+                  fontSize: "13.5px",
+                  minWidth: 0,
+                  maxWidth: "100%",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                <PhoneIcon aria-hidden="true" fontSize="small" sx={{ color: "#775a00", flexShrink: 0 }} />{" "}
+                {record.phone}
+              </Typography>
+            )}
+          </Box>
         </Box>
       </Box>
+
+      {record.id && (
+        <Button
+          component={RouterLink}
+          to={`/nutritionist/${record.id}`}
+          variant="outlined"
+          size="small"
+          startIcon={<EditIcon aria-hidden="true" />}
+          sx={{
+            width: { xs: "100%", sm: "auto" },
+            minHeight: { xs: 48, sm: 40 },
+            borderColor: "rgba(3, 37, 23, 0.35)",
+            color: "#1b3b2b",
+            backgroundColor: "#fff",
+            fontFamily: "'Inter', sans-serif",
+            fontWeight: 600,
+            fontSize: "13.5px",
+            px: 2.25,
+            flexShrink: 0,
+            "&:hover": { backgroundColor: "rgba(27, 59, 43, 0.05)", borderColor: "#032517" },
+          }}
+        >
+          {translate("ra.action.edit", { _: "Editar" })}
+        </Button>
+      )}
     </Paper>
   );
 };
@@ -130,13 +164,13 @@ export const NutritionistShowLayout = () => {
   return (
     <Box
       sx={{
-        p: { xs: 1, sm: 2, md: 3 },
+        p: { xs: 0.75, sm: 2, md: 3 },
         width: "100%",
         maxWidth: 800,
         minWidth: 0,
         boxSizing: "border-box",
         margin: "0 auto",
-        overflowX: "hidden",
+        overflowX: "clip",
       }}
     >
       <NutritionistHeader />
@@ -170,8 +204,8 @@ export const NutritionistShowLayout = () => {
         </Typography>
 
         <SimpleShowLayout sx={{ p: 0, width: "100%", maxWidth: "100%", minWidth: 0 }}>
-          <Box sx={{ display: { xs: "block", sm: "flex" }, width: "100%", gap: 2, mb: 1.5 }}>
-            <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere", mb: { xs: 1.5, sm: 0 } }}>
+          <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, width: "100%", gap: { xs: 1.5, sm: 2 }, mb: 1.5 }}>
+            <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
               <Typography variant="caption" sx={{ color: "#424843", fontWeight: 600, display: "block" }}>
                 {translate("resources.nutritionist.fields.firstname")}
               </Typography>
@@ -185,8 +219,8 @@ export const NutritionistShowLayout = () => {
             </Box>
           </Box>
 
-          <Box sx={{ display: { xs: "block", sm: "flex" }, width: "100%", gap: 2, mb: 1.5 }}>
-            <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere", wordBreak: "break-word", mb: { xs: 1.5, sm: 0 } }}>
+          <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, width: "100%", gap: { xs: 1.5, sm: 2 }, mb: 1.5 }}>
+            <Box sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere", wordBreak: "break-word" }}>
               <Typography variant="caption" sx={{ color: "#424843", fontWeight: 600, display: "block" }}>
                 {translate("resources.nutritionist.fields.email")}
               </Typography>
@@ -207,8 +241,8 @@ export const NutritionistShowLayout = () => {
             <TextField source="address" />
           </Box>
 
-          <Box sx={{ display: { xs: "block", sm: "flex" }, width: "100%", gap: 2 }}>
-            <Box sx={{ flex: 1, minWidth: 0, mb: { xs: 1.5, sm: 0 } }}>
+          <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, width: "100%", gap: { xs: 1.5, sm: 2 } }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="caption" sx={{ color: "#424843", fontWeight: 600, display: "block" }}>
                 {translate("nutritionist_show.created_at", {
                   _: "Fecha de Alta",
@@ -234,6 +268,7 @@ export const NutritionistShowLayout = () => {
 export const NutritionistShow = () => {
   return (
     <Show
+      actions={false}
       component="div"
       sx={{
         width: "100%",

@@ -132,19 +132,14 @@ export const MorphologicalAnalysis = ({
   const cleanSport = typeof sport === 'string' ? sport.trim() : '';
 
   return (
-    <Paper
-      elevation={0}
+    <Box
+      component="section"
       sx={{
-        p: { xs: 2, sm: 3 },
         mb: 3,
         width: '100%',
         maxWidth: '100%',
         minWidth: 0,
         boxSizing: 'border-box',
-        borderRadius: '4px',
-        backgroundColor: '#ffffff',
-        border: '1px solid rgba(3, 37, 23, 0.16)',
-        borderTop: '3px solid #1b3b2b',
       }}
     >
       <Typography
@@ -153,33 +148,37 @@ export const MorphologicalAnalysis = ({
           fontFamily: "'EB Garamond', Georgia, serif",
           fontWeight: 700,
           fontSize: '1.35rem',
-          mb: 2.5,
+          mb: 1.75,
           color: '#032517',
         }}
       >
         {translate('somatotype.morphological_analysis', { _: 'Análisis Morfológico' })}
       </Typography>
 
-      <Grid container spacing={3}>
+      <Grid container spacing={{ xs: 2, sm: 2.5 }}>
         {/* Card 1: Perfil Dominante */}
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Box
+        <Grid size={{ xs: 12, md: 4 }} sx={{ minWidth: 0 }}>
+          <Paper
+            elevation={0}
             sx={{
-              p: 2.5,
-              borderRadius: '3px',
-              border: '1px solid rgba(3, 37, 23, 0.12)',
-              backgroundColor: '#faf7f2',
+              p: { xs: 2, sm: 2.5 },
+              borderRadius: '4px',
+              border: '1px solid rgba(3, 37, 23, 0.16)',
+              borderTop: '3px solid #1b3b2b',
+              backgroundColor: '#ffffff',
               height: '100%',
               display: 'flex',
               flexDirection: 'column',
+              boxSizing: 'border-box',
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.8 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
               <Box
                 aria-hidden="true"
                 sx={{
                   width: 38,
                   height: 38,
+                  flexShrink: 0,
                   borderRadius: '3px',
                   bgcolor: 'rgba(27, 59, 43, 0.1)',
                   color: '#1b3b2b',
@@ -195,7 +194,7 @@ export const MorphologicalAnalysis = ({
                 sx={{
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: '1.1rem',
+                  fontSize: '1.15rem',
                   color: '#032517',
                 }}
               >
@@ -205,33 +204,37 @@ export const MorphologicalAnalysis = ({
 
             <Typography variant="body2" sx={{ color: '#424843', lineHeight: 1.65 }}>
               <strong style={{ color: '#1b3b2b' }}>{profileName}</strong>{' '}
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.78rem', color: '#775a00' }}>
+              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '0.8rem', color: '#775a00' }}>
                 ({endo.toFixed(1)} – {meso.toFixed(1)} – {ecto.toFixed(1)})
               </span>
               . {profileDesc}
             </Typography>
-          </Box>
+          </Paper>
         </Grid>
 
         {/* Card 2: Aptitud Funcional / Disciplina */}
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Box
+        <Grid size={{ xs: 12, md: 4 }} sx={{ minWidth: 0 }}>
+          <Paper
+            elevation={0}
             sx={{
-              p: 2.5,
-              borderRadius: '3px',
-              border: '1px solid rgba(3, 37, 23, 0.12)',
-              backgroundColor: '#faf7f2',
+              p: { xs: 2, sm: 2.5 },
+              borderRadius: '4px',
+              border: '1px solid rgba(3, 37, 23, 0.16)',
+              borderTop: '3px solid #c29b38',
+              backgroundColor: '#ffffff',
               height: '100%',
               display: 'flex',
               flexDirection: 'column',
+              boxSizing: 'border-box',
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.8 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
               <Box
                 aria-hidden="true"
                 sx={{
                   width: 38,
                   height: 38,
+                  flexShrink: 0,
                   borderRadius: '3px',
                   bgcolor: 'rgba(194, 155, 56, 0.18)',
                   color: '#775a00',
@@ -247,8 +250,9 @@ export const MorphologicalAnalysis = ({
                 sx={{
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: '1.1rem',
+                  fontSize: '1.15rem',
                   color: '#032517',
+                  overflowWrap: 'anywhere',
                 }}
               >
                 {cleanSport
@@ -260,28 +264,32 @@ export const MorphologicalAnalysis = ({
             <Typography variant="body2" sx={{ color: '#424843', lineHeight: 1.65 }}>
               {aptitudeDesc}
             </Typography>
-          </Box>
+          </Paper>
         </Grid>
 
         {/* Card 3: Recomendación */}
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Box
+        <Grid size={{ xs: 12, md: 4 }} sx={{ minWidth: 0 }}>
+          <Paper
+            elevation={0}
             sx={{
-              p: 2.5,
-              borderRadius: '3px',
-              border: '1px solid rgba(3, 37, 23, 0.12)',
-              backgroundColor: '#faf7f2',
+              p: { xs: 2, sm: 2.5 },
+              borderRadius: '4px',
+              border: '1px solid rgba(3, 37, 23, 0.16)',
+              borderTop: '3px solid #456553',
+              backgroundColor: '#ffffff',
               height: '100%',
               display: 'flex',
               flexDirection: 'column',
+              boxSizing: 'border-box',
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.8 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
               <Box
                 aria-hidden="true"
                 sx={{
                   width: 38,
                   height: 38,
+                  flexShrink: 0,
                   borderRadius: '3px',
                   bgcolor: 'rgba(27, 59, 43, 0.1)',
                   color: '#1b3b2b',
@@ -297,7 +305,7 @@ export const MorphologicalAnalysis = ({
                 sx={{
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: '1.1rem',
+                  fontSize: '1.15rem',
                   color: '#032517',
                 }}
               >
@@ -311,7 +319,7 @@ export const MorphologicalAnalysis = ({
                 pl: 2.2,
                 m: 0,
                 color: '#424843',
-                fontSize: '0.85rem',
+                fontSize: '0.875rem',
                 lineHeight: 1.6,
               }}
             >
@@ -319,9 +327,9 @@ export const MorphologicalAnalysis = ({
               <li style={{ marginBottom: '6px' }}>{rec2}</li>
               <li>{rec3}</li>
             </Box>
-          </Box>
+          </Paper>
         </Grid>
       </Grid>
-    </Paper>
+    </Box>
   );
 };

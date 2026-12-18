@@ -4,7 +4,7 @@ import {
   useGetManyReference,
   useTranslate,
 } from 'react-admin';
-import { Box, MenuItem, Select, Card, CardContent } from '@mui/material';
+import { Box, MenuItem, Select } from '@mui/material';
 import LineChart from '../LineChart/LineChart';
 import { generateResults, isMaleGender } from '../../Providers/retultsProvider';
 
@@ -100,7 +100,7 @@ const ResultsFieldChart = () => {
   if (!record) return null;
 
   return (
-    <Card
+    <Box
       sx={{
         width: '100%',
         maxWidth: '100%',
@@ -111,8 +111,7 @@ const ResultsFieldChart = () => {
     >
       <Box
         sx={{
-          p: { xs: 1.5, sm: 2 },
-          pb: 0,
+          mb: 2,
           width: '100%',
           maxWidth: '100%',
           minWidth: 0,
@@ -124,7 +123,7 @@ const ResultsFieldChart = () => {
           variant="outlined"
           inputProps={{ 'aria-label': metricSelectLabel }}
           SelectDisplayProps={{ 'aria-label': metricSelectLabel }}
-          size="small"
+          MenuProps={{ slotProps: { paper: { sx: { maxHeight: 320 } } } }}
           onChange={(e) => {
             setSelectedOption(e.target.value);
           }}
@@ -133,7 +132,14 @@ const ResultsFieldChart = () => {
             width: '100%',
             maxWidth: '100%',
             minWidth: 0,
+            backgroundColor: '#fcf9f4',
             '& .MuiSelect-select': {
+              minHeight: { xs: '48px !important', sm: '40px !important' },
+              boxSizing: 'border-box',
+              display: 'flex',
+              alignItems: 'center',
+              py: { xs: 1, sm: 0.75 },
+              fontSize: { xs: '16px', sm: '0.9375rem' },
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',
@@ -142,15 +148,18 @@ const ResultsFieldChart = () => {
           }}
         >
           {RESULT_OPTIONS.map((o) => (
-            <MenuItem value={o} key={o}>
+            <MenuItem
+              value={o}
+              key={o}
+              sx={{ minHeight: { xs: 48, sm: 38 }, fontSize: { xs: '15px', sm: '0.9375rem' } }}
+            >
               {translate('resources.result.fields.' + o, { _: o })}
             </MenuItem>
           ))}
         </Select>
       </Box>
-      <CardContent
+      <Box
         sx={{
-          p: { xs: 1.5, sm: 2 },
           width: '100%',
           maxWidth: '100%',
           minWidth: 0,
@@ -162,9 +171,10 @@ const ResultsFieldChart = () => {
           x={dataX}
           y={dataY}
           translationSource="resources.result.fields."
+          hideLegend
         />
-      </CardContent>
-    </Card>
+      </Box>
+    </Box>
   );
 };
 

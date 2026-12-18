@@ -16,9 +16,8 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Paper,
-  Chip,
   CircularProgress,
+  useMediaQuery,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -151,6 +150,7 @@ export const UserImportModal = ({ open, onClose }) => {
   const baseId = useId();
   const titleId = `${baseId}-title`;
   const previewHeadingId = `${baseId}-preview`;
+  const isSmall = useMediaQuery('(max-width:599.95px)');
 
   const [parsedRows, setParsedRows] = useState([]);
   const [fileName, setFileName] = useState('');
@@ -317,21 +317,25 @@ export const UserImportModal = ({ open, onClose }) => {
       open={open}
       onClose={handleClose}
       aria-labelledby={titleId}
+      fullScreen={isSmall}
       maxWidth="md"
       fullWidth
       slotProps={{
         paper: {
           sx: {
-            m: { xs: 1.5, sm: 3 },
-            width: { xs: 'calc(100% - 24px)', sm: '100%' },
-            maxHeight: { xs: 'calc(100% - 24px)', sm: 'calc(100% - 48px)' },
+            m: { xs: 0, sm: 3 },
+            width: '100%',
+            height: { xs: '100dvh', sm: 'auto' },
+            maxHeight: { xs: '100dvh', sm: 'calc(100dvh - 48px)' },
             backgroundColor: '#fcf9f4',
-            border: '1px solid rgba(3, 37, 23, 0.25)',
+            border: { xs: 'none', sm: '1px solid rgba(3, 37, 23, 0.25)' },
             borderTop: '5px solid #c29b38',
-            borderRadius: 2,
-            p: { xs: 0.5, sm: 2 },
+            borderRadius: { xs: 0, sm: 2 },
+            p: { xs: 0, sm: 1.5 },
             boxSizing: 'border-box',
-            boxShadow: '0 25px 60px rgba(3, 37, 23, 0.25)',
+            display: 'flex',
+            flexDirection: 'column',
+            boxShadow: { xs: 'none', sm: '0 25px 60px rgba(3, 37, 23, 0.25)' },
           },
         },
       }}
@@ -343,10 +347,12 @@ export const UserImportModal = ({ open, onClose }) => {
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 1,
+          gap: 1.25,
           px: { xs: 2, sm: 3 },
-          pt: 2,
-          pb: 1,
+          pt: { xs: 'calc(14px + env(safe-area-inset-top, 0px))', sm: 2 },
+          pb: 1.5,
+          borderBottom: '1px solid rgba(3, 37, 23, 0.12)',
+          flexShrink: 0,
         }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
@@ -375,7 +381,7 @@ export const UserImportModal = ({ open, onClose }) => {
                 fontFamily: "'EB Garamond', Georgia, serif",
                 fontWeight: 700,
                 color: '#032517',
-                fontSize: { xs: '18px', sm: '20px' },
+                fontSize: { xs: '19px', sm: '21px' },
                 lineHeight: 1.2,
                 overflowWrap: 'anywhere',
               }}
@@ -383,14 +389,14 @@ export const UserImportModal = ({ open, onClose }) => {
               {translate('import_csv.title', { _: 'Carga Masiva de Pacientes' })}
             </Typography>
             <Typography
-              variant="caption"
+              variant="body2"
               sx={{
                 display: 'block',
                 lineHeight: 1.35,
                 mt: 0.25,
                 fontFamily: "'Inter', sans-serif",
-                color: 'rgba(3, 37, 23, 0.65)',
-                fontSize: '11.5px',
+                color: '#424843',
+                fontSize: '12.5px',
               }}
             >
               {translate('import_csv.subtitle', { _: 'Asignación Automática a su Consulta Profesional' })}
@@ -403,20 +409,28 @@ export const UserImportModal = ({ open, onClose }) => {
           onClick={handleClose}
           aria-label={translate('ra.action.close', { _: 'Cerrar' })}
           sx={{
-            width: 36,
-            height: 36,
-            minWidth: 36,
-            minHeight: 36,
+            width: { xs: 48, sm: 40 },
+            height: { xs: 48, sm: 40 },
+            minWidth: { xs: 48, sm: 40 },
+            minHeight: { xs: 48, sm: 40 },
             flexShrink: 0,
-            color: 'rgba(3, 37, 23, 0.6)',
-            '&:hover': { color: '#032517' },
+            color: '#424843',
+            '&:hover': { color: '#032517', backgroundColor: 'rgba(27, 59, 43, 0.06)' },
           }}
         >
           <CloseIcon aria-hidden="true" fontSize="small" />
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 2, sm: 3 }, pt: 2, pb: 1, overflowY: 'auto' }}>
+      <DialogContent
+        sx={{
+          px: { xs: 2, sm: 3 },
+          py: 2,
+          flex: 1,
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+        }}
+      >
         {errorMsg && (
           <Alert severity="error" sx={{ mb: 2, borderRadius: 1 }}>
             {errorMsg}
@@ -429,30 +443,29 @@ export const UserImportModal = ({ open, onClose }) => {
           </Alert>
         )}
 
-        {/* Step guidance banner */}
+        {/* Step guidance section (flat to avoid card-in-card nesting) */}
         <Box
           sx={{
-            backgroundColor: '#ffffff',
-            border: '1px solid rgba(3, 37, 23, 0.12)',
-            borderRadius: 1,
-            p: 2,
+            borderLeft: '3px solid #c29b38',
+            pl: 2,
+            py: 0.5,
             mb: 2.5,
             display: 'flex',
             flexDirection: { xs: 'column', sm: 'row' },
             justifyContent: 'space-between',
-            alignItems: { xs: 'flex-start', sm: 'center' },
-            gap: 2,
+            alignItems: { xs: 'stretch', sm: 'center' },
+            gap: 1.5,
           }}
         >
-          <Box>
+          <Box sx={{ minWidth: 0 }}>
             <Typography
               variant="subtitle2"
               sx={{
                 fontFamily: "'EB Garamond', Georgia, serif",
                 fontWeight: 700,
                 color: '#032517',
-                fontSize: '16px',
-                mb: 0.5,
+                fontSize: '16.5px',
+                mb: 0.35,
               }}
             >
               {translate('import_csv.template_heading', { _: 'Plantilla Oficial Estandarizada' })}
@@ -461,8 +474,10 @@ export const UserImportModal = ({ open, onClose }) => {
               variant="body2"
               sx={{
                 fontFamily: "'Inter', sans-serif",
-                color: 'rgba(3, 37, 23, 0.75)',
-                fontSize: '12.5px',
+                color: '#424843',
+                fontSize: '13px',
+                lineHeight: 1.45,
+                overflowWrap: 'anywhere',
               }}
             >
               {translate('import_csv.template_headers_hint', {
@@ -478,13 +493,17 @@ export const UserImportModal = ({ open, onClose }) => {
             onClick={handleDownloadTemplate}
             startIcon={<DownloadIcon aria-hidden="true" />}
             sx={{
+              width: { xs: '100%', sm: 'auto' },
+              minHeight: { xs: 48, sm: 40 },
               borderColor: '#c29b38',
               color: '#032517',
+              backgroundColor: '#fff',
               fontFamily: "'Inter', sans-serif",
               fontWeight: 600,
-              fontSize: '12px',
+              fontSize: { xs: '14px', sm: '12.5px' },
               textTransform: 'none',
               flexShrink: 0,
+              px: 2,
               '&:hover': {
                 borderColor: '#032517',
                 backgroundColor: 'rgba(194, 155, 56, 0.1)',
@@ -505,23 +524,23 @@ export const UserImportModal = ({ open, onClose }) => {
           sx={{
             position: 'relative',
             display: 'block',
-            border: isDragging ? '2px dashed #032517' : '2px dashed rgba(194, 155, 56, 0.6)',
+            border: isDragging ? '2px dashed #032517' : '2px dashed rgba(194, 155, 56, 0.75)',
             borderRadius: 1.5,
-            p: 3,
+            p: { xs: 2.5, sm: 3 },
             textAlign: 'center',
             cursor: 'pointer',
-            backgroundColor: isDragging ? 'rgba(194, 155, 56, 0.12)' : 'rgba(255, 255, 255, 0.6)',
+            backgroundColor: isDragging ? 'rgba(194, 155, 56, 0.12)' : 'rgba(255, 255, 255, 0.7)',
             transition: 'border-color 0.2s, background-color 0.2s',
             mb: 2.5,
             '&:hover': {
               borderColor: '#032517',
-              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              backgroundColor: 'rgba(255, 255, 255, 0.95)',
             },
             '&:focus-within': {
               outline: '2px solid #1b3b2b',
               outlineOffset: '2px',
               borderColor: '#032517',
-              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              backgroundColor: 'rgba(255, 255, 255, 0.95)',
             },
             '& > input[type="file"]': {
               position: 'absolute',
@@ -537,19 +556,20 @@ export const UserImportModal = ({ open, onClose }) => {
           }}
         >
           <input type="file" accept=".csv" onChange={handleFileUpload} className="sr-only" />
-          <UploadFileIcon aria-hidden="true" sx={{ fontSize: 40, color: '#c29b38', mb: 1 }} />
+          <UploadFileIcon aria-hidden="true" sx={{ fontSize: 40, color: '#775a00', mb: 1 }} />
           <Typography
             variant="body1"
             sx={{
               fontFamily: "'Inter', sans-serif",
               fontWeight: 600,
               color: '#032517',
-              fontSize: '14px',
+              fontSize: '14.5px',
+              overflowWrap: 'anywhere',
             }}
           >
             {fileName || translate('import_csv.drop_file', { _: 'Haga clic para seleccionar o arrastre el archivo CSV aquí' })}
           </Typography>
-          <Typography variant="caption" sx={{ color: 'rgba(3, 37, 23, 0.6)' }}>
+          <Typography variant="body2" sx={{ color: '#424843', fontSize: '12.5px', mt: 0.5 }}>
             {translate('import_csv.supported_format', {
               _: 'Formato soportado: Archivos .csv delimitados por comas (RFC-4180)',
             })}
@@ -559,7 +579,7 @@ export const UserImportModal = ({ open, onClose }) => {
         {/* Preview */}
         {parsedRows.length > 0 && (
           <Box sx={{ mb: 1, minWidth: 0 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 1, mb: 1 }}>
               <Typography
                 id={previewHeadingId}
                 variant="caption"
@@ -567,7 +587,8 @@ export const UserImportModal = ({ open, onClose }) => {
                   fontFamily: "'JetBrains Mono', monospace",
                   fontWeight: 700,
                   color: '#032517',
-                  letterSpacing: '0.08em',
+                  fontSize: '12px',
+                  letterSpacing: '0.05em',
                 }}
               >
                 {translate('import_csv.preview_title', {
@@ -575,16 +596,19 @@ export const UserImportModal = ({ open, onClose }) => {
                   _: `VISTA PREVIA (${validCount} de ${parsedRows.length} registros válidos)`,
                 })}
               </Typography>
-              <Chip
-                size="small"
-                label={
-                  validCount === parsedRows.length
-                    ? translate('import_csv.all_valid', { _: 'Todos Válidos' })
-                    : `${parsedRows.length - validCount} ${translate('import_csv.errors_label', { _: 'Errores' })}`
-                }
-                color={validCount === parsedRows.length ? 'success' : 'warning'}
-                sx={{ fontSize: '11px', height: 22 }}
-              />
+              <Typography
+                variant="caption"
+                sx={{
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 700,
+                  fontSize: '12px',
+                  color: validCount === parsedRows.length ? '#1b3b2b' : '#775a00',
+                }}
+              >
+                {validCount === parsedRows.length
+                  ? translate('import_csv.all_valid', { _: 'Todos Válidos' })
+                  : `${parsedRows.length - validCount} ${translate('import_csv.errors_label', { _: 'Errores' })}`}
+              </Typography>
             </Box>
 
             {parsedRows.length > 10 && (
@@ -599,19 +623,20 @@ export const UserImportModal = ({ open, onClose }) => {
             )}
 
             <TableContainer
-              component={Paper}
+              component="div"
               role="region"
               tabIndex={0}
               aria-labelledby={previewHeadingId}
               className="vintage-table-container"
               sx={{
-                maxHeight: 220,
+                maxHeight: { xs: 300, sm: 240 },
                 width: '100%',
                 maxWidth: '100%',
                 overflowX: 'auto',
                 WebkitOverflowScrolling: 'touch',
-                border: '1px solid rgba(3, 37, 23, 0.15)',
-                boxShadow: 'none',
+                border: '1px solid rgba(3, 37, 23, 0.18)',
+                borderRadius: 1,
+                backgroundColor: '#fff',
               }}
             >
               <Table
@@ -624,19 +649,19 @@ export const UserImportModal = ({ open, onClose }) => {
               >
                 <TableHead>
                   <TableRow>
-                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '11px', backgroundColor: '#f5f0e6' }}>
+                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '12px', backgroundColor: '#f5f0e6' }}>
                       {translate('import_csv.col_status', { _: 'Estado' })}
                     </TableCell>
-                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '11px', backgroundColor: '#f5f0e6' }}>
+                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '12px', backgroundColor: '#f5f0e6' }}>
                       {translate('import_csv.col_firstname', { _: 'Nombre' })}
                     </TableCell>
-                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '11px', backgroundColor: '#f5f0e6' }}>
+                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '12px', backgroundColor: '#f5f0e6' }}>
                       {translate('import_csv.col_email', { _: 'Correo' })}
                     </TableCell>
-                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '11px', backgroundColor: '#f5f0e6' }}>
+                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '12px', backgroundColor: '#f5f0e6' }}>
                       {translate('import_csv.col_phone', { _: 'Teléfono' })}
                     </TableCell>
-                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '11px', backgroundColor: '#f5f0e6' }}>
+                    <TableCell scope="col" sx={{ fontWeight: 700, fontSize: '12px', backgroundColor: '#f5f0e6' }}>
                       {translate('import_csv.col_gender', { _: 'Género' })}
                     </TableCell>
                   </TableRow>
@@ -661,12 +686,12 @@ export const UserImportModal = ({ open, onClose }) => {
                           </>
                         )}
                       </TableCell>
-                      <TableCell sx={{ fontSize: '12px', fontWeight: 600 }}>
+                      <TableCell sx={{ fontSize: '12.5px', fontWeight: 600 }}>
                         {row.firstname} {row.lastname}
                       </TableCell>
-                      <TableCell sx={{ fontSize: '12px' }}>{row.email}</TableCell>
-                      <TableCell sx={{ fontSize: '12px' }}>{row.phone}</TableCell>
-                      <TableCell sx={{ fontSize: '12px' }}>{row.gender ? 'M' : 'F'}</TableCell>
+                      <TableCell sx={{ fontSize: '12.5px' }}>{row.email}</TableCell>
+                      <TableCell sx={{ fontSize: '12.5px' }}>{row.phone}</TableCell>
+                      <TableCell sx={{ fontSize: '12.5px' }}>{row.gender ? 'M' : 'F'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -679,15 +704,18 @@ export const UserImportModal = ({ open, onClose }) => {
       <DialogActions
         sx={{
           px: { xs: 2, sm: 3 },
-          py: { xs: 1.5, sm: 2 },
-          borderTop: '1px solid rgba(3, 37, 23, 0.1)',
+          pt: 1.5,
+          pb: { xs: 'calc(14px + env(safe-area-inset-bottom, 0px))', sm: 2 },
+          borderTop: '1px solid rgba(3, 37, 23, 0.12)',
           flexDirection: { xs: 'column-reverse', sm: 'row' },
           alignItems: { xs: 'stretch', sm: 'center' },
           justifyContent: 'flex-end',
-          gap: 1,
+          gap: 1.25,
+          flexShrink: 0,
+          backgroundColor: '#fcf9f4',
           '& > .MuiButton-root': {
             width: { xs: '100%', sm: 'auto' },
-            minHeight: 38,
+            minHeight: { xs: 48, sm: 40 },
             m: '0 !important',
           },
         }}
@@ -698,10 +726,12 @@ export const UserImportModal = ({ open, onClose }) => {
           onClick={handleClose}
           disabled={importing}
           sx={{
-            borderColor: 'rgba(3, 37, 23, 0.3)',
+            borderColor: 'rgba(3, 37, 23, 0.35)',
             color: '#032517',
+            backgroundColor: '#fff',
             fontFamily: "'Inter', sans-serif",
             fontWeight: 600,
+            fontSize: { xs: '14.5px', sm: '13.5px' },
             textTransform: 'none',
           }}
         >
@@ -719,6 +749,7 @@ export const UserImportModal = ({ open, onClose }) => {
             color: '#fcf9f4',
             fontFamily: "'Inter', sans-serif",
             fontWeight: 700,
+            fontSize: { xs: '14.5px', sm: '13.5px' },
             textTransform: 'none',
             px: 3,
             '&:hover': {

@@ -4,6 +4,7 @@ import {
   TextInput,
   PasswordInput,
   Create,
+  SaveButton,
   useTranslate,
   required,
 } from "react-admin";
@@ -28,6 +29,27 @@ const CleanFormControl = React.forwardRef(function CleanFormControl(
 });
 const muiV9InputSlots = { root: CleanFormControl };
 
+const NutritionistCreateToolbar = () => (
+  <Box
+    sx={{
+      mt: 2.5,
+      pt: 2,
+      width: "100%",
+      borderTop: "1px solid rgba(3, 37, 23, 0.14)",
+      display: "flex",
+      justifyContent: { xs: "stretch", sm: "flex-start" },
+    }}
+  >
+    <SaveButton
+      sx={{
+        width: { xs: "100%", sm: "auto" },
+        minHeight: { xs: 48, sm: 42 },
+        px: 3.5,
+      }}
+    />
+  </Box>
+);
+
 export const NutritionistCreate = (props) => {
   const translate = useTranslate();
 
@@ -42,7 +64,7 @@ export const NutritionistCreate = (props) => {
   return (
     <Box
       sx={{
-        p: { xs: 1, sm: 3 },
+        p: { xs: 0.75, sm: 3 },
         width: "100%",
         maxWidth: 800,
         minWidth: 0,
@@ -53,8 +75,8 @@ export const NutritionistCreate = (props) => {
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 2, md: 2.5 },
-          mb: 3,
+          p: { xs: 1.75, sm: 2.5 },
+          mb: { xs: 2, sm: 3 },
           width: "100%",
           maxWidth: "100%",
           minWidth: 0,
@@ -65,13 +87,14 @@ export const NutritionistCreate = (props) => {
           borderRadius: "2px",
           display: "flex",
           alignItems: "center",
-          gap: 2,
+          gap: 1.75,
         }}
       >
         <Box
+          aria-hidden="true"
           sx={{
-            width: 48,
-            height: 48,
+            width: { xs: 42, sm: 48 },
+            height: { xs: 42, sm: 48 },
             flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
@@ -82,7 +105,7 @@ export const NutritionistCreate = (props) => {
             border: "2px solid #c29b38",
           }}
         >
-          <PersonAddAlt1Icon aria-hidden="true" fontSize="medium" />
+          <PersonAddAlt1Icon fontSize="medium" />
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography
@@ -93,6 +116,7 @@ export const NutritionistCreate = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              fontSize: { xs: "20px", sm: "24px" },
               overflowWrap: "anywhere",
             }}
           >
@@ -101,15 +125,12 @@ export const NutritionistCreate = (props) => {
             })}
           </Typography>
           <Typography
-            variant="caption"
+            variant="body2"
             sx={{
               fontFamily: "'Inter', sans-serif",
               color: "#424843",
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              fontSize: "11px",
-              display: "block",
-              mt: 0.3,
+              fontSize: "13px",
+              mt: 0.25,
               overflowWrap: "anywhere",
             }}
           >
@@ -122,6 +143,7 @@ export const NutritionistCreate = (props) => {
 
       <Create component="div" transform={transform} {...props}>
         <SimpleForm
+          toolbar={<NutritionistCreateToolbar />}
           sx={{
             width: "100%",
             maxWidth: "100%",
@@ -132,6 +154,13 @@ export const NutritionistCreate = (props) => {
             borderLeft: "4px solid #1b3b2b",
             borderRadius: "2px",
             p: { xs: 2, sm: 3 },
+            "& .MuiInputBase-input": {
+              fontSize: { xs: "16px", sm: "0.9375rem" },
+            },
+            "& .MuiIconButton-root": {
+              minWidth: { xs: 48, sm: 36 },
+              minHeight: { xs: 48, sm: 36 },
+            },
           }}
         >
           <Typography
