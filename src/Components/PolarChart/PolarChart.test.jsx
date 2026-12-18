@@ -3,7 +3,11 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { AdminContext, RecordContextProvider } from 'react-admin';
 import PolarChart from './PolarChart';
-import ScatterChart, { computeSomatochartBounds } from '../ScatterChart/ScatterChart';
+import BarChart, { wrapChartLabel } from '../BarChart/BarChart';
+import ScatterChart, {
+  computeSomatochartBounds,
+  formatAxisTitleForViewport,
+} from '../ScatterChart/ScatterChart';
 import LineChartField from '../LineChartField/LineChartField';
 import { i18nProvider } from '../../Providers/i18nProvider';
 
@@ -97,5 +101,26 @@ describe('Charts Suite (PolarChart, ScatterChart, LineChartField)', () => {
     );
 
     expect(screen.getByDisplayValue('height')).toBeInTheDocument();
+  });
+
+  it('wraps long BarChart and ScatterChart labels cleanly and honors hideHeading', () => {
+    expect(wrapChartLabel('% de Grasa Jackson & Pollock (3P)', 20)).toEqual([
+      '% de Grasa Jackson &',
+      'Pollock (3P)',
+    ]);
+    expect(
+      formatAxisTitleForViewport('Eje Y (2 × Mesomorfia − [Endomorfia + Ectomorfia])', 24)
+    ).toEqual(['Eje Y (2 × Mesomorfia −', '[Endomorfia +', 'Ectomorfia])']);
+
+    render(
+      <BarChart
+        hideHeading
+        x={['IMC Deseado', 'IMC']}
+        y={[22, 24]}
+        title="Análisis de IMC"
+      />
+    );
+    expect(screen.queryByRole('heading', { name: 'Análisis de IMC' })).not.toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Análisis de IMC' })).toBeInTheDocument();
   });
 });

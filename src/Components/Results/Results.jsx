@@ -6,7 +6,6 @@ import {
   AccordionDetails,
   AccordionSummary,
   Button,
-  Chip,
   Paper,
   Table,
   TableBody,
@@ -84,8 +83,7 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
       </Box>
 
       <TableContainer
-        component={Paper}
-        elevation={0}
+        component="div"
         role="region"
         tabIndex={0}
         aria-labelledby={captionId}
@@ -95,15 +93,15 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
           maxWidth: '100%',
           minWidth: 0,
           boxSizing: 'border-box',
-          border: '2px double #1b3b2b',
+          border: '1px solid rgba(27, 59, 43, 0.25)',
+          borderTop: '2px solid #1b3b2b',
           borderRadius: '2px',
           overflowX: 'auto',
           WebkitOverflowScrolling: 'touch',
           backgroundColor: '#fff',
-          boxShadow: '0 2px 6px rgba(27, 59, 43, 0.05)',
         }}
       >
-        <Table size="small" sx={{ width: '100%', tableLayout: 'auto' }}>
+        <Table size="small" sx={{ width: '100%', tableLayout: { xs: 'fixed', sm: 'auto' } }}>
           <caption id={captionId} className="sr-only">
             {subtitle ? `${title} | ${subtitle}` : title}
           </caption>
@@ -116,13 +114,15 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   color: '#fcf9f4 !important',
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: '11.5px', sm: '13px' },
-                  letterSpacing: '0.05em',
+                  fontSize: { xs: '12px', sm: '13px' },
+                  letterSpacing: '0.03em',
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
                   borderRight: '1px solid rgba(252, 249, 244, 0.15)',
-                  py: { xs: 0.85, sm: 1.1 },
-                  px: { xs: 0.85, sm: 1.5 },
+                  py: { xs: 0.9, sm: 1.1 },
+                  px: { xs: 0.75, sm: 1.5 },
+                  width: { xs: '48%', sm: 'auto' },
+                  overflowWrap: 'break-word',
                 }}
               >
                 {translate('results.col_parameter', { _: 'Variable / Parámetro' })}
@@ -135,14 +135,15 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   color: '#fcf9f4 !important',
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: '11.5px', sm: '13px' },
-                  letterSpacing: '0.05em',
+                  fontSize: { xs: '12px', sm: '13px' },
+                  letterSpacing: '0.03em',
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
                   borderRight: '1px solid rgba(252, 249, 244, 0.15)',
-                  py: { xs: 0.85, sm: 1.1 },
-                  px: { xs: 0.85, sm: 1.5 },
-                  width: { xs: 'auto', sm: '160px' },
+                  py: { xs: 0.9, sm: 1.1 },
+                  px: { xs: 0.65, sm: 1.5 },
+                  width: { xs: '24%', sm: '160px' },
+                  overflowWrap: 'break-word',
                 }}
               >
                 {translate('results.col_value', { _: 'Valor Calculado' })}
@@ -155,13 +156,14 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   color: '#fcf9f4 !important',
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: '11.5px', sm: '13px' },
-                  letterSpacing: '0.05em',
+                  fontSize: { xs: '12px', sm: '13px' },
+                  letterSpacing: '0.03em',
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
-                  py: { xs: 0.85, sm: 1.1 },
-                  px: { xs: 0.85, sm: 1.5 },
-                  width: { xs: 'auto', sm: '125px' },
+                  py: { xs: 0.9, sm: 1.1 },
+                  px: { xs: 0.5, sm: 1.5 },
+                  width: { xs: '28%', sm: '130px' },
+                  overflowWrap: 'break-word',
                 }}
               >
                 {translate('results.col_unit', { _: 'Unidad' })}
@@ -176,7 +178,6 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   backgroundColor: idx % 2 === 0 ? '#ffffff' : '#faf7f2',
                   '&:hover': {
                     backgroundColor: 'rgba(245, 239, 230, 0.95) !important',
-                    borderLeft: '4px solid #c29b38',
                   },
                 }}
               >
@@ -185,20 +186,21 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   scope="row"
                   sx={{
                     fontFamily: "'Inter', sans-serif",
-                    fontSize: { xs: '12px', sm: '13px' },
+                    fontSize: { xs: '12.5px', sm: '13px' },
                     color: '#1c1c19',
                     fontWeight: 500,
-                    py: { xs: 0.7, sm: 0.8 },
-                    px: { xs: 0.85, sm: 1.5 },
+                    py: { xs: 0.85, sm: 0.8 },
+                    px: { xs: 0.75, sm: 1.5 },
                     borderBottom: '1px solid rgba(27, 59, 43, 0.08)',
                     borderRight: '1px solid rgba(27, 59, 43, 0.05)',
                     overflowWrap: 'break-word',
+                    wordBreak: 'break-word',
                   }}
                 >
                   <Typography
                     variant="body2"
                     component="span"
-                    sx={{ fontWeight: 500, fontSize: { xs: '12px', sm: '13px' } }}
+                    sx={{ fontWeight: 500, fontSize: { xs: '12.5px', sm: '13px' }, lineHeight: 1.35 }}
                   >
                     {row.label}
                   </Typography>
@@ -210,8 +212,8 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                     fontWeight: 700,
                     fontSize: { xs: '12.5px', sm: '13.5px' },
                     color: '#032517',
-                    py: { xs: 0.7, sm: 0.8 },
-                    px: { xs: 0.85, sm: 1.5 },
+                    py: { xs: 0.85, sm: 0.8 },
+                    px: { xs: 0.65, sm: 1.5 },
                     borderBottom: '1px solid rgba(27, 59, 43, 0.08)',
                     borderRight: '1px solid rgba(27, 59, 43, 0.05)',
                     fontVariantNumeric: 'tabular-nums',
@@ -223,24 +225,22 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                 <TableCell
                   align="center"
                   sx={{
-                    py: { xs: 0.7, sm: 0.8 },
-                    px: { xs: 0.75, sm: 1.5 },
+                    py: { xs: 0.85, sm: 0.8 },
+                    px: { xs: 0.5, sm: 1.5 },
                     borderBottom: '1px solid rgba(27, 59, 43, 0.08)',
+                    overflowWrap: 'break-word',
                   }}
                 >
                   <Box
                     component="span"
                     sx={{
                       fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: { xs: '10px', sm: '11px' },
+                      fontSize: { xs: '11.5px', sm: '12px' },
+                      fontWeight: 600,
                       color: '#775a00',
-                      backgroundColor: 'rgba(194, 155, 56, 0.12)',
-                      border: '1px solid rgba(194, 155, 56, 0.3)',
-                      px: { xs: 0.6, sm: 0.8 },
-                      py: 0.2,
-                      borderRadius: '2px',
                       display: 'inline-block',
-                      whiteSpace: 'nowrap',
+                      lineHeight: 1.25,
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {row.unit}
@@ -348,18 +348,18 @@ export const Results = React.memo(() => {
 
   if (isUnauthorized) {
     return (
-      <Box sx={{ p: 4, maxWidth: 600, margin: '40px auto', textAlign: 'center' }}>
+      <Box sx={{ p: { xs: 1.5, sm: 4 }, maxWidth: 600, margin: { xs: '20px auto', sm: '40px auto' }, textAlign: 'center' }}>
         <Paper
           role="alert"
           elevation={0}
           sx={{
-            p: 4,
+            p: { xs: 2.5, sm: 4 },
             border: '3px double #ba1a1a',
             borderRadius: '2px',
             backgroundColor: '#fffaf9',
           }}
         >
-          <ShieldIcon sx={{ fontSize: 56, color: '#ba1a1a', mb: 1.5 }} />
+          <ShieldIcon aria-hidden="true" sx={{ fontSize: 56, color: '#ba1a1a', mb: 1.5 }} />
           <Typography
             variant="h5"
             sx={{
@@ -389,6 +389,8 @@ export const Results = React.memo(() => {
             component={RouterLink}
             to="/measurement"
             sx={{
+              width: { xs: '100%', sm: 'auto' },
+              minHeight: { xs: 48, sm: 42 },
               backgroundColor: '#1b3b2b',
               color: '#fcf9f4',
               fontFamily: "'EB Garamond', serif",
@@ -532,16 +534,21 @@ export const Results = React.memo(() => {
       ]
     : [];
 
+  const controlCaptionText = translate('results.control_caption', {
+    control: data.control || data.id,
+    _: `CONTROL #${data.control || data.id} · EVALUACIÓN ANTROPOMÉTRICA`,
+  }).replace(/\s*—\s*/g, ' · ');
+
   return (
     <Box
       sx={{
-        p: { xs: 1, sm: 2, md: 3 },
+        p: { xs: 0.75, sm: 2, md: 3 },
         width: '100%',
         maxWidth: 1200,
         minWidth: 0,
         boxSizing: 'border-box',
         margin: '0 auto',
-        overflowX: 'hidden',
+        overflowX: 'clip',
       }}
     >
       {/* Vintage Header matching Stitch Heritage Laboratory */}
@@ -559,9 +566,9 @@ export const Results = React.memo(() => {
           borderRadius: 1,
         }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2, mb: 1, minWidth: 0 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', gap: 2, mb: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
-            <Box sx={{ bgcolor: 'rgba(3, 37, 23, 0.1)', p: 1, borderRadius: 1, color: '#1b3b2b', display: 'flex', flexShrink: 0 }}>
+            <Box aria-hidden="true" sx={{ bgcolor: 'rgba(3, 37, 23, 0.1)', p: 1, borderRadius: 1, color: '#1b3b2b', display: 'flex', flexShrink: 0 }}>
               <AnalyticsIcon />
             </Box>
             <Box sx={{ minWidth: 0 }}>
@@ -571,7 +578,7 @@ export const Results = React.memo(() => {
                   fontFamily: "'EB Garamond', serif",
                   fontWeight: 700,
                   color: '#032517',
-                  fontSize: { xs: '19px', sm: '24px' },
+                  fontSize: { xs: '20px', sm: '24px' },
                   lineHeight: 1.2,
                   overflowWrap: 'anywhere',
                 }}
@@ -581,35 +588,45 @@ export const Results = React.memo(() => {
                 })}
               </Typography>
               <Typography
-                variant="caption"
+                variant="body2"
                 sx={{
                   fontFamily: "'JetBrains Mono', monospace",
                   color: '#775a00',
-                  display: 'block',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  mt: 0.35,
                   overflowWrap: 'anywhere',
                 }}
               >
-                {translate('results.control_caption', {
-                  control: data.control || data.id,
-                  _: `CONTROL #${data.control || data.id} — EVALUACIÓN ANTROPOMÉTRICA`,
-                })}
+                {controlCaptionText}
               </Typography>
             </Box>
           </Box>
 
-          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', minWidth: 0 }}>
+          <Box
+            sx={{
+              display: { xs: 'grid', sm: 'flex' },
+              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'none' },
+              gap: 1,
+              flexWrap: 'wrap',
+              width: { xs: '100%', sm: 'auto' },
+              minWidth: 0,
+            }}
+          >
             <Button
               component={RouterLink}
               to="/measurement"
               variant="outlined"
               size="small"
-              startIcon={<ArrowBackIcon />}
+              startIcon={<ArrowBackIcon aria-hidden="true" />}
               sx={{
-                minHeight: 36,
+                minHeight: { xs: 48, sm: 38 },
                 borderColor: 'rgba(3, 37, 23, 0.3)',
                 color: '#1b3b2b',
                 backgroundColor: '#fff',
-                fontSize: '12.5px',
+                fontSize: { xs: '13px', sm: '12.5px' },
+                justifyContent: 'center',
+                px: { xs: 1.25, sm: 1.5 },
                 '&:hover': {
                   backgroundColor: 'rgba(27, 59, 43, 0.05)',
                 },
@@ -624,19 +641,21 @@ export const Results = React.memo(() => {
               to={`/measurement/${data.id}/show`}
               variant="outlined"
               size="small"
-              startIcon={<StraightenIcon />}
+              startIcon={<StraightenIcon aria-hidden="true" />}
               sx={{
-                minHeight: 36,
+                minHeight: { xs: 48, sm: 38 },
                 borderColor: 'rgba(3, 37, 23, 0.3)',
                 color: '#1b3b2b',
                 backgroundColor: '#fff',
-                fontSize: '12.5px',
+                fontSize: { xs: '13px', sm: '12.5px' },
+                justifyContent: 'center',
+                px: { xs: 1.25, sm: 1.5 },
                 '&:hover': {
                   backgroundColor: 'rgba(27, 59, 43, 0.05)',
                 },
               }}
             >
-              Ficha ISAK
+              {translate('results.isak_sheet', { _: 'Ficha ISAK' })}
             </Button>
             {data.user_id && (
               <>
@@ -645,43 +664,47 @@ export const Results = React.memo(() => {
                   to={`/user/${data.user_id}/show`}
                   variant="outlined"
                   size="small"
-                  startIcon={<PersonIcon />}
+                  startIcon={<PersonIcon aria-hidden="true" />}
                   sx={{
-                    minHeight: 36,
+                    minHeight: { xs: 48, sm: 38 },
                     borderColor: '#c29b38',
                     color: '#775a00',
                     backgroundColor: '#fff',
-                    fontSize: '12.5px',
+                    fontSize: { xs: '13px', sm: '12.5px' },
                     fontWeight: 600,
+                    justifyContent: 'center',
+                    px: { xs: 1.25, sm: 1.5 },
                     '&:hover': {
                       backgroundColor: 'rgba(194, 155, 56, 0.08)',
                     },
                   }}
                 >
-                  Expediente Paciente
+                  {translate('results.patient_dossier', { _: 'Expediente Paciente' })}
                 </Button>
                 <Button
                   component={RouterLink}
                   to={`/measurement/create?user_id=${data.user_id}`}
                   variant="contained"
                   size="small"
-                  startIcon={<PostAddIcon />}
+                  startIcon={<PostAddIcon aria-hidden="true" />}
                   sx={{
-                    minHeight: 36,
+                    minHeight: { xs: 48, sm: 38 },
                     backgroundColor: '#1b3b2b',
                     color: '#fed269',
                     fontFamily: "'EB Garamond', Georgia, serif",
                     fontWeight: 700,
-                    fontSize: '13px',
+                    fontSize: { xs: '14px', sm: '13.5px' },
                     textTransform: 'none',
                     border: '1px solid #c29b38',
+                    justifyContent: 'center',
+                    px: { xs: 1.25, sm: 1.75 },
                     '&:hover': {
                       backgroundColor: '#032517',
                       color: '#fff',
                     },
                   }}
                 >
-                  + Nueva Medición
+                  {translate('user_show.new_measurement_btn', { _: 'Nueva Medición' })}
                 </Button>
               </>
             )}
@@ -689,62 +712,87 @@ export const Results = React.memo(() => {
         </Box>
 
         {user && (
-          <Box sx={{ display: 'flex', gap: 1, mt: 1.5, flexWrap: 'wrap', minWidth: 0 }}>
-            <Chip
-              label={`${translate('results.patient', { _: 'Paciente' })}: ${user.firstname || ''} ${user.lastname || ''}`}
-              size="small"
+          <Box
+            sx={{
+              mt: 2,
+              pt: 1.5,
+              borderTop: '1px solid rgba(3, 37, 23, 0.14)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 0.75,
+              minWidth: 0,
+            }}
+          >
+            <Typography
+              variant="body2"
               sx={{
-                maxWidth: '100%',
-                height: 'auto',
-                py: 0.25,
-                backgroundColor: '#fff',
-                border: '1px solid rgba(3, 37, 23, 0.15)',
-                fontWeight: 600,
-                '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere' },
+                fontWeight: 700,
+                color: '#032517',
+                fontSize: { xs: '14px', sm: '14.5px' },
+                overflowWrap: 'anywhere',
               }}
-            />
-            {data.height && (
-              <Chip
-                label={`${translate('results.height', { _: 'Talla' })}: ${data.height} cm`}
-                size="small"
-                sx={{ backgroundColor: '#fff', border: '1px solid rgba(3, 37, 23, 0.15)' }}
-              />
-            )}
-            {data.weight && (
-              <Chip
-                label={`${translate('results.weight', { _: 'Peso' })}: ${data.weight} kg`}
-                size="small"
-                sx={{ backgroundColor: '#fff', border: '1px solid rgba(3, 37, 23, 0.15)' }}
-              />
-            )}
-            {result.imc > 0 && (
-              <Chip
-                label={`${translate('results.bmi', { _: 'IMC' })}: ${parseFloat(result.imc).toFixed(1)} kg/m²`}
-                size="small"
-                sx={{ backgroundColor: 'rgba(194, 155, 56, 0.15)', color: '#775a00', fontWeight: 600 }}
-              />
-            )}
-            {result.hasExactAge && result.ageYears !== null && (
-              <Chip
-                label={translate('results.age_exact_badge', {
-                  age: parseFloat(result.ageYears).toFixed(1),
-                  _: `Edad Exacta: ${parseFloat(result.ageYears).toFixed(1)} años`,
-                })}
-                size="small"
-                sx={{ backgroundColor: '#fff', border: '1px solid rgba(3, 37, 23, 0.15)' }}
-              />
-            )}
-            {result.isCustomTarget && (
-              <Chip
-                label={`${translate('results.custom_target_badge', { _: 'Meta Personalizada' })}: ${parseFloat(result.targetFatPercentage).toFixed(1)}%`}
-                size="small"
-                sx={{
-                  backgroundColor: '#1b3b2b',
-                  color: '#fed269',
-                  fontWeight: 600,
-                }}
-              />
-            )}
+            >
+              {`${translate('results.patient', { _: 'Paciente' })}: ${user.firstname || ''} ${user.lastname || ''}`}
+            </Typography>
+            <Box
+              sx={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'baseline',
+                columnGap: 2,
+                rowGap: 0.5,
+                minWidth: 0,
+              }}
+            >
+              {data.height && (
+                <Typography
+                  component="span"
+                  variant="body2"
+                  sx={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', color: '#424843' }}
+                >
+                  {`${translate('results.height', { _: 'Talla' })}: ${data.height} cm`}
+                </Typography>
+              )}
+              {data.weight && (
+                <Typography
+                  component="span"
+                  variant="body2"
+                  sx={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', color: '#424843' }}
+                >
+                  {`${translate('results.weight', { _: 'Peso' })}: ${data.weight} kg`}
+                </Typography>
+              )}
+              {result.imc > 0 && (
+                <Typography
+                  component="span"
+                  variant="body2"
+                  sx={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', fontWeight: 700, color: '#775a00' }}
+                >
+                  {`${translate('results.bmi', { _: 'IMC' })}: ${parseFloat(result.imc).toFixed(1)} kg/m²`}
+                </Typography>
+              )}
+              {result.hasExactAge && result.ageYears !== null && (
+                <Typography
+                  component="span"
+                  variant="body2"
+                  sx={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', color: '#424843' }}
+                >
+                  {translate('results.age_exact_badge', {
+                    age: parseFloat(result.ageYears).toFixed(1),
+                    _: `Edad Exacta: ${parseFloat(result.ageYears).toFixed(1)} años`,
+                  })}
+                </Typography>
+              )}
+              {result.isCustomTarget && (
+                <Typography
+                  component="span"
+                  variant="body2"
+                  sx={{ fontFamily: "'JetBrains Mono', monospace", fontSize: '12.5px', fontWeight: 700, color: '#1b3b2b' }}
+                >
+                  {`${translate('results.custom_target_badge', { _: 'Meta Personalizada' })}: ${parseFloat(result.targetFatPercentage).toFixed(1)}%`}
+                </Typography>
+              )}
+            </Box>
           </Box>
         )}
       </Paper>
@@ -824,15 +872,13 @@ export const Results = React.memo(() => {
                   })}
                 </Typography>
                 <Typography
-                  variant="caption"
+                  variant="body2"
                   sx={{
                     fontFamily: "'Inter', sans-serif",
                     color: '#424843',
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    fontSize: '11px',
+                    fontSize: '12.5px',
                     display: 'block',
-                    mt: 0.2,
+                    mt: 0.25,
                     overflowWrap: 'anywhere',
                   }}
                 >
@@ -842,20 +888,6 @@ export const Results = React.memo(() => {
                 </Typography>
               </Box>
             </Box>
-
-            <Chip
-              label={translate('resources.result.tabbed_data', { _: 'Datos Tabulados' })}
-              size="small"
-              sx={{
-                backgroundColor: 'rgba(194, 155, 56, 0.15)',
-                color: '#775a00',
-                border: '1px solid rgba(194, 155, 56, 0.4)',
-                fontFamily: "'JetBrains Mono', monospace",
-                fontWeight: 700,
-                fontSize: '11px',
-                borderRadius: '2px',
-              }}
-            />
           </Box>
         </AccordionSummary>
         <AccordionDetails
@@ -1312,6 +1344,7 @@ export const Results = React.memo(() => {
             >
               <Box sx={{ width: '100%', maxWidth: 650, minWidth: 0, mx: 'auto' }}>
                 <BarChart
+                  hideHeading
                   x={[
                     translate('resources.result.fields.yhaszFatPercentage', {
                       _: '% de Grasa Yuhasz',
@@ -1420,6 +1453,7 @@ export const Results = React.memo(() => {
               <Box sx={{ width: '100%', maxWidth: 650, minWidth: 0, mx: 'auto' }}>
                 {result.kerr5Way ? (
                   <BarChart
+                    hideHeading
                     x={[
                       translate('resources.result.fields.kerrSkinKg', {
                         _: 'Masa de Piel (Kerr)',
@@ -1450,6 +1484,7 @@ export const Results = React.memo(() => {
                   />
                 ) : (
                   <BarChart
+                    hideHeading
                     x={[
                       translate('resources.result.fields.leeMuscleMassKg', {
                         _: 'Masa Muscular Esquelética (Lee)',
@@ -1529,6 +1564,7 @@ export const Results = React.memo(() => {
             >
               <Box sx={{ width: '100%', maxWidth: 550, minWidth: 0, mx: 'auto' }}>
                 <BarChart
+                  hideHeading
                   x={[
                     translate('resources.result.fields.desiredIMC', { _: 'IMC Deseado' }),
                     translate('resources.result.fields.imc', { _: 'IMC' }),
@@ -1549,8 +1585,7 @@ export const Results = React.memo(() => {
               boxSizing: 'border-box',
               overflow: 'hidden',
               border: '1px solid rgba(27, 59, 43, 0.18)',
-              borderTop: '3px solid #c29b2b',
-              borderTopColor: '#c29b38',
+              borderTop: '3px solid #c29b38',
               borderRadius: '2px !important',
               mb: 2.5,
               backgroundColor: '#fff',

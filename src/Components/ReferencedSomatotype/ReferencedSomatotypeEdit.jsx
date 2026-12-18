@@ -5,6 +5,7 @@ import { ReferencedSomatotypeForm } from "./ReferencedSomatotypeForm";
 export const ReferencedSomatotypeEdit = (props) => {
   return (
     <Edit
+      actions={false}
       {...props}
       component="div"
       sx={{

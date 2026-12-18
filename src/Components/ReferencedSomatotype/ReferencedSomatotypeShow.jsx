@@ -4,16 +4,16 @@ import {
   SimpleShowLayout,
   useRecordContext,
   useTranslate,
-  EditButton,
 } from 'react-admin';
 import {
   Box,
   Typography,
   Grid,
   Paper,
-  Chip,
+  Button,
 } from '@mui/material';
 import EditIcon from '@mui/icons-material/Edit';
+import { Link as RouterLink } from 'react-router-dom';
 
 import {
   SomatocartaSVG,
@@ -43,6 +43,9 @@ const SomatotypeHeader = ({ record: propRecord }) => {
     typeof record.sport === 'string' && record.sport.trim()
       ? record.sport.trim()
       : translate('somatotype.unspecified_sport', { _: 'Disciplina Deportiva' });
+  const genderLabel = isMale
+    ? translate('myroot.male', { _: 'Masculino' })
+    : translate('myroot.female', { _: 'Femenino' });
 
   return (
     <Paper
@@ -59,99 +62,72 @@ const SomatotypeHeader = ({ record: propRecord }) => {
         borderTop: '4px solid #1b3b2b',
         backgroundColor: '#faf7f2',
         display: 'flex',
+        flexDirection: { xs: 'column', sm: 'row' },
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: { xs: 'stretch', sm: 'center' },
         flexWrap: 'wrap',
         gap: 2,
       }}
     >
       <Box sx={{ minWidth: 0 }}>
         <Typography
-          variant="caption"
-          sx={{
-            color: '#775a00',
-            fontFamily: "'JetBrains Mono', monospace",
-            fontWeight: 700,
-            letterSpacing: '0.12em',
-            display: 'block',
-            mb: 0.5,
-            fontSize: '0.75rem',
-            textTransform: 'uppercase',
-          }}
-        >
-          {translate('somatotype.main_activity', { _: 'DISCIPLINA DEPORTIVA' })}
-        </Typography>
-        <Typography
           variant="h3"
           sx={{
             fontFamily: "'EB Garamond', Georgia, serif",
             fontWeight: 700,
             color: '#032517',
-            fontSize: { xs: '1.6rem', sm: '2.25rem' },
+            fontSize: { xs: '1.65rem', sm: '2.25rem' },
             lineHeight: 1.15,
-            mb: 1,
+            mb: 0.75,
             overflowWrap: 'anywhere',
           }}
         >
           {sportName}
         </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-          <Chip
-            size="small"
-            label={
-              isMale
-                ? translate('somatotype.male', { _: 'MASCULINO' })
-                : translate('somatotype.female', { _: 'FEMENINO' })
-            }
-            sx={{
-              bgcolor: isMale ? 'rgba(27, 59, 43, 0.12)' : 'rgba(194, 155, 56, 0.18)',
-              color: isMale ? '#032517' : '#775a00',
-              border: isMale
-                ? '1px solid rgba(27, 59, 43, 0.3)'
-                : '1px solid rgba(194, 155, 56, 0.45)',
-              fontWeight: 700,
-              fontSize: '0.7rem',
-              letterSpacing: '0.06em',
-              borderRadius: '2px',
-            }}
-          />
-          {record.id !== undefined && record.id !== null && (
-            <Typography
-              variant="body2"
-              sx={{
-                color: '#424843',
-                fontFamily: "'JetBrains Mono', monospace",
-                fontWeight: 600,
-                fontSize: '0.8rem',
-              }}
-            >
-              • ID #{record.id}
-            </Typography>
-          )}
-        </Box>
+        <Typography
+          variant="body2"
+          sx={{
+            color: '#775a00',
+            fontFamily: "'JetBrains Mono', monospace",
+            fontWeight: 600,
+            fontSize: '0.85rem',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          {record.id !== undefined && record.id !== null
+            ? `${genderLabel} · ID #${record.id}`
+            : genderLabel}
+        </Typography>
       </Box>
 
-      <Box>
-        <EditButton
-          label={translate('somatotype.edit', { _: 'EDITAR' })}
-          icon={<EditIcon fontSize="small" />}
-          sx={{
-            bgcolor: '#1b3b2b',
-            color: '#fcf9f4',
-            fontWeight: 700,
-            px: 3,
-            py: 1,
-            borderRadius: '3px',
-            border: '1px solid #c29b38',
-            textTransform: 'uppercase',
-            letterSpacing: '0.06em',
-            boxShadow: 'none',
-            '&:hover': {
-              bgcolor: '#032517',
-            },
-          }}
-        />
-      </Box>
+      {record.id !== undefined && record.id !== null && (
+        <Box sx={{ width: { xs: '100%', sm: 'auto' } }}>
+          <Button
+            component={RouterLink}
+            to={`/referenced_somatotype/${record.id}`}
+            variant="contained"
+            startIcon={<EditIcon aria-hidden="true" fontSize="small" />}
+            sx={{
+              width: { xs: '100%', sm: 'auto' },
+              minHeight: { xs: 48, sm: 42 },
+              bgcolor: '#1b3b2b',
+              color: '#fcf9f4',
+              fontFamily: "'Inter', sans-serif",
+              fontWeight: 700,
+              fontSize: { xs: '0.9375rem', sm: '0.875rem' },
+              px: 3,
+              borderRadius: '3px',
+              border: '1px solid #c29b38',
+              boxShadow: 'none',
+              '&:hover': {
+                bgcolor: '#032517',
+              },
+            }}
+          >
+            {translate('ra.action.edit', { _: 'Editar' })}
+          </Button>
+        </Box>
+      )}
     </Paper>
   );
 };
@@ -180,8 +156,8 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
         minWidth: 0,
         boxSizing: 'border-box',
         mx: 'auto',
-        p: { xs: 1, sm: 2 },
-        overflowX: 'hidden',
+        p: { xs: 0.75, sm: 2 },
+        overflowX: 'clip',
       }}
     >
       <SomatotypeHeader record={record} />
@@ -193,7 +169,7 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
           <Paper
             elevation={0}
             sx={{
-              p: { xs: 2, sm: 3 },
+              p: { xs: 1.75, sm: 3 },
               width: '100%',
               maxWidth: '100%',
               minWidth: 0,
@@ -212,7 +188,7 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                mb: 2,
+                mb: 1.5,
                 flexWrap: 'wrap',
                 gap: 1,
               }}
@@ -223,17 +199,18 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
                   color: '#032517',
-                  letterSpacing: '0.03em',
+                  letterSpacing: '0.02em',
                 }}
               >
                 {translate('somatotype.chart_title', { _: 'GRÁFICO DE SOMATOCARTA' })}
               </Typography>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
                 <Typography
-                  variant="caption"
+                  variant="body2"
                   sx={{
                     color: '#032517',
                     fontWeight: 600,
+                    fontSize: '0.82rem',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 0.8,
@@ -269,7 +246,7 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
               targetText={translate('somatotype.component_endo_desc', {
                 _: 'Adiposidad Relativa (Componente I)',
               })}
-              detailRight={translate('somatotype.scale_range', { _: 'ESCALA HEATH-CARTER' })}
+              detailRight={translate('somatotype.scale_range', { _: 'Escala Heath-Carter' })}
             />
             <SomatotypeMetricCard
               title={translate('resources.result.fields.mesomorph', { _: 'Mesomorfo' })}
@@ -278,7 +255,7 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
               targetText={translate('somatotype.component_meso_desc', {
                 _: 'Robustez Musculoesquelética (Componente II)',
               })}
-              detailRight={translate('somatotype.scale_range', { _: 'ESCALA HEATH-CARTER' })}
+              detailRight={translate('somatotype.scale_range', { _: 'Escala Heath-Carter' })}
             />
             <SomatotypeMetricCard
               title={translate('resources.result.fields.ectomorph', { _: 'Ectomorfo' })}
@@ -287,7 +264,7 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
               targetText={translate('somatotype.component_ecto_desc', {
                 _: 'Linealidad Relativa (Componente III)',
               })}
-              detailRight={translate('somatotype.scale_range', { _: 'ESCALA HEATH-CARTER' })}
+              detailRight={translate('somatotype.scale_range', { _: 'Escala Heath-Carter' })}
             />
           </Box>
         </Grid>
@@ -313,12 +290,12 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
           backgroundColor: '#1b3b2b',
           border: '1px solid #032517',
           borderTop: '3px solid #c29b38',
-          p: { xs: 2, sm: 3.5 },
+          p: { xs: 2, sm: 3 },
           display: 'flex',
           flexDirection: { xs: 'column', sm: 'row' },
           justifyContent: 'space-between',
           alignItems: { xs: 'flex-start', sm: 'center' },
-          gap: 2,
+          gap: 1.5,
           color: '#fcf9f4',
         }}
       >
@@ -329,7 +306,7 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
               fontFamily: "'EB Garamond', Georgia, serif",
               fontWeight: 700,
               color: '#fcf9f4',
-              mb: 0.4,
+              mb: 0.3,
             }}
           >
             {translate('somatotype.center_title', { _: 'Atelier Antropometría' })}
@@ -337,7 +314,7 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
           <Typography
             variant="body2"
             sx={{
-              color: 'rgba(252, 249, 244, 0.78)',
+              color: 'rgba(252, 249, 244, 0.85)',
               fontFamily: "'Inter', sans-serif",
             }}
           >
@@ -347,25 +324,21 @@ const SomatotypeDashboardContent = ({ record: propRecord }) => {
           </Typography>
         </Box>
 
-        <Chip
-          label={translate('somatotype.protocol_badge', {
-            _: 'PROTOCOLO HEATH-CARTER • ISAK',
-          })}
+        <Typography
+          variant="caption"
           sx={{
-            maxWidth: '100%',
-            height: 'auto',
-            py: 0.4,
-            backgroundColor: 'rgba(254, 210, 105, 0.14)',
             color: '#fed269',
             fontFamily: "'JetBrains Mono', monospace",
             fontWeight: 700,
-            fontSize: '0.72rem',
-            letterSpacing: '0.08em',
-            border: '1px solid rgba(194, 155, 56, 0.5)',
-            borderRadius: '2px',
-            '& .MuiChip-label': { whiteSpace: 'normal', overflowWrap: 'anywhere' },
+            fontSize: '0.78rem',
+            letterSpacing: '0.06em',
+            overflowWrap: 'anywhere',
           }}
-        />
+        >
+          {translate('somatotype.protocol_badge', {
+            _: 'Protocolo Heath-Carter · ISAK',
+          })}
+        </Typography>
       </Paper>
     </Box>
   );
@@ -379,6 +352,7 @@ export const ReferencedSomatotypeShow = (props) => {
 
   return (
     <Show
+      actions={false}
       component="div"
       {...props}
       sx={{

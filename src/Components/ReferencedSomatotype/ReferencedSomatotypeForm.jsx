@@ -7,6 +7,7 @@ import {
   SaveButton,
   DeleteButton,
   useTranslate,
+  useLocaleState,
   useRecordContext,
 } from 'react-admin';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -17,6 +18,7 @@ import {
   Paper,
   LinearProgress,
   Divider,
+  useMediaQuery,
 } from '@mui/material';
 import FitnessCenterIcon from '@mui/icons-material/FitnessCenter';
 import WaterDropOutlinedIcon from '@mui/icons-material/WaterDropOutlined';
@@ -114,13 +116,13 @@ const FormLivePreview = () => {
   };
 
   return (
-    <Grid container spacing={3} sx={{ mt: 1 }}>
+    <Grid container spacing={{ xs: 2, sm: 3 }} sx={{ mt: 1 }}>
       {/* Somatocarta Chart Live Preview */}
       <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 2, sm: 3 },
+            p: { xs: 1.75, sm: 3 },
             width: '100%',
             maxWidth: '100%',
             minWidth: 0,
@@ -138,14 +140,13 @@ const FormLivePreview = () => {
           }}
         >
           <Typography
-            variant="caption"
+            variant="subtitle1"
             sx={{
-              color: '#424843',
-              fontFamily: "'Inter', sans-serif",
+              color: '#032517',
+              fontFamily: "'EB Garamond', Georgia, serif",
               fontWeight: 700,
-              letterSpacing: '0.08em',
+              fontSize: '1.15rem',
               mb: 1,
-              textTransform: 'uppercase',
               textAlign: 'center',
             }}
           >
@@ -164,7 +165,7 @@ const FormLivePreview = () => {
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 2, sm: 3 },
+            p: { xs: 1.75, sm: 3 },
             width: '100%',
             maxWidth: '100%',
             minWidth: 0,
@@ -179,15 +180,14 @@ const FormLivePreview = () => {
           }}
         >
           <Typography
-            variant="caption"
+            variant="subtitle1"
             sx={{
-              color: '#424843',
-              fontFamily: "'Inter', sans-serif",
+              color: '#032517',
+              fontFamily: "'EB Garamond', Georgia, serif",
               fontWeight: 700,
-              letterSpacing: '0.08em',
-              mb: 3,
+              fontSize: '1.15rem',
+              mb: 2.5,
               display: 'block',
-              textTransform: 'uppercase',
             }}
           >
             {translate('somatotype.profile_analysis', { _: 'Análisis de Perfil' })}
@@ -198,7 +198,7 @@ const FormLivePreview = () => {
               <Typography variant="body2" sx={{ fontWeight: 700, color: '#032517' }}>
                 {translate('somatotype.muscle_balance', { _: 'Balance Muscular' })}
               </Typography>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#1b3b2b' }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#1b3b2b', fontSize: '0.8rem' }}>
                 {resolveLevelLabel(muscleBalance, 60, 30)}
               </Typography>
             </Box>
@@ -220,7 +220,7 @@ const FormLivePreview = () => {
               <Typography variant="body2" sx={{ fontWeight: 700, color: '#032517' }}>
                 {translate('somatotype.adiposity_level', { _: 'Nivel de Adiposidad' })}
               </Typography>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#775a00' }}>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#775a00', fontSize: '0.8rem' }}>
                 {resolveLevelLabel(adiposityLevel, 60, 30)}
               </Typography>
             </Box>
@@ -244,7 +244,7 @@ const FormLivePreview = () => {
               mt: 2.5,
               fontFamily: "'JetBrains Mono', monospace",
               color: '#424843',
-              fontSize: '0.75rem',
+              fontSize: '0.8rem',
             }}
           >
             Heath-Carter: ({endoVal.toFixed(2)} – {mesoVal.toFixed(2)} – {ectoVal.toFixed(2)})
@@ -275,26 +275,27 @@ const CustomFormToolbar = () => {
   return (
     <Box
       sx={{
-        mt: 4,
-        pt: 3,
+        mt: 3.5,
+        pt: 2.5,
         width: '100%',
         maxWidth: '100%',
         minWidth: 0,
         boxSizing: 'border-box',
         borderTop: '1px solid rgba(3, 37, 23, 0.15)',
         display: 'flex',
+        flexDirection: { xs: 'column', sm: 'row' },
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: { xs: 'stretch', sm: 'center' },
         flexWrap: 'wrap',
-        gap: 2,
+        gap: 1.5,
       }}
     >
       <SaveButton
         label={translate('somatotype.save', { _: 'GUARDAR' })}
-        icon={<SaveIcon />}
+        icon={<SaveIcon aria-hidden="true" />}
         sx={{
           width: { xs: '100%', sm: 'auto' },
-          minHeight: 40,
+          minHeight: { xs: 48, sm: 42 },
           bgcolor: '#1b3b2b',
           color: '#fcf9f4',
           fontWeight: 700,
@@ -312,10 +313,10 @@ const CustomFormToolbar = () => {
           label={translate('somatotype.delete_reference', {
             _: 'ELIMINAR REFERENCIA',
           })}
-          icon={<DeleteIcon />}
+          icon={<DeleteIcon aria-hidden="true" />}
           sx={{
             width: { xs: '100%', sm: 'auto' },
-            minHeight: 40,
+            minHeight: { xs: 48, sm: 42 },
             color: '#ba1a1a',
             fontWeight: 700,
             borderRadius: '3px',
@@ -329,8 +330,10 @@ const CustomFormToolbar = () => {
 
 export const ReferencedSomatotypeForm = (props) => {
   const translate = useTranslate();
+  const [locale] = useLocaleState();
   const record = useRecordContext();
   const isEdit = Boolean(record && record.id);
+  const isSmall = useMediaQuery('(max-width:599.95px)');
   const formId = useId();
   const sportId = `${formId}-sport`;
   const genderLabelId = `${formId}-gender-label`;
@@ -340,6 +343,14 @@ export const ReferencedSomatotypeForm = (props) => {
   const xId = `${formId}-x`;
   const yId = `${formId}-y`;
 
+  const sportPlaceholder = isSmall
+    ? locale === 'en'
+      ? 'E.g. Running, Cycling...'
+      : 'Ej. Atletismo, Ciclismo...'
+    : translate('somatotype.sport_placeholder', {
+        _: 'Ej. Atletismo Fondo, Ciclismo Ruta...',
+      });
+
   return (
     <Box
       sx={{
@@ -348,15 +359,15 @@ export const ReferencedSomatotypeForm = (props) => {
         minWidth: 0,
         boxSizing: 'border-box',
         mx: 'auto',
-        p: { xs: 1, sm: 2 },
+        p: { xs: 0.75, sm: 2 },
       }}
     >
       {/* Form Page Header */}
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 2, md: 2.5 },
-          mb: 3,
+          p: { xs: 1.75, sm: 2.5 },
+          mb: { xs: 2, sm: 3 },
           width: '100%',
           maxWidth: '100%',
           minWidth: 0,
@@ -368,27 +379,11 @@ export const ReferencedSomatotypeForm = (props) => {
         }}
       >
         <Typography
-          variant="caption"
-          sx={{
-            color: '#775a00',
-            fontFamily: "'JetBrains Mono', monospace",
-            fontWeight: 700,
-            letterSpacing: '0.12em',
-            textTransform: 'uppercase',
-            display: 'block',
-            mb: 0.5,
-          }}
-        >
-          {isEdit
-            ? translate('somatotype.edit_record', { _: 'EDICIÓN DE REGISTRO' })
-            : translate('somatotype.new_entry', { _: 'NUEVA ENTRADA' })}
-        </Typography>
-        <Typography
           variant="h4"
           sx={{
             fontFamily: "'EB Garamond', Georgia, serif",
             fontWeight: 700,
-            fontSize: { xs: '1.65rem', sm: '2.125rem' },
+            fontSize: { xs: '1.6rem', sm: '2.125rem' },
             color: '#032517',
             mb: 0.5,
             overflowWrap: 'anywhere',
@@ -398,7 +393,7 @@ export const ReferencedSomatotypeForm = (props) => {
             ? translate('somatotype.data_record', { _: 'Registro de Datos' })
             : translate('somatotype.physiological_data', { _: 'Datos Fisiológicos' })}
         </Typography>
-        <Typography variant="body2" sx={{ color: '#424843' }}>
+        <Typography variant="body2" sx={{ color: '#424843', fontSize: '0.9rem' }}>
           {translate('somatotype.enter_physiological', {
             _: 'Ingrese los parámetros fisiológicos para el análisis del somatotipo.',
           })}
@@ -418,11 +413,11 @@ export const ReferencedSomatotypeForm = (props) => {
       >
         <HeathCarterCoordinateSync />
 
-        {/* Main Bento Form Card */}
+        {/* Main Form Card (flat field groups inside to avoid card-in-card nesting) */}
         <Paper
           elevation={0}
           sx={{
-            p: { xs: 2, sm: 3, md: 4 },
+            p: { xs: 1.75, sm: 3, md: 4 },
             borderRadius: '4px',
             border: '1px solid rgba(3, 37, 23, 0.16)',
             borderLeft: '4px solid #1b3b2b',
@@ -433,19 +428,18 @@ export const ReferencedSomatotypeForm = (props) => {
             boxSizing: 'border-box',
           }}
         >
-          <Grid container spacing={3}>
+          <Grid container spacing={{ xs: 2, sm: 3 }}>
             {/* Sport Field */}
-            <Grid size={{ xs: 12, md: 8 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+            <Grid size={{ xs: 12, md: 8 }} sx={{ minWidth: 0 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
                 <Typography
                   component="label"
                   htmlFor={sportId}
-                  variant="caption"
+                  variant="body2"
                   sx={{
                     color: '#1b3b2b',
                     fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    textTransform: 'uppercase',
+                    fontSize: '0.85rem',
                     cursor: 'pointer',
                   }}
                 >
@@ -457,32 +451,32 @@ export const ReferencedSomatotypeForm = (props) => {
                 id={sportId}
                 source="sport"
                 label={false}
-                placeholder={translate('somatotype.sport_placeholder', {
-                  _: 'Ej. Atletismo Fondo, Ciclismo Ruta...',
-                })}
+                placeholder={sportPlaceholder}
                 fullWidth
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     bgcolor: '#faf7f2',
                     borderRadius: '2px',
                   },
+                  '& .MuiInputBase-input': {
+                    fontSize: { xs: '16px', sm: '0.95rem' },
+                  },
                 }}
               />
             </Grid>
 
             {/* Gender Field */}
-            <Grid size={{ xs: 12, md: 4 }}>
+            <Grid size={{ xs: 12, md: 4 }} sx={{ minWidth: 0 }}>
               <Typography
                 id={genderLabelId}
                 component="span"
-                variant="caption"
+                variant="body2"
                 sx={{
                   color: '#1b3b2b',
                   fontWeight: 700,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
+                  fontSize: '0.85rem',
                   display: 'block',
-                  mb: 1,
+                  mb: 0.75,
                 }}
               >
                 {translate('resources.referenced_somatotype.fields.gender', { _: 'Género' })}
@@ -505,6 +499,9 @@ export const ReferencedSomatotypeForm = (props) => {
                     bgcolor: '#faf7f2',
                     borderRadius: '2px',
                   },
+                  '& .MuiSelect-select': {
+                    fontSize: { xs: '16px', sm: '0.95rem' },
+                  },
                 }}
               />
             </Grid>
@@ -512,247 +509,166 @@ export const ReferencedSomatotypeForm = (props) => {
             {/* Section Divider: Componentes del Somatotipo */}
             <Grid size={{ xs: 12 }}>
               <Typography
-                variant="caption"
+                variant="subtitle2"
                 sx={{
                   color: '#775a00',
                   fontWeight: 700,
-                  letterSpacing: '0.1em',
-                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  fontSize: '0.85rem',
                   display: 'block',
-                  pt: 1,
+                  pt: 0.5,
                 }}
               >
                 {translate('somatotype.components', { _: 'COMPONENTES DEL SOMATOTIPO' })}
               </Typography>
-              <Divider sx={{ mt: 1, borderColor: 'rgba(3, 37, 23, 0.14)' }} />
+              <Divider sx={{ mt: 0.75, borderColor: 'rgba(3, 37, 23, 0.14)' }} />
             </Grid>
 
             {/* Endomorph */}
             <Grid size={{ xs: 12, md: 4 }} sx={{ minWidth: 0 }}>
-              <Paper
-                elevation={0}
+              <Box
                 sx={{
-                  p: 2,
+                  pl: 1.5,
+                  borderLeft: '3px solid #c29b38',
                   width: '100%',
-                  maxWidth: '100%',
-                  minWidth: 0,
                   boxSizing: 'border-box',
-                  borderRadius: '3px',
-                  border: '1px solid rgba(3, 37, 23, 0.16)',
-                  borderTop: '3px solid #c29b38',
-                  bgcolor: '#faf7f2',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
                 }}
               >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
                   <Typography
                     component="label"
                     htmlFor={endomorphId}
-                    variant="caption"
+                    variant="body2"
                     sx={{
-                      color: '#424843',
+                      color: '#032517',
                       fontWeight: 700,
-                      letterSpacing: '0.08em',
-                      textTransform: 'uppercase',
-                      display: 'block',
+                      fontSize: '0.85rem',
                       cursor: 'pointer',
                     }}
                   >
                     {translate('resources.referenced_somatotype.fields.endomorph', { _: 'Endomorfo' })}
                   </Typography>
-                  <NumberInput
-                    id={endomorphId}
-                    source="endomorph"
-                    label={false}
-                    step={0.1}
-                    slotProps={decimalHtmlInputSlotProps}
-                    fullWidth
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontSize: '1.35rem',
-                        fontWeight: 700,
-                        bgcolor: '#ffffff',
-                      },
-                    }}
-                  />
+                  <WaterDropOutlinedIcon aria-hidden="true" sx={{ color: '#775a00', fontSize: 18 }} />
                 </Box>
-                <Box
-                  aria-hidden="true"
+                <NumberInput
+                  id={endomorphId}
+                  source="endomorph"
+                  label={false}
+                  step={0.1}
+                  slotProps={decimalHtmlInputSlotProps}
+                  fullWidth
                   sx={{
-                    width: 40,
-                    height: 40,
-                    flexShrink: 0,
-                    borderRadius: '50%',
-                    bgcolor: 'rgba(194, 155, 56, 0.2)',
-                    color: '#775a00',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    ml: 1,
+                    '& .MuiOutlinedInput-root': {
+                      fontFamily: "'JetBrains Mono', monospace",
+                      fontSize: '1.25rem',
+                      fontWeight: 700,
+                      bgcolor: '#faf7f2',
+                    },
                   }}
-                >
-                  <WaterDropOutlinedIcon fontSize="small" />
-                </Box>
-              </Paper>
+                />
+              </Box>
             </Grid>
 
             {/* Mesomorph */}
             <Grid size={{ xs: 12, md: 4 }} sx={{ minWidth: 0 }}>
-              <Paper
-                elevation={0}
+              <Box
                 sx={{
-                  p: 2,
+                  pl: 1.5,
+                  borderLeft: '3px solid #1b3b2b',
                   width: '100%',
-                  maxWidth: '100%',
-                  minWidth: 0,
                   boxSizing: 'border-box',
-                  borderRadius: '3px',
-                  border: '1px solid rgba(3, 37, 23, 0.16)',
-                  borderTop: '3px solid #1b3b2b',
-                  bgcolor: '#faf7f2',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
                 }}
               >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
                   <Typography
                     component="label"
                     htmlFor={mesomorphId}
-                    variant="caption"
+                    variant="body2"
                     sx={{
-                      color: '#424843',
+                      color: '#032517',
                       fontWeight: 700,
-                      letterSpacing: '0.08em',
-                      textTransform: 'uppercase',
-                      display: 'block',
+                      fontSize: '0.85rem',
                       cursor: 'pointer',
                     }}
                   >
                     {translate('resources.referenced_somatotype.fields.mesomorph', { _: 'Mesomorfo' })}
                   </Typography>
-                  <NumberInput
-                    id={mesomorphId}
-                    source="mesomorph"
-                    label={false}
-                    step={0.1}
-                    slotProps={decimalHtmlInputSlotProps}
-                    fullWidth
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontSize: '1.35rem',
-                        fontWeight: 700,
-                        bgcolor: '#ffffff',
-                      },
-                    }}
-                  />
+                  <FitnessCenterIcon aria-hidden="true" sx={{ color: '#1b3b2b', fontSize: 18 }} />
                 </Box>
-                <Box
-                  aria-hidden="true"
+                <NumberInput
+                  id={mesomorphId}
+                  source="mesomorph"
+                  label={false}
+                  step={0.1}
+                  slotProps={decimalHtmlInputSlotProps}
+                  fullWidth
                   sx={{
-                    width: 40,
-                    height: 40,
-                    flexShrink: 0,
-                    borderRadius: '50%',
-                    bgcolor: 'rgba(27, 59, 43, 0.14)',
-                    color: '#1b3b2b',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    ml: 1,
+                    '& .MuiOutlinedInput-root': {
+                      fontFamily: "'JetBrains Mono', monospace",
+                      fontSize: '1.25rem',
+                      fontWeight: 700,
+                      bgcolor: '#faf7f2',
+                    },
                   }}
-                >
-                  <FitnessCenterIcon fontSize="small" />
-                </Box>
-              </Paper>
+                />
+              </Box>
             </Grid>
 
             {/* Ectomorph */}
             <Grid size={{ xs: 12, md: 4 }} sx={{ minWidth: 0 }}>
-              <Paper
-                elevation={0}
+              <Box
                 sx={{
-                  p: 2,
+                  pl: 1.5,
+                  borderLeft: '3px solid #456553',
                   width: '100%',
-                  maxWidth: '100%',
-                  minWidth: 0,
                   boxSizing: 'border-box',
-                  borderRadius: '3px',
-                  border: '1px solid rgba(3, 37, 23, 0.16)',
-                  borderTop: '3px solid #456553',
-                  bgcolor: '#faf7f2',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
                 }}
               >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
                   <Typography
                     component="label"
                     htmlFor={ectomorphId}
-                    variant="caption"
+                    variant="body2"
                     sx={{
-                      color: '#424843',
+                      color: '#032517',
                       fontWeight: 700,
-                      letterSpacing: '0.08em',
-                      textTransform: 'uppercase',
-                      display: 'block',
+                      fontSize: '0.85rem',
                       cursor: 'pointer',
                     }}
                   >
                     {translate('resources.referenced_somatotype.fields.ectomorph', { _: 'Ectomorfo' })}
                   </Typography>
-                  <NumberInput
-                    id={ectomorphId}
-                    source="ectomorph"
-                    label={false}
-                    step={0.1}
-                    slotProps={decimalHtmlInputSlotProps}
-                    fullWidth
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        fontFamily: "'JetBrains Mono', monospace",
-                        fontSize: '1.35rem',
-                        fontWeight: 700,
-                        bgcolor: '#ffffff',
-                      },
-                    }}
-                  />
+                  <StraightenIcon aria-hidden="true" sx={{ color: '#456553', fontSize: 18 }} />
                 </Box>
-                <Box
-                  aria-hidden="true"
+                <NumberInput
+                  id={ectomorphId}
+                  source="ectomorph"
+                  label={false}
+                  step={0.1}
+                  slotProps={decimalHtmlInputSlotProps}
+                  fullWidth
                   sx={{
-                    width: 40,
-                    height: 40,
-                    flexShrink: 0,
-                    borderRadius: '50%',
-                    bgcolor: 'rgba(69, 101, 83, 0.16)',
-                    color: '#1b3b2b',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    ml: 1,
+                    '& .MuiOutlinedInput-root': {
+                      fontFamily: "'JetBrains Mono', monospace",
+                      fontSize: '1.25rem',
+                      fontWeight: 700,
+                      bgcolor: '#faf7f2',
+                    },
                   }}
-                >
-                  <StraightenIcon fontSize="small" />
-                </Box>
-              </Paper>
+                />
+              </Box>
             </Grid>
 
             {/* Section Divider: Coordenadas Cartesianas */}
             <Grid size={{ xs: 12 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1, pt: 1 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 0.75, pt: 0.5 }}>
                 <Typography
-                  variant="caption"
+                  variant="subtitle2"
                   sx={{
                     color: '#775a00',
                     fontWeight: 700,
-                    letterSpacing: '0.1em',
-                    textTransform: 'uppercase',
+                    letterSpacing: '0.06em',
+                    fontSize: '0.85rem',
                   }}
                 >
                   {translate('somatotype.cartesian_coords', { _: 'COORDENADAS CARTESIANAS' })}
@@ -762,7 +678,8 @@ export const ReferencedSomatotypeForm = (props) => {
                   sx={{
                     color: '#424843',
                     fontFamily: "'JetBrains Mono', monospace",
-                    fontSize: '0.72rem',
+                    fontSize: '0.78rem',
+                    overflowWrap: 'anywhere',
                   }}
                 >
                   {translate('somatotype.heath_carter_formula_hint', {
@@ -770,33 +687,20 @@ export const ReferencedSomatotypeForm = (props) => {
                   })}
                 </Typography>
               </Box>
-              <Divider sx={{ mt: 1, borderColor: 'rgba(3, 37, 23, 0.14)' }} />
+              <Divider sx={{ mt: 0.75, borderColor: 'rgba(3, 37, 23, 0.14)' }} />
             </Grid>
 
             {/* Eje X */}
-            <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2,
-                  width: '100%',
-                  maxWidth: '100%',
-                  minWidth: 0,
-                  boxSizing: 'border-box',
-                  borderRadius: '3px',
-                  border: '1px solid rgba(3, 37, 23, 0.16)',
-                  bgcolor: '#faf7f2',
-                }}
-              >
+            <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
+              <Box sx={{ pl: 1.5, borderLeft: '3px solid rgba(27, 59, 43, 0.35)' }}>
                 <Typography
                   component="label"
                   htmlFor={xId}
-                  variant="caption"
+                  variant="body2"
                   sx={{
-                    color: '#424843',
+                    color: '#032517',
                     fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    textTransform: 'uppercase',
+                    fontSize: '0.85rem',
                     display: 'block',
                     mb: 0.5,
                     cursor: 'pointer',
@@ -814,39 +718,26 @@ export const ReferencedSomatotypeForm = (props) => {
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: '1.35rem',
+                      fontSize: '1.25rem',
                       fontWeight: 700,
-                      bgcolor: '#ffffff',
+                      bgcolor: '#faf7f2',
                     },
                   }}
                 />
-              </Paper>
+              </Box>
             </Grid>
 
             {/* Eje Y */}
-            <Grid size={{ xs: 12, md: 6 }} sx={{ minWidth: 0 }}>
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2,
-                  width: '100%',
-                  maxWidth: '100%',
-                  minWidth: 0,
-                  boxSizing: 'border-box',
-                  borderRadius: '3px',
-                  border: '1px solid rgba(3, 37, 23, 0.16)',
-                  bgcolor: '#faf7f2',
-                }}
-              >
+            <Grid size={{ xs: 12, sm: 6 }} sx={{ minWidth: 0 }}>
+              <Box sx={{ pl: 1.5, borderLeft: '3px solid rgba(194, 155, 56, 0.55)' }}>
                 <Typography
                   component="label"
                   htmlFor={yId}
-                  variant="caption"
+                  variant="body2"
                   sx={{
-                    color: '#424843',
+                    color: '#032517',
                     fontWeight: 700,
-                    letterSpacing: '0.08em',
-                    textTransform: 'uppercase',
+                    fontSize: '0.85rem',
                     display: 'block',
                     mb: 0.5,
                     cursor: 'pointer',
@@ -864,13 +755,13 @@ export const ReferencedSomatotypeForm = (props) => {
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: '1.35rem',
+                      fontSize: '1.25rem',
                       fontWeight: 700,
-                      bgcolor: '#ffffff',
+                      bgcolor: '#faf7f2',
                     },
                   }}
                 />
-              </Paper>
+              </Box>
             </Grid>
           </Grid>
         </Paper>

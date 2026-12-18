@@ -95,6 +95,36 @@ describe('ReferencedSomatotypeShow & MorphologicalAnalysis', () => {
     expect(plotPoint).toHaveAttribute('cy', '200');
   });
 
+  test('tightens SomatocartaSVG viewBox and safely clamps outlier coordinates inside viewport', async () => {
+    const outlierRecord = {
+      id: 22,
+      sport: 'Halterofilia',
+      gender: true,
+      endomorph: 1.5,
+      mesomorph: 9.5,
+      ectomorph: 0.5,
+      x: -14,
+      y: 17,
+    };
+
+    const { container } = renderWithContext(outlierRecord);
+    await screen.findByText('Halterofilia');
+
+    const svg = container.querySelector('svg[role="img"]');
+    expect(svg).toHaveAttribute('viewBox', '35 15 430 355');
+
+    const plotPoint = screen.getByTestId('somatocarta-plot-point');
+    expect(Number(plotPoint.getAttribute('cx'))).toBeGreaterThanOrEqual(48);
+    expect(Number(plotPoint.getAttribute('cx'))).toBeLessThanOrEqual(452);
+    expect(Number(plotPoint.getAttribute('cy'))).toBeGreaterThanOrEqual(32);
+    expect(Number(plotPoint.getAttribute('cy'))).toBeLessThanOrEqual(352);
+
+    // Header exposes single labeled edit link
+    const editLinks = screen.getAllByRole('link', { name: /Editar/i });
+    expect(editLinks).toHaveLength(1);
+    expect(editLinks[0]).toHaveAttribute('href', '#/referenced_somatotype/22');
+  });
+
   test('classifies dominant and co-dominant Heath-Carter profiles accurately', () => {
     expect(classifySomatotypeProfile(3, 3, 3)).toBe('central');
     expect(classifySomatotypeProfile(6, 3, 1.5)).toBe('endomorph');

@@ -4,6 +4,8 @@ import {
   SimpleForm,
   TextInput,
   PasswordInput,
+  SaveButton,
+  DeleteButton,
   useTranslate,
 } from "react-admin";
 import { Box, Typography, Paper, Grid, FormControl } from "@mui/material";
@@ -26,6 +28,36 @@ const CleanFormControl = React.forwardRef(function CleanFormControl(
   return <FormControl ref={ref} {...rest} />;
 });
 const muiV9InputSlots = { root: CleanFormControl };
+
+const NutritionistEditToolbar = () => (
+  <Box
+    sx={{
+      mt: 2.5,
+      pt: 2,
+      width: "100%",
+      borderTop: "1px solid rgba(3, 37, 23, 0.14)",
+      display: "flex",
+      flexDirection: { xs: "column", sm: "row" },
+      justifyContent: "space-between",
+      alignItems: { xs: "stretch", sm: "center" },
+      gap: 1.5,
+    }}
+  >
+    <SaveButton
+      sx={{
+        width: { xs: "100%", sm: "auto" },
+        minHeight: { xs: 48, sm: 42 },
+        px: 3.5,
+      }}
+    />
+    <DeleteButton
+      sx={{
+        width: { xs: "100%", sm: "auto" },
+        minHeight: { xs: 48, sm: 42 },
+      }}
+    />
+  </Box>
+);
 
 export const NutritionistEdit = (props) => {
   const translate = useTranslate();
@@ -60,7 +92,7 @@ export const NutritionistEdit = (props) => {
   return (
     <Box
       sx={{
-        p: { xs: 1, sm: 3 },
+        p: { xs: 0.75, sm: 3 },
         width: "100%",
         maxWidth: 800,
         minWidth: 0,
@@ -71,8 +103,8 @@ export const NutritionistEdit = (props) => {
       <Paper
         elevation={0}
         sx={{
-          p: { xs: 2, md: 2.5 },
-          mb: 3,
+          p: { xs: 1.75, sm: 2.5 },
+          mb: { xs: 2, sm: 3 },
           width: "100%",
           maxWidth: "100%",
           minWidth: 0,
@@ -83,13 +115,14 @@ export const NutritionistEdit = (props) => {
           borderRadius: "2px",
           display: "flex",
           alignItems: "center",
-          gap: 2,
+          gap: 1.75,
         }}
       >
         <Box
+          aria-hidden="true"
           sx={{
-            width: 48,
-            height: 48,
+            width: { xs: 42, sm: 48 },
+            height: { xs: 42, sm: 48 },
             flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
@@ -100,7 +133,7 @@ export const NutritionistEdit = (props) => {
             border: "2px solid #c29b38",
           }}
         >
-          <ManageAccountsIcon aria-hidden="true" fontSize="medium" />
+          <ManageAccountsIcon fontSize="medium" />
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography
@@ -111,6 +144,7 @@ export const NutritionistEdit = (props) => {
               color: "#032517",
               letterSpacing: "-0.01em",
               lineHeight: 1.2,
+              fontSize: { xs: "20px", sm: "24px" },
               overflowWrap: "anywhere",
             }}
           >
@@ -119,15 +153,12 @@ export const NutritionistEdit = (props) => {
             })}
           </Typography>
           <Typography
-            variant="caption"
+            variant="body2"
             sx={{
               fontFamily: "'Inter', sans-serif",
               color: "#424843",
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              fontSize: "11px",
-              display: "block",
-              mt: 0.3,
+              fontSize: "13px",
+              mt: 0.25,
               overflowWrap: "anywhere",
             }}
           >
@@ -138,8 +169,15 @@ export const NutritionistEdit = (props) => {
         </Box>
       </Paper>
 
-      <Edit component="div" mutationMode="pessimistic" transform={transform} {...props}>
+      <Edit
+        actions={false}
+        component="div"
+        mutationMode="pessimistic"
+        transform={transform}
+        {...props}
+      >
         <SimpleForm
+          toolbar={<NutritionistEditToolbar />}
           validate={validateForm}
           sx={{
             width: "100%",
@@ -151,6 +189,13 @@ export const NutritionistEdit = (props) => {
             borderLeft: "4px solid #c29b38",
             borderRadius: "2px",
             p: { xs: 2, sm: 3 },
+            "& .MuiInputBase-input": {
+              fontSize: { xs: "16px", sm: "0.9375rem" },
+            },
+            "& .MuiIconButton-root": {
+              minWidth: { xs: 48, sm: 36 },
+              minHeight: { xs: 48, sm: 36 },
+            },
           }}
         >
           <Typography

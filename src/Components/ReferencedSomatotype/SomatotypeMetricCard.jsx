@@ -50,16 +50,15 @@ export const SomatotypeMetricCard = ({
         justifyContent: 'center',
       }}
     >
-      <CardContent sx={{ p: '16px 18px !important', minWidth: 0 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.8 }}>
+      <CardContent sx={{ p: { xs: '14px 16px !important', sm: '16px 18px !important' }, minWidth: 0 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
           <Typography
-            variant="caption"
+            variant="subtitle2"
             sx={{
-              color: '#424843',
-              fontFamily: "'Inter', sans-serif",
+              color: '#032517',
+              fontFamily: "'EB Garamond', Georgia, serif",
               fontWeight: 700,
-              letterSpacing: '0.1em',
-              textTransform: 'uppercase',
+              fontSize: '1.05rem',
             }}
           >
             {title}
@@ -74,7 +73,7 @@ export const SomatotypeMetricCard = ({
           sx={{
             fontFamily: "'JetBrains Mono', monospace",
             fontWeight: 700,
-            fontSize: '2rem',
+            fontSize: { xs: '1.85rem', sm: '2rem' },
             color: '#032517',
             fontVariantNumeric: 'tabular-nums',
             mb: 1,
@@ -100,15 +99,15 @@ export const SomatotypeMetricCard = ({
           }}
         />
 
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 0.75 }}>
           {targetText && (
             <Typography
-              variant="caption"
+              variant="body2"
               sx={{
                 color: '#424843',
                 fontFamily: "'Inter', sans-serif",
-                fontWeight: 600,
-                fontSize: '0.7rem',
+                fontWeight: 500,
+                fontSize: '0.8rem',
               }}
             >
               {targetText}
@@ -120,8 +119,8 @@ export const SomatotypeMetricCard = ({
               sx={{
                 color: '#775a00',
                 fontFamily: "'JetBrains Mono', monospace",
-                fontWeight: 700,
-                fontSize: '0.7rem',
+                fontWeight: 600,
+                fontSize: '0.75rem',
               }}
             >
               {detailRight}

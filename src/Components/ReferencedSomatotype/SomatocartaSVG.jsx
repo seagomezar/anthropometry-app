@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Paper, Typography } from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { useTranslate } from 'react-admin';
 
 export const hasNumericValue = (val) =>
@@ -17,13 +17,15 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
   const numX = resolveSomatotypeNumber(x, 0);
   const numY = resolveSomatotypeNumber(y, 0);
 
-  // Center & Scale for 500x400 viewBox
+  // Origin (0, 0) stays anchored at (250, 200) inside tightened 430x355 viewBox
   const cx = 250;
   const cy = 200;
   const scale = 20;
 
-  const pointX = cx + numX * scale;
-  const pointY = cy - numY * scale;
+  const rawPointX = cx + numX * scale;
+  const rawPointY = cy - numY * scale;
+  const pointX = Math.min(Math.max(rawPointX, 48), 452);
+  const pointY = Math.min(Math.max(rawPointY, 32), 352);
 
   // Heath-Carter Somatochart Triangle vertices
   const mesoX = cx;
@@ -42,9 +44,9 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
   })} (${formattedX}, ${formattedY})`;
 
   return (
-    <Box sx={{ position: 'relative', width: '100%', pt: 1, pb: 1 }}>
+    <Box sx={{ position: 'relative', width: '100%', pt: 0.5, pb: 0.5 }}>
       <svg
-        viewBox="0 0 500 400"
+        viewBox="35 15 430 355"
         style={{ width: '100%', height: 'auto', display: 'block' }}
         role="img"
         aria-labelledby={titleId}
@@ -60,8 +62,8 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
           </pattern>
         </defs>
 
-        <rect width="500" height="400" fill="#fcf9f4" rx="6" />
-        <rect width="500" height="400" fill={`url(#${gridPatternId})`} opacity="0.7" rx="6" />
+        <rect x="35" y="15" width="430" height="355" fill="#fcf9f4" rx="6" />
+        <rect x="35" y="15" width="430" height="355" fill={`url(#${gridPatternId})`} opacity="0.7" rx="6" />
 
         {/* Main Somatocarta Reuleaux / Triangle */}
         <polygon
@@ -69,7 +71,7 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
           fill="#ffffff"
           fillOpacity="0.92"
           stroke="#1b3b2b"
-          strokeOpacity="0.55"
+          strokeOpacity="0.6"
           strokeWidth="2"
         />
 
@@ -103,52 +105,52 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
         />
 
         {/* Origin crosshair at (0, 0) */}
-        <circle cx={cx} cy={cy} r="3" fill="rgba(194, 155, 56, 0.7)" />
+        <circle cx={cx} cy={cy} r="3.5" fill="rgba(194, 155, 56, 0.75)" />
 
-        {/* Localized Vertex Labels */}
+        {/* Localized Vertex Labels sized for mobile legibility */}
         <text
           x={mesoX}
-          y={mesoY - 14}
+          y={mesoY - 16}
           textAnchor="middle"
           fill="#032517"
           fontFamily="'EB Garamond', Georgia, serif"
           fontWeight="700"
-          fontSize="14"
-          letterSpacing="1.2"
+          fontSize="16.5"
+          letterSpacing="1"
         >
           {translate('somatotype.vertex_meso', { _: 'MESOMORFO' })}
         </text>
         <text
-          x={endoX + 12}
-          y={endoY + 24}
+          x={endoX + 18}
+          y={endoY + 28}
           textAnchor="middle"
           fill="#775a00"
           fontFamily="'EB Garamond', Georgia, serif"
           fontWeight="700"
-          fontSize="14"
-          letterSpacing="1.2"
+          fontSize="16.5"
+          letterSpacing="1"
         >
           {translate('somatotype.vertex_endo', { _: 'ENDOMORFO' })}
         </text>
         <text
-          x={ectoX - 12}
-          y={ectoY + 24}
+          x={ectoX - 18}
+          y={ectoY + 28}
           textAnchor="middle"
           fill="#1b3b2b"
           fontFamily="'EB Garamond', Georgia, serif"
           fontWeight="700"
-          fontSize="14"
-          letterSpacing="1.2"
+          fontSize="16.5"
+          letterSpacing="1"
         >
           {translate('somatotype.vertex_ecto', { _: 'ECTOMORFO' })}
         </text>
 
         {/* Reference Somatotype Coordinate Point */}
-        <circle cx={pointX} cy={pointY} r="11" fill="#c29b38" opacity="0.28" />
+        <circle cx={pointX} cy={pointY} r="12" fill="#c29b38" opacity="0.28" />
         <circle
           cx={pointX}
           cy={pointY}
-          r="6.5"
+          r="7"
           fill="#1b3b2b"
           stroke="#fed269"
           strokeWidth="2"
@@ -156,47 +158,44 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
         />
       </svg>
 
-      {/* Cartesian Position Readout Card — rendered in normal flow below the SVG so it never obscures triangle vertices or plot points */}
-      <Paper
-        elevation={0}
+      {/* Cartesian Position Readout Strip in normal static flow below SVG (no nested card border) */}
+      <Box
         data-testid="somatocarta-readout-card"
         sx={{
           position: 'static',
           mt: 1.5,
-          p: { xs: 1.5, sm: 1.8 },
+          px: 1.75,
+          py: 1.25,
           width: '100%',
           maxWidth: '100%',
           minWidth: 0,
           boxSizing: 'border-box',
-          borderRadius: '3px',
-          backgroundColor: 'rgba(252, 249, 244, 0.96)',
-          border: '1px solid rgba(3, 37, 23, 0.2)',
+          borderRadius: '2px',
+          backgroundColor: '#faf7f2',
           borderLeft: '3px solid #c29b38',
         }}
       >
         <Typography
-          variant="caption"
+          variant="body2"
           sx={{
             color: '#775a00',
             fontFamily: "'Inter', sans-serif",
             fontWeight: 700,
-            letterSpacing: '0.1em',
-            display: 'block',
-            mb: 0.4,
-            textTransform: 'uppercase',
+            fontSize: '0.8rem',
+            mb: 0.25,
           }}
         >
-          {translate('somatotype.cartesian_position', { _: 'POSICIÓN CARTESIANA' })}
+          {translate('somatotype.cartesian_position', { _: 'Posición Cartesiana' })}
         </Typography>
         <Typography
           variant="h6"
           sx={{
             fontFamily: "'JetBrains Mono', monospace",
             fontWeight: 700,
-            fontSize: '1rem',
+            fontSize: '1.05rem',
             color: '#032517',
             lineHeight: 1.25,
-            mb: 0.4,
+            mb: 0.35,
           }}
         >
           X: {formattedX} | Y: {formattedY}
@@ -206,7 +205,7 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
           sx={{
             color: '#424843',
             fontFamily: "'Inter', sans-serif",
-            fontSize: '0.72rem',
+            fontSize: '0.78rem',
             display: 'block',
           }}
         >
@@ -214,7 +213,7 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
             _: 'Coordenada bivariada Heath-Carter del perfil morfológico.',
           })}
         </Typography>
-      </Paper>
+      </Box>
     </Box>
   );
 };

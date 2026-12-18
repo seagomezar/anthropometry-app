@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { ThemeProvider } from "@mui/material/styles";
 import { UserList, formatUserGender } from "./UserList";
+import { UserCreate } from "./UserCreate";
 import { validateUserEdit, transformUserEdit } from "./UserEdit";
 import { UserShow } from "./UserShow";
 import {
@@ -166,12 +167,52 @@ describe("Users Module (UserList, UserEdit, UserShow)", () => {
     expect(timeEl.textContent).not.toContain("1989");
   });
 
-  test("renders cards with user information on small screens", async () => {
+  test("renders cards with user information, explicit gender, and quick actions on small screens", async () => {
     renderWithTheme(<UserList />, true);
     await screen.findByText("John Doe");
     await screen.findByText("Jane Perez");
     await screen.findByText("jane@example.com");
     await screen.findByText("john@example.com");
+    expect(screen.getByText(/Masculino · 1990-01-01/i)).toBeInTheDocument();
+    expect(screen.getByText(/Femenino · 1995-02-01/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /\+ Medición/i })).toHaveLength(2);
+  });
+
+  test("UserCreate renders firstname -> lastname -> gender in consistent order", async () => {
+    window.matchMedia = createMatchMedia(390);
+    render(
+      <MemoryRouter
+        initialEntries={["/user/create"]}
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <AdminContext
+          i18nProvider={i18nProvider}
+          dataProvider={{
+            getList: () => Promise.resolve({ data: [], total: 0 }),
+            create: () => Promise.resolve({ data: { id: 99 } }),
+          }}
+        >
+          <ThemeProvider theme={vintageTheme}>
+            <ResourceContextProvider value="user">
+              <UserCreate />
+            </ResourceContextProvider>
+          </ThemeProvider>
+        </AdminContext>
+      </MemoryRouter>
+    );
+
+    const firstnameInput = await screen.findByLabelText(/Nombre/i);
+    const lastnameInput = screen.getByLabelText(/Apellido/i);
+    const genderInput = screen.getByRole("combobox", { name: /Género/i });
+
+    expect(
+      firstnameInput.compareDocumentPosition(lastnameInput) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      lastnameInput.compareDocumentPosition(genderInput) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
   });
 
   test("UserEdit validates password confirmation and strips confirm_password + hashes password in transform", async () => {

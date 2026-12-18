@@ -1,6 +1,13 @@
 import * as React from 'react';
-import { Box } from '@mui/material';
+import { Box, useMediaQuery } from '@mui/material';
 import { Chart } from 'chart.js/auto';
+
+const POLAR_PALETTE = [
+  'rgba(27, 59, 43, 0.82)',
+  'rgba(194, 155, 56, 0.88)',
+  'rgba(69, 101, 83, 0.82)',
+  'rgba(119, 90, 0, 0.82)',
+];
 
 const prefersReducedMotion = () => {
   try {
@@ -17,6 +24,7 @@ const PolarChart = ({ data, x, y, title }) => {
   const summaryId = React.useId();
   const canvasRef = React.useRef(null);
   const containerRef = React.useRef(null);
+  const isSmall = useMediaQuery('(max-width:599.95px)');
 
   const resolved = React.useMemo(
     () => data || (x && y ? { labels: x, values: y } : null),
@@ -40,12 +48,11 @@ const PolarChart = ({ data, x, y, title }) => {
           {
             label: title,
             data: resolved.values,
-            borderWidth: 1,
-            backgroundColor: [
-              'rgba(27, 59, 43, 0.8)',
-              'rgba(194, 155, 56, 0.85)',
-              'rgba(69, 101, 83, 0.8)',
-            ],
+            borderWidth: 1.5,
+            borderColor: '#fcf9f4',
+            backgroundColor: resolved.labels.map(
+              (_, idx) => POLAR_PALETTE[idx % POLAR_PALETTE.length]
+            ),
             hoverOffset: 4,
           },
         ],
@@ -54,6 +61,57 @@ const PolarChart = ({ data, x, y, title }) => {
         responsive: true,
         maintainAspectRatio: false,
         ...(reducedMotion ? { animation: false } : {}),
+        layout: {
+          padding: {
+            top: 8,
+            right: 8,
+            bottom: 4,
+            left: 8,
+          },
+        },
+        interaction: {
+          mode: 'nearest',
+          intersect: false,
+        },
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: {
+              boxWidth: 12,
+              boxHeight: 12,
+              padding: isSmall ? 10 : 14,
+              color: '#1c1c19',
+              font: {
+                family: "'Inter', sans-serif",
+                size: isSmall ? 11.5 : 12,
+              },
+            },
+          },
+        },
+        scales: {
+          r: {
+            beginAtZero: true,
+            grid: {
+              color: 'rgba(27, 59, 43, 0.14)',
+            },
+            angleLines: {
+              display: true,
+              color: 'rgba(27, 59, 43, 0.12)',
+            },
+            ticks: {
+              z: 10,
+              color: '#1c1c19',
+              backdropColor: 'rgba(252, 249, 244, 0.92)',
+              backdropPadding: 3,
+              maxTicksLimit: isSmall ? 5 : 6,
+              font: {
+                family: "'JetBrains Mono', monospace",
+                size: isSmall ? 10.5 : 11,
+                weight: 'bold',
+              },
+            },
+          },
+        },
       },
     });
 
@@ -69,7 +127,7 @@ const PolarChart = ({ data, x, y, title }) => {
       if (ro) ro.disconnect();
       graph.destroy();
     };
-  }, [resolved, title]);
+  }, [resolved, title, isSmall]);
 
   if (!resolved || !Array.isArray(resolved.labels) || !Array.isArray(resolved.values)) {
     return null;
@@ -86,7 +144,7 @@ const PolarChart = ({ data, x, y, title }) => {
         width: '100%',
         maxWidth: '100%',
         minWidth: 0,
-        height: { xs: 240, sm: 300 },
+        height: { xs: 280, sm: 320 },
         overflow: 'hidden',
         '& canvas': { maxWidth: '100% !important' },
       }}

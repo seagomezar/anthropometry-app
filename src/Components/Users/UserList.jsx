@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from "react";
 import {
   TextInput,
-  SimpleList,
   ReferenceField,
   Datagrid,
   TextField,
@@ -17,11 +16,11 @@ import {
   FunctionField,
 } from "react-admin";
 import { SafeList as List } from "../Layout/SafeList";
-import { useMediaQuery, Box, Typography, Paper, Chip, Button } from "@mui/material";
+import { useMediaQuery, Box, Typography, Paper, Button } from "@mui/material";
 import FolderSharedIcon from "@mui/icons-material/FolderShared";
-import LocalPharmacyIcon from "@mui/icons-material/LocalPharmacy";
 import UploadFileIcon from "@mui/icons-material/UploadFile";
 import PostAddIcon from "@mui/icons-material/PostAdd";
+import EditIcon from "@mui/icons-material/Edit";
 import { Link as RouterLink } from "react-router-dom";
 import { useFeaturePreferences } from "../../config/features";
 import { UserImportModal } from "./UserImportModal";
@@ -40,6 +39,9 @@ const filterInputStyles = {
     "&.Mui-focused fieldset": {
       borderColor: "#c29b38",
     },
+  },
+  "& .MuiInputBase-input": {
+    fontSize: { xs: "16px", sm: "0.9375rem" },
   },
 };
 
@@ -83,15 +85,22 @@ const UserListHeader = ({ onOpenImport }) => {
   const translate = useTranslate();
   const { total, data } = useListContext();
   const { permissions } = usePermissions();
-  const count = total !== undefined ? total : data ? Object.keys(data).length : 0;
+  const count =
+    total !== undefined
+      ? total
+      : Array.isArray(data)
+        ? data.length
+        : data
+          ? Object.keys(data).length
+          : 0;
   const isNutritionist = permissions?.role === "nutritionist";
 
   return (
     <Paper
       elevation={0}
       sx={{
-        p: { xs: 2, md: 2.5 },
-        mb: 2.5,
+        p: { xs: 1.75, sm: 2.25, md: 2.5 },
+        mb: { xs: 1.75, sm: 2.5 },
         width: "100%",
         maxWidth: "100%",
         minWidth: 0,
@@ -101,18 +110,19 @@ const UserListHeader = ({ onOpenImport }) => {
         borderTop: "4px solid #1b3b2b",
         borderRadius: "2px",
         display: "flex",
-        alignItems: "center",
+        flexDirection: { xs: "column", sm: "row" },
+        alignItems: { xs: "stretch", sm: "center" },
         justifyContent: "space-between",
         flexWrap: "wrap",
-        gap: 2,
+        gap: { xs: 1.5, sm: 2 },
       }}
     >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 2, minWidth: 0 }}>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.75, minWidth: 0 }}>
         <Box
           aria-hidden="true"
           sx={{
-            width: 44,
-            height: 44,
+            width: { xs: 40, sm: 44 },
+            height: { xs: 40, sm: 44 },
             flexShrink: 0,
             borderRadius: "50%",
             backgroundColor: "#1b3b2b",
@@ -141,41 +151,46 @@ const UserListHeader = ({ onOpenImport }) => {
             {translate("user_list.title", { _: "Registro Histórico de Sujetos" })}
           </Typography>
           <Typography
-            variant="caption"
+            variant="body2"
             sx={{
               fontFamily: "'Inter', sans-serif",
               color: "#424843",
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              fontSize: "11px",
-              display: "block",
-              mt: 0.3,
+              fontSize: { xs: "12.5px", sm: "13px" },
+              mt: 0.25,
               overflowWrap: "anywhere",
             }}
           >
-            {translate("user_list.subtitle", {
-              _: "Catálogo Oficial de Expedientes Biométricos & Atletas",
+            {translate("user_list.total_badge", {
+              count,
+              _: `Expedientes Archivados: ${count}`,
             })}
+            {isNutritionist
+              ? ` · ${translate("auth.specialist_assigned", {
+                  _: "Asignado a su consulta profesional",
+                })}`
+              : ""}
           </Typography>
         </Box>
       </Box>
 
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", minWidth: 0, maxWidth: "100%" }}>
-        {onOpenImport && (
+      {onOpenImport && (
+        <Box sx={{ display: "flex", alignItems: "center", width: { xs: "100%", sm: "auto" } }}>
           <Button
             variant="outlined"
             size="small"
             onClick={onOpenImport}
-            startIcon={<UploadFileIcon />}
+            startIcon={<UploadFileIcon aria-hidden="true" />}
             sx={{
-              minHeight: 36,
+              width: { xs: "100%", sm: "auto" },
+              minHeight: { xs: 48, sm: 38 },
               borderColor: "#c29b38",
               color: "#032517",
               fontFamily: "'Inter', sans-serif",
               fontWeight: 600,
-              fontSize: "12px",
+              fontSize: { xs: "14px", sm: "13px" },
               textTransform: "none",
               backgroundColor: "#fff",
+              px: 2,
               "&:hover": {
                 borderColor: "#032517",
                 backgroundColor: "rgba(194, 155, 56, 0.15)",
@@ -184,58 +199,8 @@ const UserListHeader = ({ onOpenImport }) => {
           >
             {translate("import_csv.button", { _: "Importar CSV" })}
           </Button>
-        )}
-        {isNutritionist && (
-          <Chip
-            icon={<LocalPharmacyIcon fontSize="small" sx={{ color: "#1b3b2b !important", flexShrink: 0 }} />}
-            label={translate("auth.specialist_assigned", {
-              _: "Asignado a su consulta profesional",
-            })}
-            size="small"
-            sx={{
-              maxWidth: "100%",
-              height: "auto",
-              py: 0.4,
-              backgroundColor: "rgba(27, 59, 43, 0.08)",
-              border: "1px solid rgba(27, 59, 43, 0.3)",
-              color: "#1b3b2b",
-              fontFamily: "'Inter', sans-serif",
-              fontWeight: 600,
-              fontSize: "11.5px",
-              "& .MuiChip-label": {
-                whiteSpace: "normal",
-                overflowWrap: "anywhere",
-                display: "block",
-                py: 0.2,
-              },
-            }}
-          />
-        )}
-        <Chip
-          label={translate("user_list.total_badge", {
-            count,
-            _: `Expedientes Archivados: ${count}`,
-          })}
-          size="small"
-          sx={{
-            maxWidth: "100%",
-            height: "auto",
-            backgroundColor: "rgba(194, 155, 56, 0.15)",
-            color: "#775a00",
-            border: "1px solid rgba(194, 155, 56, 0.4)",
-            fontFamily: "'JetBrains Mono', monospace",
-            fontWeight: 700,
-            fontSize: "12px",
-            px: 1,
-            py: 0.5,
-            borderRadius: "2px",
-            "& .MuiChip-label": {
-              whiteSpace: "normal",
-              overflowWrap: "anywhere",
-            },
-          }}
-        />
-      </Box>
+        </Box>
+      )}
     </Paper>
   );
 };
@@ -243,7 +208,14 @@ const UserListHeader = ({ onOpenImport }) => {
 const UserListLedgerFooter = () => {
   const translate = useTranslate();
   const { total, data } = useListContext();
-  const count = total !== undefined ? total : data ? Object.keys(data).length : 0;
+  const count =
+    total !== undefined
+      ? total
+      : Array.isArray(data)
+        ? data.length
+        : data
+          ? Object.keys(data).length
+          : 0;
 
   return (
     <Box
@@ -270,25 +242,206 @@ const UserListLedgerFooter = () => {
         }}
       >
         {translate("user_list.ledger_folio", {
-          _: "Registro Oficial del Cuaderno Antropométrico • Folio de Archivo Activo",
+          _: "Registro Oficial del Cuaderno Antropométrico · Folio de Archivo Activo",
         })}
       </Typography>
-      <Chip
-        label={translate("user_list.active_entries", {
-          count,
-          _: `Total Registrados: ${count}`,
-        })}
-        size="small"
+      <Typography
+        variant="caption"
         sx={{
           fontFamily: "'JetBrains Mono', monospace",
           fontWeight: 700,
-          fontSize: "11.5px",
-          backgroundColor: "#fff",
-          border: "1px solid rgba(27, 59, 43, 0.3)",
+          fontSize: "12px",
           color: "#032517",
-          borderRadius: "2px",
         }}
-      />
+      >
+        {translate("user_list.active_entries", {
+          count,
+          _: `Total Registrados: ${count}`,
+        })}
+      </Typography>
+    </Box>
+  );
+};
+
+const MobileUserCardList = ({ showMeasurementAction }) => {
+  const { data } = useListContext();
+  const translate = useTranslate();
+  const records = Array.isArray(data) ? data : data ? Object.values(data) : [];
+
+  if (!records.length) {
+    return null;
+  }
+
+  return (
+    <Box
+      component="ul"
+      aria-label={translate("user_list.title", { _: "Registro Histórico de Sujetos" })}
+      sx={{
+        listStyle: "none",
+        m: 0,
+        p: 0,
+        pb: 10,
+        display: "flex",
+        flexDirection: "column",
+        gap: 1.5,
+        width: "100%",
+        maxWidth: "100%",
+        minWidth: 0,
+      }}
+    >
+      {records.map((record) => {
+        const isMale = isMaleUserGender(record.gender);
+        const fullName = `${record.firstname || ""} ${record.lastname || ""}`.trim();
+        const genderLabel = formatUserGender(record.gender, translate);
+        const contactLine = record.email || record.phone || "";
+        const metaParts = [
+          genderLabel !== "—" ? genderLabel : null,
+          record.birthday || null,
+        ].filter(Boolean);
+
+        return (
+          <Box
+            component="li"
+            key={record.id}
+            sx={{
+              backgroundColor: "#fcf9f4",
+              border: "1px solid rgba(3, 37, 23, 0.18)",
+              borderLeft: isMale ? "4px solid #1b3b2b" : "4px solid #c29b38",
+              borderRadius: "3px",
+              overflow: "hidden",
+              boxShadow: "0 1px 4px rgba(27, 59, 43, 0.05)",
+              minWidth: 0,
+            }}
+          >
+            <Box
+              component={RouterLink}
+              to={`/user/${record.id}/show`}
+              sx={{
+                display: "block",
+                p: 1.75,
+                textDecoration: "none",
+                color: "inherit",
+                minHeight: 48,
+                "&:hover": {
+                  backgroundColor: "rgba(27, 59, 43, 0.04)",
+                },
+                "&:focus-visible": {
+                  outline: "2px solid #1b3b2b",
+                  outlineOffset: "-2px",
+                },
+              }}
+            >
+              <Typography
+                variant="subtitle1"
+                sx={{
+                  fontFamily: "'EB Garamond', Georgia, serif",
+                  fontWeight: 700,
+                  fontSize: "18px",
+                  lineHeight: 1.25,
+                  color: "#032517",
+                  overflowWrap: "anywhere",
+                }}
+              >
+                {fullName || `#${record.id}`}
+              </Typography>
+              {contactLine && (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontFamily: "'Inter', sans-serif",
+                    fontSize: "13.5px",
+                    color: "#424843",
+                    mt: 0.35,
+                    overflowWrap: "anywhere",
+                    wordBreak: "break-word",
+                  }}
+                >
+                  {contactLine}
+                </Typography>
+              )}
+              {metaParts.length > 0 && (
+                <Typography
+                  variant="body2"
+                  sx={{
+                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    color: "#775a00",
+                    mt: 0.6,
+                  }}
+                >
+                  {metaParts.join(" · ")}
+                </Typography>
+              )}
+            </Box>
+
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1,
+                px: 1.5,
+                pb: 1.25,
+                pt: 0.75,
+                borderTop: "1px solid rgba(3, 37, 23, 0.1)",
+                backgroundColor: "#faf7f2",
+              }}
+            >
+              {showMeasurementAction && (
+                <Button
+                  component={RouterLink}
+                  to={`/measurement/create?user_id=${record.id}`}
+                  variant="contained"
+                  size="small"
+                  startIcon={<PostAddIcon aria-hidden="true" fontSize="small" />}
+                  sx={{
+                    flex: 1,
+                    minHeight: 48,
+                    backgroundColor: "#1b3b2b",
+                    color: "#fed269",
+                    fontFamily: "'Inter', sans-serif",
+                    fontWeight: 600,
+                    fontSize: "13px",
+                    textTransform: "none",
+                    border: "1px solid #c29b38",
+                    boxShadow: "none",
+                    "&:hover": {
+                      backgroundColor: "#032517",
+                      color: "#fff",
+                    },
+                  }}
+                >
+                  {translate("user_list.add_measurement", { _: "+ Medición" })}
+                </Button>
+              )}
+              <Button
+                component={RouterLink}
+                to={`/user/${record.id}`}
+                variant="outlined"
+                size="small"
+                startIcon={<EditIcon aria-hidden="true" fontSize="small" />}
+                sx={{
+                  flex: showMeasurementAction ? "0 0 auto" : 1,
+                  minHeight: 48,
+                  px: 2,
+                  borderColor: "rgba(3, 37, 23, 0.3)",
+                  color: "#1b3b2b",
+                  backgroundColor: "#fff",
+                  fontFamily: "'Inter', sans-serif",
+                  fontWeight: 600,
+                  fontSize: "13px",
+                  textTransform: "none",
+                  "&:hover": {
+                    backgroundColor: "rgba(27, 59, 43, 0.05)",
+                    borderColor: "#032517",
+                  },
+                }}
+              >
+                {translate("ra.action.edit", { _: "Editar" })}
+              </Button>
+            </Box>
+          </Box>
+        );
+      })}
     </Box>
   );
 };
@@ -351,7 +504,7 @@ export const UserList = (props) => {
       : undefined;
 
   return (
-    <Box sx={{ p: { xs: 1, sm: 2 }, width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box" }}>
+    <Box sx={{ p: { xs: 0.75, sm: 2 }, width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box" }}>
       <List
         {...props}
         filters={permissions?.role === "admin" ? adminUserFilters : userFilters}
@@ -360,33 +513,7 @@ export const UserList = (props) => {
       >
         <UserListHeader onOpenImport={() => setImportOpen(true)} />
         {isSmall ? (
-          <SimpleList
-            sx={{
-              width: "100%",
-              maxWidth: "100%",
-              minWidth: 0,
-              "& .MuiListItemText-root": {
-                minWidth: 0,
-                overflowWrap: "anywhere",
-                wordBreak: "break-word",
-              },
-            }}
-            primaryText={(record) => `${record.firstname || ""} ${record.lastname || ""}`}
-            linkType="show"
-            secondaryText={(record) => record.email || record.phone || ""}
-            tertiaryText={(record) => record.birthday || ""}
-            rowStyle={(record) => ({
-              backgroundColor: "#fcf9f4",
-              border: "1px solid rgba(3, 37, 23, 0.18)",
-              borderLeft: isMaleUserGender(record.gender)
-                ? "4px solid #1b3b2b"
-                : "4px solid #c29b38",
-              borderRadius: "3px",
-              margin: "10px 0",
-              padding: "12px 14px",
-              boxShadow: "0 1px 4px rgba(27, 59, 43, 0.05)",
-            })}
-          />
+          <MobileUserCardList showMeasurementAction={isFeatureEnabled("measurement")} />
         ) : (
           <Paper
             elevation={0}
@@ -450,7 +577,6 @@ export const UserList = (props) => {
                   },
                   "& .MuiTableRow-root:hover": {
                     backgroundColor: "rgba(245, 239, 230, 0.95) !important",
-                    borderLeft: "4px solid #c29b38",
                   },
                   "& .MuiTableRow-root:nth-of-type(even)": {
                     backgroundColor: "#faf7f2",
@@ -512,7 +638,7 @@ export const UserList = (props) => {
                         to={`/measurement/create?user_id=${record.id}`}
                         variant="contained"
                         size="small"
-                        startIcon={<PostAddIcon fontSize="small" />}
+                        startIcon={<PostAddIcon aria-hidden="true" fontSize="small" />}
                         onClick={(e) => e.stopPropagation()}
                         sx={{
                           backgroundColor: "#1b3b2b",
