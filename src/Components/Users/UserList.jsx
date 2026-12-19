@@ -24,6 +24,27 @@ import EditIcon from "@mui/icons-material/Edit";
 import { Link as RouterLink } from "react-router-dom";
 import { useFeaturePreferences } from "../../config/features";
 import { UserImportModal } from "./UserImportModal";
+import { createSafeCsvExporter } from "../../Utils/csvExportUtils";
+
+export const USER_EXPORT_COLUMNS = [
+  "id",
+  "firstname",
+  "lastname",
+  "email",
+  "phone",
+  "address",
+  "birthday",
+  "gender",
+  "sport_discipline",
+  "default_target_fat_pct",
+  "default_target_imc",
+  "default_target_weight",
+  "nutritionist_id",
+  "created_at",
+  "updated_at",
+];
+
+export const exportUsers = createSafeCsvExporter(USER_EXPORT_COLUMNS, "user");
 
 const filterInputStyles = {
   "& .MuiOutlinedInput-root": {
@@ -509,6 +530,7 @@ export const UserList = (props) => {
         {...props}
         filters={permissions?.role === "admin" ? adminUserFilters : userFilters}
         filter={permanentFilter}
+        exporter={exportUsers}
         component="div"
       >
         <UserListHeader onOpenImport={() => setImportOpen(true)} />

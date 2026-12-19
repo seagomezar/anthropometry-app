@@ -135,4 +135,13 @@ describe('LoginPage Component', () => {
       expect(sessionStorage.getItem(OPEN_REGISTER_FLAG_KEY)).toBeNull();
     });
   });
+
+  it('exposes a <main> landmark and level-1 heading for WCAG accessibility (BUG-024)', () => {
+    render(<LoginPage />);
+
+    const mainLandmark = screen.getByRole('main');
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(mainLandmark).toBeInTheDocument();
+    expect(mainLandmark).toContainElement(heading);
+  });
 });

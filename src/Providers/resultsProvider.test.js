@@ -68,7 +68,7 @@ describe('generateResults', () => {
       imc: 25.651253256105957,
       desiredIMC: 23,
       iaks: 1.207550612853105,
-      complexion: 0,
+      complexion: null,
       raizPT: 6.7305358813606455,
       conicIndex: 1.1518092637245472,
       sumOfPlgs: 83,

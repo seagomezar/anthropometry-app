@@ -6,6 +6,7 @@ export const ReferencedSomatotypeEdit = (props) => {
   return (
     <Edit
       actions={false}
+      mutationMode="pessimistic"
       {...props}
       component="div"
       sx={{

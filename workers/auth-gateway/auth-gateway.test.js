@@ -209,6 +209,7 @@ describe('Cloudflare Worker Auth Micro-Gateway (workers/auth-gateway)', () => {
       firstname: 'Valeria',
       lastname: 'Mendoza',
       email: 'valeria.mendoza@clinica.com',
+      address: '',
       clinic_name: 'Instituto Deportivo Andino',
       isak_certification: 'ISAK Nivel 2',
       professional_license: 'MN-99812',
@@ -216,6 +217,8 @@ describe('Cloudflare Worker Auth Micro-Gateway (workers/auth-gateway)', () => {
       nutritionistId: 2,
     });
     expect(regBody.user).not.toHaveProperty('password');
+    // BUG-005: Postgres NOT NULL safety when address is omitted during registration
+    expect(dbNutritionists[1].address).toBe('');
 
     const decoded = await verifyJwtHs256(regBody.token, TEST_JWT_SECRET);
     expect(decoded['https://hasura.io/jwt/claims']).toEqual({

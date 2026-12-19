@@ -133,6 +133,7 @@ const LoginPage = () => {
 
   return (
     <Box
+      component="main"
       sx={{
         minHeight: '100vh',
         '@supports (min-height: 100dvh)': {
@@ -189,6 +190,7 @@ const LoginPage = () => {
           </Box>
           <Typography
             variant="h5"
+            component="h1"
             sx={{
               fontFamily: "'EB Garamond', Georgia, serif",
               fontWeight: 700,

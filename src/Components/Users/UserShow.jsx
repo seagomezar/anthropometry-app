@@ -34,6 +34,7 @@ import FolderSharedIcon from '@mui/icons-material/FolderShared';
 import ShieldIcon from '@mui/icons-material/Shield';
 import PostAddIcon from '@mui/icons-material/PostAdd';
 import EditIcon from '@mui/icons-material/Edit';
+import TrackChangesIcon from '@mui/icons-material/TrackChanges';
 import { Link as RouterLink } from 'react-router-dom';
 
 import { MeasurementList } from '../Measurements/MeasurementList';
@@ -489,6 +490,141 @@ const UserShowView = () => {
                     </Box>
                   </Grid>
                 )}
+              </Grid>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* Athletic Profile & Default Clinical Targets Card (BUG-009 / BUG-010 / BUG-011) */}
+        <Grid size={{ xs: 12 }} sx={{ minWidth: 0 }}>
+          <Card
+            sx={{
+              width: '100%',
+              maxWidth: '100%',
+              minWidth: 0,
+              boxSizing: 'border-box',
+              borderRadius: 1,
+              border: '1px solid rgba(3, 37, 23, 0.15)',
+              borderTop: '3px solid #c29b38',
+              backgroundColor: '#fff',
+            }}
+          >
+            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontFamily: "'EB Garamond', serif",
+                  fontWeight: 700,
+                  mb: 1.5,
+                  color: '#032517',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                }}
+              >
+                <TrackChangesIcon aria-hidden="true" sx={{ color: '#c29b38', flexShrink: 0 }} />{' '}
+                {translate('user_show.athletic_targets_section', {
+                  _: 'Perfil Deportivo & Metas Antropométricas',
+                })}
+              </Typography>
+              <Divider sx={{ mb: 2, borderColor: 'rgba(3, 37, 23, 0.1)' }} />
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }} sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'block' }}>
+                    {translate('resources.user.fields.sport_discipline', {
+                      _: 'Disciplina Deportiva',
+                    })}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    data-testid="user-show-sport-discipline"
+                    sx={{
+                      mt: 0.5,
+                      fontWeight: 600,
+                      color: '#032517',
+                      overflowWrap: 'anywhere',
+                    }}
+                  >
+                    {record.sport_discipline && String(record.sport_discipline).trim()
+                      ? record.sport_discipline
+                      : '—'}
+                  </Typography>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }} sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'block' }}>
+                    {translate('resources.user.fields.default_target_fat_pct', {
+                      _: '% Grasa Objetivo por Defecto (%)',
+                    })}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    data-testid="user-show-target-fat"
+                    sx={{
+                      mt: 0.5,
+                      fontFamily: "'JetBrains Mono', monospace",
+                      fontVariantNumeric: 'tabular-nums',
+                      fontWeight: 600,
+                      color: '#032517',
+                    }}
+                  >
+                    {record.default_target_fat_pct !== null &&
+                    record.default_target_fat_pct !== undefined &&
+                    record.default_target_fat_pct !== '' &&
+                    Number.isFinite(Number(record.default_target_fat_pct))
+                      ? `${Number(record.default_target_fat_pct)} %`
+                      : '—'}
+                  </Typography>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }} sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'block' }}>
+                    {translate('resources.user.fields.default_target_imc', {
+                      _: 'IMC Objetivo por Defecto (kg/m²)',
+                    })}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    data-testid="user-show-target-imc"
+                    sx={{
+                      mt: 0.5,
+                      fontFamily: "'JetBrains Mono', monospace",
+                      fontVariantNumeric: 'tabular-nums',
+                      fontWeight: 600,
+                      color: '#032517',
+                    }}
+                  >
+                    {record.default_target_imc !== null &&
+                    record.default_target_imc !== undefined &&
+                    record.default_target_imc !== '' &&
+                    Number.isFinite(Number(record.default_target_imc))
+                      ? `${Number(record.default_target_imc)} kg/m²`
+                      : '—'}
+                  </Typography>
+                </Grid>
+                <Grid size={{ xs: 12, sm: 6, md: 3 }} sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" sx={{ color: '#424843', fontWeight: 600, display: 'block' }}>
+                    {translate('resources.user.fields.default_target_weight', {
+                      _: 'Peso Objetivo por Defecto (kg)',
+                    })}
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    data-testid="user-show-target-weight"
+                    sx={{
+                      mt: 0.5,
+                      fontFamily: "'JetBrains Mono', monospace",
+                      fontVariantNumeric: 'tabular-nums',
+                      fontWeight: 600,
+                      color: '#032517',
+                    }}
+                  >
+                    {record.default_target_weight !== null &&
+                    record.default_target_weight !== undefined &&
+                    record.default_target_weight !== '' &&
+                    Number.isFinite(Number(record.default_target_weight))
+                      ? `${Number(record.default_target_weight)} kg`
+                      : '—'}
+                  </Typography>
+                </Grid>
               </Grid>
             </CardContent>
           </Card>

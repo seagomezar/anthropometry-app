@@ -143,21 +143,39 @@ describe('Property-Based Testing: Invariants & Fuzzing (Ground Truth)', () => {
         const res = generateResults(measurement, height, weight, gender);
 
         expect(res.ectomorph).toBeGreaterThanOrEqual(0.1);
-
-        const expectedX = res.ectomorph - res.endomorph;
-        const diffX = Math.abs(res.resultX - expectedX);
-        if (diffX > 1e-9) {
-          throw new Error(
-            `X coordinate mismatch: got ${res.resultX}, expected ${expectedX}`
-          );
+        if (res.endomorph !== null) {
+          expect(res.endomorph).toBeGreaterThanOrEqual(0.1);
+        }
+        if (res.mesomorph !== null) {
+          expect(res.mesomorph).toBeGreaterThanOrEqual(0.1);
         }
 
-        const expectedY = 2 * res.mesomorph - (res.ectomorph + res.endomorph);
-        const diffY = Math.abs(res.resultY - expectedY);
-        if (diffY > 1e-9) {
-          throw new Error(
-            `Y coordinate mismatch: got ${res.resultY}, expected ${expectedY}`
-          );
+        if (res.ectomorph !== null && res.endomorph !== null) {
+          const expectedX = res.ectomorph - res.endomorph;
+          const diffX = Math.abs(res.resultX - expectedX);
+          if (diffX > 1e-9) {
+            throw new Error(
+              `X coordinate mismatch: got ${res.resultX}, expected ${expectedX}`
+            );
+          }
+        } else {
+          expect(res.resultX).toBeNull();
+        }
+
+        if (
+          res.ectomorph !== null &&
+          res.endomorph !== null &&
+          res.mesomorph !== null
+        ) {
+          const expectedY = 2 * res.mesomorph - (res.ectomorph + res.endomorph);
+          const diffY = Math.abs(res.resultY - expectedY);
+          if (diffY > 1e-9) {
+            throw new Error(
+              `Y coordinate mismatch: got ${res.resultY}, expected ${expectedY}`
+            );
+          }
+        } else {
+          expect(res.resultY).toBeNull();
         }
 
         if (height > 0 && weight > 0) {

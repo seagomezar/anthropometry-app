@@ -286,8 +286,8 @@ const CORE_MEASUREMENT_FIELDS = [
     unitSpokenEn: 'centimeters',
     labelEs: 'Perímetro brazo',
     labelEn: 'Arm perimeter',
-    aliasesEs: ['perimetro brazo', 'perimetro de brazo', 'perimetro del brazo', 'brazo relajado', 'perimetro brazo relajado', 'brazo'],
-    aliasesEn: ['arm perimeter', 'relaxed arm perimeter', 'relaxed arm', 'arm girth', 'arm'],
+    aliasesEs: ['perimetro brazo', 'perimetro de brazo', 'perimetro del brazo', 'brazo relajado', 'perimetro brazo relajado'],
+    aliasesEn: ['arm perimeter', 'relaxed arm perimeter', 'relaxed arm', 'arm girth'],
     suggestPriority: 20,
   },
   {
@@ -871,6 +871,13 @@ export const AMBIGUOUS_ANATOMICAL_TERMS = [
       { key: 'prm_wrist', section: 'C', typicalMin: 11, typicalMax: 25, hardMin: 5 },
     ],
   },
+  {
+    terms: ['brazo', 'arm'],
+    candidates: [
+      { key: 'prm_arm', section: 'C', typicalMin: 15, typicalMax: 55, hardMin: 5, hardMax: 250 },
+      { key: 'prm_arm_contracted', section: 'C', typicalMin: 15, typicalMax: 60, hardMin: 5, hardMax: 250 },
+    ],
+  },
 ];
 
 export function stripAccents(str = '') {
@@ -922,22 +929,16 @@ export function resolveAmbiguousTerm(term, numericValue, activeSection = null) {
   }
 
   // 2. Active section context (e.g. user is already dictating skinfolds B or perimeters C)
+  // Only auto-resolve when activeSection uniquely identifies ONE candidate (never for same-section pairs like brazo relajado vs contraído).
   if (activeSection) {
-    const sectionMatch = entry.candidates.find((c) => c.section === activeSection);
-    if (sectionMatch) {
-      return { resolvedKey: sectionMatch.key };
+    const sectionMatches = entry.candidates.filter((c) => c.section === activeSection);
+    if (sectionMatches.length === 1) {
+      return { resolvedKey: sectionMatches[0].key };
     }
   }
 
-  // 3. Strongly non-overlapping typical physiological ranges
-  if (hasNum) {
-    const inFirstTypical = numericValue >= first.typicalMin && numericValue <= first.typicalMax;
-    const inSecondTypical = numericValue >= second.typicalMin && numericValue <= second.typicalMax;
-    if (inFirstTypical && !inSecondTypical) return { resolvedKey: first.key };
-    if (inSecondTypical && !inFirstTypical) return { resolvedKey: second.key };
-  }
-
-  // 4. Genuine ambiguity: ask user to pick
+  // 3. Genuine ambiguity (BUG-022 / MED-19): do not silently guess from typical ranges when
+  // the value is physiologically valid for both candidates and no compatible section is active.
   return {
     ambiguous: true,
     term,

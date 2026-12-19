@@ -4,7 +4,7 @@ compatibility_date = "2025-01-01"
 
 [vars]
 HASURA_GRAPHQL_URL = "https://nutrition-app.hasura.app/v1/graphql"
-ALLOWED_ORIGINS = "https://anthropometry.sebastian-gomez.com,http://localhost:3000,http://127.0.0.1:3000"
+ALLOWED_ORIGINS = "https://anthropometry.sebastian-gomez.com,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
 
 # Configure sensitive secrets with Wrangler CLI (never commit secrets here):
 #   npx wrangler secret put HASURA_ADMIN_SECRET

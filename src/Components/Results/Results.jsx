@@ -57,6 +57,7 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
       >
         <Typography
           variant="subtitle1"
+          component="h3"
           sx={{
             fontFamily: "'EB Garamond', Georgia, serif",
             fontWeight: 700,
@@ -114,15 +115,16 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   color: '#fcf9f4 !important',
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: '12px', sm: '13px' },
-                  letterSpacing: '0.03em',
+                  fontSize: { xs: '11px', sm: '12.5px', md: '13px' },
+                  letterSpacing: { xs: '0.01em', sm: '0.02em', md: '0.03em' },
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
                   borderRight: '1px solid rgba(252, 249, 244, 0.15)',
                   py: { xs: 0.9, sm: 1.0, md: 1.1 },
-                  px: { xs: 0.75, sm: 1.0, md: 1.5 },
-                  width: { xs: '46%', sm: '46%', md: 'auto' },
-                  overflowWrap: 'break-word',
+                  px: { xs: 0.65, sm: 1.0, md: 1.5 },
+                  width: { xs: '42%', sm: '42%', md: 'auto' },
+                  overflowWrap: 'normal',
+                  wordBreak: 'normal',
                 }}
               >
                 {translate('results.col_parameter', { _: 'Variable / Parámetro' })}
@@ -135,15 +137,16 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   color: '#fcf9f4 !important',
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: '12px', sm: '12px', md: '13px' },
-                  letterSpacing: '0.03em',
+                  fontSize: { xs: '10.5px', sm: '12px', md: '13px' },
+                  letterSpacing: { xs: '0.01em', sm: '0.02em', md: '0.03em' },
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
                   borderRight: '1px solid rgba(252, 249, 244, 0.15)',
                   py: { xs: 0.9, sm: 1.0, md: 1.1 },
-                  px: { xs: 0.65, sm: 0.85, md: 1.5 },
-                  width: { xs: '25%', sm: '25%', md: '160px' },
-                  overflowWrap: 'break-word',
+                  px: { xs: 0.5, sm: 0.85, md: 1.5 },
+                  width: { xs: '32%', sm: '32%', md: '160px' },
+                  overflowWrap: 'normal',
+                  wordBreak: 'normal',
                 }}
               >
                 {translate('results.col_value', { _: 'Valor Calculado' })}
@@ -156,13 +159,13 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   color: '#fcf9f4 !important',
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: '12px', sm: '12px', md: '13px' },
-                  letterSpacing: '0.03em',
+                  fontSize: { xs: '10.5px', sm: '12px', md: '13px' },
+                  letterSpacing: { xs: '0.01em', sm: '0.02em', md: '0.03em' },
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
                   py: { xs: 0.9, sm: 1.0, md: 1.1 },
-                  px: { xs: 0.5, sm: 0.75, md: 1.5 },
-                  width: { xs: '29%', sm: '29%', md: '140px' },
+                  px: { xs: 0.4, sm: 0.75, md: 1.5 },
+                  width: { xs: '26%', sm: '26%', md: '140px' },
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -260,9 +263,11 @@ export const Results = React.memo(() => {
   const accordionBaseId = React.useId();
   const translate = useTranslate();
   const { isFeatureEnabled } = useFeaturePreferences();
-  const { data, isLoading } = useGetOne('measurement', {
-    id: measurementId,
-  });
+  const { data, isLoading, error } = useGetOne(
+    'measurement',
+    { id: measurementId },
+    { retry: false }
+  );
   const { permissions } = usePermissions();
   const [user, setUser] = React.useState(null);
   const [loadedRefSomatotype, setLoadedRefSomatotype] = React.useState(null);
@@ -326,16 +331,150 @@ export const Results = React.memo(() => {
     });
   }, [data, user, loadedRefSomatotype]);
 
-  const scatterReferencePoint = loadedRefSomatotype || { x: 0, y: 0 };
+  const hasCompleteSomatotype =
+    result.endomorph !== null &&
+    result.mesomorph !== null &&
+    result.ectomorph !== null;
+  const hasCurrentCoords =
+    result.resultX !== null && result.resultY !== null;
 
-  if (isLoading || !data) {
+  const hasValidReferenceCoords = Boolean(
+    loadedRefSomatotype &&
+      loadedRefSomatotype.x !== null &&
+      loadedRefSomatotype.x !== undefined &&
+      loadedRefSomatotype.x !== '' &&
+      loadedRefSomatotype.y !== null &&
+      loadedRefSomatotype.y !== undefined &&
+      loadedRefSomatotype.y !== '' &&
+      Number.isFinite(Number(loadedRefSomatotype.x)) &&
+      Number.isFinite(Number(loadedRefSomatotype.y))
+  );
+
+  const scatterLabels = [];
+  const scatterPoints = [];
+  if (hasCurrentCoords) {
+    scatterLabels.push(
+      translate('resources.result.x_y_actual', { _: 'Resultado Actual' })
+    );
+    scatterPoints.push({ x: result.resultX, y: result.resultY });
+  }
+  if (hasValidReferenceCoords) {
+    scatterLabels.push(
+      translate('resources.result.x_y_referenced', { _: 'Referencia' })
+    );
+    scatterPoints.push({
+      x: Number(loadedRefSomatotype.x),
+      y: Number(loadedRefSomatotype.y),
+    });
+  }
+
+  if (isLoading) {
     return (
       <Box sx={{ p: 4, textAlign: 'center' }}>
-        <Typography variant="h6" sx={{ fontFamily: "'EB Garamond', serif", color: '#1b3b2b' }}>
+        <Typography variant="h6" component="p" sx={{ fontFamily: "'EB Garamond', serif", color: '#1b3b2b' }}>
           {translate('results.loading', {
             _: 'Cargando informe biométrico y morfológico...',
           })}
         </Typography>
+      </Box>
+    );
+  }
+
+  if (error || !data || !data.id) {
+    return (
+      <Box
+        sx={{
+          p: { xs: 1.5, sm: 4 },
+          maxWidth: 620,
+          margin: { xs: '20px auto', sm: '40px auto' },
+          textAlign: 'center',
+        }}
+      >
+        <Paper
+          role="alert"
+          elevation={0}
+          sx={{
+            p: { xs: 2.5, sm: 4 },
+            border: '2px solid rgba(27, 59, 43, 0.35)',
+            borderTop: '4px solid #c29b38',
+            borderRadius: '2px',
+            backgroundColor: '#faf7f2',
+          }}
+        >
+          <AnalyticsIcon aria-hidden="true" sx={{ fontSize: 48, color: '#775a00', mb: 1.5 }} />
+          <Typography
+            variant="h5"
+            component="h1"
+            sx={{
+              fontFamily: "'EB Garamond', serif",
+              fontWeight: 700,
+              color: '#032517',
+              mb: 1,
+            }}
+          >
+            {translate('results.not_found_title', {
+              _: 'Informe Biométrico No Encontrado',
+            })}
+          </Typography>
+          <Typography
+            variant="body2"
+            sx={{
+              fontFamily: "'Inter', sans-serif",
+              color: '#424843',
+              mb: 3,
+              lineHeight: 1.6,
+            }}
+          >
+            {translate('results.not_found_desc', {
+              id: measurementId,
+              _: `No se encontró ninguna evaluación antropométrica registrada con el identificador #${measurementId}. Verifique el enlace o vuelva al índice de mediciones.`,
+            })}
+          </Typography>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              justifyContent: 'center',
+              gap: 1.5,
+            }}
+          >
+            <Button
+              variant="contained"
+              component={RouterLink}
+              to="/measurement"
+              startIcon={<ArrowBackIcon aria-hidden="true" />}
+              sx={{
+                minHeight: { xs: 48, sm: 42 },
+                backgroundColor: '#1b3b2b',
+                color: '#fcf9f4',
+                border: '1px solid #c29b38',
+                fontFamily: "'EB Garamond', serif",
+                fontSize: '15.5px',
+                fontWeight: 700,
+                '&:hover': { backgroundColor: '#032517' },
+              }}
+            >
+              {translate('results.back_to_measurements', { _: 'Volver a Mediciones' })}
+            </Button>
+            <Button
+              variant="outlined"
+              component={RouterLink}
+              to="/user"
+              startIcon={<PersonIcon aria-hidden="true" />}
+              sx={{
+                minHeight: { xs: 48, sm: 42 },
+                borderColor: 'rgba(3, 37, 23, 0.35)',
+                color: '#1b3b2b',
+                backgroundColor: '#fff',
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                '&:hover': { backgroundColor: 'rgba(27, 59, 43, 0.05)', borderColor: '#032517' },
+              }}
+            >
+              {translate('auth.return_to_list', { _: 'Volver a Mis Pacientes' })}
+            </Button>
+          </Box>
+        </Paper>
       </Box>
     );
   }
@@ -362,6 +501,7 @@ export const Results = React.memo(() => {
           <ShieldIcon aria-hidden="true" sx={{ fontSize: 56, color: '#ba1a1a', mb: 1.5 }} />
           <Typography
             variant="h5"
+            component="h1"
             sx={{
               fontFamily: "'EB Garamond', serif",
               fontWeight: 700,
@@ -574,6 +714,7 @@ export const Results = React.memo(() => {
             <Box sx={{ minWidth: 0 }}>
               <Typography
                 variant="h5"
+                component="h1"
                 sx={{
                   fontFamily: "'EB Garamond', serif",
                   fontWeight: 700,
@@ -813,6 +954,7 @@ export const Results = React.memo(() => {
       {/* Official Tabulated Data Ledger matching Stitch Heritage Laboratory */}
       <Accordion
         defaultExpanded
+        slotProps={{ heading: { component: 'h2' } }}
         sx={{
           width: '100%',
           maxWidth: '100%',
@@ -918,7 +1060,9 @@ export const Results = React.memo(() => {
             title={translate('results.table_indices', {
               _: 'Tabla I: Índices Fisiológicos & Antropométricos',
             })}
-            subtitle="PROTOCOLOS ISAK • NORMAS INTERNACIONALES"
+            subtitle={translate('results.subtitle_indices', {
+              _: 'PROTOCOLOS ISAK • NORMAS INTERNACIONALES',
+            })}
             rows={[
               {
                 key: 'imc',
@@ -1074,7 +1218,9 @@ export const Results = React.memo(() => {
             title={translate('results.table_somatotype', {
               _: 'Tabla III: Parámetros del Somatotipo Heath-Carter',
             })}
-            subtitle="ENDOMORFIA • MESOMORFIA • ECTOMORFIA • SDD / SAD"
+            subtitle={translate('results.subtitle_somatotype', {
+              _: 'ENDOMORFIA • MESOMORFIA • ECTOMORFIA • SDD / SAD',
+            })}
             rows={[
               {
                 key: 'endomorph',
@@ -1174,7 +1320,7 @@ export const Results = React.memo(() => {
       {isFeatureEnabled('results_analytics') && (
         <>
           <Accordion
-            slotProps={{ transition: { unmountOnExit: true } }}
+            slotProps={{ heading: { component: 'h2' }, transition: { unmountOnExit: true } }}
             sx={{
               width: '100%',
               maxWidth: '100%',
@@ -1269,46 +1415,79 @@ export const Results = React.memo(() => {
                   </Typography>
                 </Box>
               )}
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, justifyContent: 'center', minWidth: 0 }}>
-                <Box sx={{ flex: '1 1 280px', minWidth: 0, width: '100%', maxWidth: 500 }}>
-                  <PolarChart
-                    data={{
-                      labels: [
-                        translate('resources.result.fields.ectomorph', { _: 'Ectomorfo' }),
-                        translate('resources.result.fields.endomorph', { _: 'Endomorfo' }),
-                        translate('resources.result.fields.mesomorph', { _: 'Mesomorfo' }),
-                      ],
-                      values: [
-                        result.ectomorph,
-                        result.endomorph,
-                        result.mesomorph,
-                      ],
+              {!hasCompleteSomatotype || !hasCurrentCoords ? (
+                <Box
+                  role="status"
+                  sx={{
+                    p: 2,
+                    backgroundColor: '#faf7f2',
+                    border: '1px solid rgba(194, 155, 56, 0.45)',
+                    borderLeft: '4px solid #c29b38',
+                    borderRadius: '2px',
+                  }}
+                >
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontFamily: "'Inter', sans-serif",
+                      color: '#032517',
+                      fontSize: '13.5px',
+                      lineHeight: 1.55,
                     }}
-                    title={translate('resources.result.body_type', { _: 'Tipo de Cuerpo' })}
-                  />
+                  >
+                    {translate('results.somatotype_incomplete_notice', {
+                      _: 'Somatotipo incompleto: faltan pliegues cutáneos, perímetros o diámetros óseos obligatorios para calcular Endomorfia, Mesomorfia y las coordenadas (X, Y) de la somatocarta.',
+                    })}
+                  </Typography>
+                  {result.ectomorph !== null && (
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        display: 'block',
+                        mt: 1,
+                        fontFamily: "'JetBrains Mono', monospace",
+                        fontWeight: 700,
+                        color: '#775a00',
+                        fontSize: '12px',
+                      }}
+                    >
+                      {`${translate('resources.result.fields.ectomorph', { _: 'Ectomorfo' })}: ${formatMetric(result.ectomorph)}`}
+                    </Typography>
+                  )}
                 </Box>
-                <Box sx={{ flex: '1 1 280px', minWidth: 0, width: '100%', maxWidth: 500 }}>
-                  <ScatterChart
-                    labels={[
-                      translate('resources.result.x_y_actual', { _: 'Resultado Actual' }),
-                      translate('resources.result.x_y_referenced', { _: 'Referencia' }),
-                    ]}
-                    points={[
-                      { x: result.resultX, y: result.resultY },
-                      {
-                        x: scatterReferencePoint.x ?? 0,
-                        y: scatterReferencePoint.y ?? 0,
-                      },
-                    ]}
-                    title={translate('resources.result.x_y_compairson', { _: 'Comparación X / Y' })}
-                  />
+              ) : (
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, justifyContent: 'center', minWidth: 0 }}>
+                  <Box sx={{ flex: '1 1 280px', minWidth: 0, width: '100%', maxWidth: 500 }}>
+                    <PolarChart
+                      data={{
+                        labels: [
+                          translate('resources.result.fields.ectomorph', { _: 'Ectomorfo' }),
+                          translate('resources.result.fields.endomorph', { _: 'Endomorfo' }),
+                          translate('resources.result.fields.mesomorph', { _: 'Mesomorfo' }),
+                        ],
+                        values: [
+                          result.ectomorph,
+                          result.endomorph,
+                          result.mesomorph,
+                        ],
+                      }}
+                      title={translate('resources.result.body_type', { _: 'Tipo de Cuerpo' })}
+                    />
+                  </Box>
+                  <Box sx={{ flex: '1 1 280px', minWidth: 0, width: '100%', maxWidth: 500 }}>
+                    <ScatterChart
+                      labels={scatterLabels}
+                      points={scatterPoints}
+                      title={translate('resources.result.x_y_compairson', { _: 'Comparación X / Y' })}
+                    />
+                  </Box>
                 </Box>
-              </Box>
+              )}
             </AccordionDetails>
           </Accordion>
 
           <Accordion
-            slotProps={{ transition: { unmountOnExit: true } }}
+            slotProps={{ heading: { component: 'h2' }, transition: { unmountOnExit: true } }}
             sx={{
               width: '100%',
               maxWidth: '100%',
@@ -1394,7 +1573,7 @@ export const Results = React.memo(() => {
 
           {/* Dedicated Body Fractionation Accordion (Kerr 5-Way / Structural Masses) */}
           <Accordion
-            slotProps={{ transition: { unmountOnExit: true } }}
+            slotProps={{ heading: { component: 'h2' }, transition: { unmountOnExit: true } }}
             sx={{
               width: '100%',
               maxWidth: '100%',
@@ -1528,7 +1707,7 @@ export const Results = React.memo(() => {
           </Accordion>
 
           <Accordion
-            slotProps={{ transition: { unmountOnExit: true } }}
+            slotProps={{ heading: { component: 'h2' }, transition: { unmountOnExit: true } }}
             sx={{
               width: '100%',
               maxWidth: '100%',
@@ -1590,7 +1769,7 @@ export const Results = React.memo(() => {
           </Accordion>
 
           <Accordion
-            slotProps={{ transition: { unmountOnExit: true } }}
+            slotProps={{ heading: { component: 'h2' }, transition: { unmountOnExit: true } }}
             sx={{
               width: '100%',
               maxWidth: '100%',

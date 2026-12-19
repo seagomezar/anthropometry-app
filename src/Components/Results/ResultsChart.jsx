@@ -5,6 +5,7 @@ import LineChart from '../LineChart/LineChart';
 import { generateResults, isMaleGender } from '../../Providers/retultsProvider';
 
 export const RESULT_OPTIONS = [
+  'weight',
   'endomorph',
   'mesomorph',
   'ectomorph',
@@ -49,6 +50,7 @@ export const RESULT_OPTIONS = [
 ];
 
 const RESULT_FALLBACK_LABELS = {
+  weight: 'Peso (kg)',
   sumOf8Plgs: 'Suma de 8 Pliegues ISAK',
   jacksonPollock3FatPct: '% de Grasa Jackson & Pollock (3P)',
   jacksonPollock7FatPct: '% de Grasa Jackson & Pollock (7P)',
@@ -76,7 +78,13 @@ const KERR_KEY_MAP = {
   kerrResidualKg: 'residualKg',
 };
 
-const extractMetricValue = (res, key) => {
+const extractMetricValue = (res, key, rawMeasurement = null) => {
+  if (key === 'weight') {
+    const rawWeight = rawMeasurement?.weight;
+    if (rawWeight === null || rawWeight === undefined || rawWeight === '') return null;
+    const parsed = Number(rawWeight);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }
   if (!res) return null;
   if (Object.hasOwn(KERR_KEY_MAP, key)) {
     return res.kerr5Way ? (res.kerr5Way[KERR_KEY_MAP[key]] ?? null) : null;
@@ -146,7 +154,9 @@ const ResultsChart = ({ user, referencedSomatotype = null }) => {
     );
     return {
       dataX: sortedData.map((e) => e.evaluation_date),
-      dataY: results.map((e) => extractMetricValue(e, selectedOption)),
+      dataY: results.map((e, idx) =>
+        extractMetricValue(e, selectedOption, sortedData[idx])
+      ),
     };
   }, [data, user, selectedOption, referencedSomatotype]);
 

@@ -371,30 +371,40 @@ function durninWomersleyFatPct(measurement, isMale, ageYears) {
 }
 
 function sumaPlieguesEndo(measurement) {
-  if (!measurement) return 0;
+  if (!measurement) return null;
   const plg_subscapular = measurement.plg_subscapular ?? measurement.subscapular;
   const plg_triceps = measurement.plg_triceps ?? measurement.triceps;
   const plg_supraspinal = measurement.plg_supraspinal ?? measurement.supraspinale;
+
+  if (
+    !hasPositiveSkinfold(plg_subscapular) ||
+    !hasPositiveSkinfold(plg_triceps) ||
+    !hasPositiveSkinfold(plg_supraspinal)
+  ) {
+    return null;
+  }
 
   return n(plg_subscapular) + n(plg_triceps) + n(plg_supraspinal);
 }
 
 function endoFactor(measurement, height) {
   const h = n(height);
-  if (h <= 0) return 0;
-  return sumaPlieguesEndo(measurement) * (PHANTOM_HEIGHT_CM / h);
+  if (h <= 0) return null;
+  const sumEndo = sumaPlieguesEndo(measurement);
+  if (sumEndo === null) return null;
+  return sumEndo * (PHANTOM_HEIGHT_CM / h);
 }
 
 function ponderalIndex(height, weight) {
   const h = n(height);
   const w = n(weight);
-  if (h <= 0 || w <= 0) return 0;
+  if (h <= 0 || w <= 0) return null;
   return h / Math.cbrt(w);
 }
 
 function endomorph(measurement, height) {
   const factor = endoFactor(measurement, height);
-  if (factor <= 0) return 0;
+  if (factor === null || factor <= 0) return null;
   const rawEndo =
     -0.7182 +
     0.1451 * factor -
@@ -404,26 +414,34 @@ function endomorph(measurement, height) {
 }
 
 function mesomorph(measurement, height) {
-  if (!measurement) return 0;
+  if (!measurement) return null;
   const h = n(height);
-  if (h <= 0) return 0;
-  const dm_elbow = n(measurement.dm_elbow ?? measurement.humerus);
-  const dm_knee = n(measurement.dm_knee ?? measurement.femur);
-  const plg_triceps = n(measurement.plg_triceps ?? measurement.triceps);
-  const plg_calf = n(measurement.plg_calf ?? measurement.medial_calf);
-  const prm_calf = n(measurement.prm_calf ?? measurement.calf);
-  const prm_arm_contracted = n(
-    measurement.prm_arm_contracted ?? measurement.arm_flexed
-  );
+  if (h <= 0) return null;
+  const rawElbow = measurement.dm_elbow ?? measurement.humerus;
+  const rawKnee = measurement.dm_knee ?? measurement.femur;
+  const rawPlgTriceps = measurement.plg_triceps ?? measurement.triceps;
+  const rawPlgCalf = measurement.plg_calf ?? measurement.medial_calf;
+  const rawPrmCalf = measurement.prm_calf ?? measurement.calf;
+  const rawPrmArmContracted =
+    measurement.prm_arm_contracted ?? measurement.arm_flexed;
 
   if (
-    dm_elbow <= 0 &&
-    dm_knee <= 0 &&
-    prm_arm_contracted <= 0 &&
-    prm_calf <= 0
+    !hasPositiveMeasure(rawElbow) ||
+    !hasPositiveMeasure(rawKnee) ||
+    !hasPositiveMeasure(rawPrmArmContracted) ||
+    !hasPositiveMeasure(rawPrmCalf) ||
+    !hasPositiveSkinfold(rawPlgTriceps) ||
+    !hasPositiveSkinfold(rawPlgCalf)
   ) {
-    return 0;
+    return null;
   }
+
+  const dm_elbow = n(rawElbow);
+  const dm_knee = n(rawKnee);
+  const plg_triceps = n(rawPlgTriceps);
+  const plg_calf = n(rawPlgCalf);
+  const prm_calf = n(rawPrmCalf);
+  const prm_arm_contracted = n(rawPrmArmContracted);
 
   const rawMeso =
     0.858 * dm_elbow +
@@ -436,8 +454,9 @@ function mesomorph(measurement, height) {
 }
 
 function ectomorph(pIndexVal) {
+  if (pIndexVal === null || pIndexVal === undefined) return null;
   const hwr = n(pIndexVal);
-  if (hwr <= 0) return 0;
+  if (hwr <= 0) return null;
   if (hwr >= 40.75) {
     return Math.max(0.1, 0.732 * hwr - 28.58);
   }
@@ -448,11 +467,13 @@ function ectomorph(pIndexVal) {
 }
 
 function resultX(ecto, endo) {
-  return n(ecto) - n(endo);
+  if (ecto === null || endo === null) return null;
+  return ecto - endo;
 }
 
 function resultY(ecto, endo, meso) {
-  return 2 * n(meso) - (n(ecto) + n(endo));
+  if (ecto === null || endo === null || meso === null) return null;
+  return 2 * meso - (ecto + endo);
 }
 
 function computeReferenceDistances(endo, meso, ecto, resX, resY, ref) {
@@ -500,11 +521,13 @@ function computeReferenceDistances(endo, meso, ecto, resX, resY, ref) {
     const rEndo = Number(rawRefEndo);
     const rMeso = Number(rawRefMeso);
     const rEcto = Number(rawRefEcto);
-    sad = Math.sqrt(
-      Math.pow(endo - rEndo, 2) +
-        Math.pow(meso - rMeso, 2) +
-        Math.pow(ecto - rEcto, 2)
-    );
+    if (endo !== null && meso !== null && ecto !== null) {
+      sad = Math.sqrt(
+        Math.pow(endo - rEndo, 2) +
+          Math.pow(meso - rMeso, 2) +
+          Math.pow(ecto - rEcto, 2)
+      );
+    }
     if (!hasXY) {
       refX = rEcto - rEndo;
       refY = 2 * rMeso - (rEcto + rEndo);
@@ -512,7 +535,7 @@ function computeReferenceDistances(endo, meso, ecto, resX, resY, ref) {
   }
 
   const sdd =
-    refX !== null && refY !== null
+    refX !== null && refY !== null && resX !== null && resY !== null
       ? Math.sqrt(3 * Math.pow(resX - refX, 2) + Math.pow(resY - refY, 2))
       : null;
 
@@ -526,13 +549,13 @@ function computeReferenceDistances(endo, meso, ecto, resX, resY, ref) {
 function imc(weight, height) {
   const w = n(weight);
   const h = n(height);
-  if (w <= 0 || h <= 0) return 0;
+  if (w <= 0 || h <= 0) return null;
   return w / (((h / 100) * h) / 100);
 }
 
 function activeMass(measurement, weight) {
   const w = n(weight);
-  if (w <= 0) return 0;
+  if (w <= 0) return null;
   const parizkova = parizcovaFatPercentage(measurement);
   if (parizkova == null) return null;
   return w - (parizkova * w) / 100;
@@ -541,7 +564,7 @@ function activeMass(measurement, weight) {
 function iaks(measurement, height, weight) {
   const h = n(height);
   const w = n(weight);
-  if (h <= 0 || w <= 0) return 0;
+  if (h <= 0 || w <= 0) return null;
   const am = activeMass(measurement, w);
   if (am == null) return null;
   return (am * 100000) / (h * h * h);
@@ -549,35 +572,46 @@ function iaks(measurement, height, weight) {
 
 function complexion(measurement, height) {
   const h = n(height);
-  const prm_wrist = n(measurement?.prm_wrist ?? measurement?.wrist);
-  if (prm_wrist > 0 && h > 0) {
-    return h / prm_wrist;
+  const rawWrist = measurement?.prm_wrist ?? measurement?.wrist;
+  if (h > 0 && hasPositiveMeasure(rawWrist)) {
+    return h / n(rawWrist);
   }
-  return 0;
+  return null;
 }
 
 function raizPT(weight, height) {
   const w = n(weight);
   const h = n(height);
-  if (w <= 0 || h <= 0) return 0;
+  if (w <= 0 || h <= 0) return null;
   return Math.sqrt(w / (h / 100));
 }
 
 function conicIndex(measurement, weight, height) {
-  const prm_waist = n(measurement?.prm_waist ?? measurement?.waist);
+  const rawWaist = measurement?.prm_waist ?? measurement?.waist;
   const rPT = raizPT(weight, height);
-  if (rPT <= 0 || prm_waist <= 0) return 0;
-  return prm_waist / 100 / (0.109 * rPT);
+  if (rPT === null || rPT <= 0 || !hasPositiveMeasure(rawWaist)) return null;
+  return n(rawWaist) / 100 / (0.109 * rPT);
 }
 
 function sumOfPlgs(measurement) {
-  if (!measurement) return 0;
+  if (!measurement) return null;
   const plg_subscapular = measurement.plg_subscapular ?? measurement.subscapular;
   const plg_triceps = measurement.plg_triceps ?? measurement.triceps;
   const plg_supraspinal = measurement.plg_supraspinal ?? measurement.supraspinale;
   const plg_abdominal = measurement.plg_abdominal ?? measurement.abdominal;
   const plg_thigh = measurement.plg_thigh ?? measurement.front_thigh;
   const plg_calf = measurement.plg_calf ?? measurement.medial_calf;
+
+  if (
+    !hasPositiveSkinfold(plg_subscapular) ||
+    !hasPositiveSkinfold(plg_triceps) ||
+    !hasPositiveSkinfold(plg_supraspinal) ||
+    !hasPositiveSkinfold(plg_abdominal) ||
+    !hasPositiveSkinfold(plg_thigh) ||
+    !hasPositiveSkinfold(plg_calf)
+  ) {
+    return null;
+  }
 
   return (
     n(plg_subscapular) +
@@ -610,7 +644,7 @@ function sumOf8Plgs(measurement) {
 
 function fatWeight(measurement, weight, gender) {
   const w = n(weight);
-  if (w <= 0) return 0;
+  if (w <= 0) return null;
   const fatPercentage = yhaszFatPercentage(measurement, gender);
   if (fatPercentage == null) return null;
   return (fatPercentage * w) / 100;
@@ -618,7 +652,7 @@ function fatWeight(measurement, weight, gender) {
 
 function freeFatWeight(measurement, weight, gender) {
   const w = n(weight);
-  if (w <= 0) return 0;
+  if (w <= 0) return null;
   const fw = fatWeight(measurement, w, gender);
   if (fw == null) return null;
   return w - fw;
@@ -626,7 +660,7 @@ function freeFatWeight(measurement, weight, gender) {
 
 function residualWeight(weight, gender) {
   const w = n(weight);
-  if (w <= 0) return 0;
+  if (w <= 0) return null;
   return isMaleGender(gender) ? w * 0.241 : w * 0.209;
 }
 

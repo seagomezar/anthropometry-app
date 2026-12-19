@@ -10,6 +10,7 @@ import {
   useTranslate,
   SelectInput,
   usePermissions,
+  email,
 } from "react-admin";
 import { Typography, Box, Paper } from "@mui/material";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
@@ -219,6 +220,7 @@ export const UserCreate = (props) => {
                 source="email"
                 autoComplete="email"
                 isRequired
+                validate={[email()]}
                 fullWidth
                 slotProps={{
                   htmlInput: {

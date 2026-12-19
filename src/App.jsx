@@ -2,7 +2,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import buildHasuraProvider from 'ra-data-hasura';
 import { customBuildFields, customBuildVariables } from './Providers/dataProvider';
-import { Admin, CustomRoutes, Resource } from 'react-admin';
+import { Admin, Authenticated, CustomRoutes, Resource } from 'react-admin';
+import { QueryClient } from '@tanstack/react-query';
 import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/client';
 import { Route } from 'react-router-dom';
 
@@ -94,6 +95,14 @@ const DATA_PROVIDER_METHODS = [
   'deleteMany',
 ];
 
+const WRITE_METHODS = new Set([
+  'create',
+  'update',
+  'updateMany',
+  'delete',
+  'deleteMany',
+]);
+
 const App = () => {
   const [error, setError] = useState(null);
   const [, setSessionFingerprint] = useState(getSessionFingerprint);
@@ -150,6 +159,14 @@ const App = () => {
         if (isDemoSession()) {
           return demoDataProvider[method](resource, params);
         }
+        // Fail fast on offline write attempts in Live mode (BUG-016 / UX-13)
+        if (
+          WRITE_METHODS.has(method) &&
+          typeof navigator !== 'undefined' &&
+          navigator.onLine === false
+        ) {
+          throw new Error('offline.save_error');
+        }
         if (!shouldBypassLogin() && !readVerifiedSession()) {
           if (method === 'getList' || method === 'getManyReference') {
             return { data: [], total: 0 };
@@ -165,6 +182,18 @@ const App = () => {
     }
     return proxy;
   }, []);
+
+  const appQueryClient = useMemo(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          mutations: {
+            networkMode: 'always',
+          },
+        },
+      }),
+    []
+  );
 
   if (error && !isDemoSession()) {
     return (
@@ -212,6 +241,7 @@ const App = () => {
       authProvider={activeAuthProvider}
       i18nProvider={i18nProvider}
       dataProvider={appDataProvider}
+      queryClient={appQueryClient}
       loginPage={LoginPage}
     >
       {(permissions) => (
@@ -268,7 +298,14 @@ const App = () => {
 
           {isFeatureEnabled('results_analytics') && (
             <CustomRoutes>
-              <Route path="/results/:measurementId" element={<Results />} />
+              <Route
+                path="/results/:measurementId"
+                element={
+                  <Authenticated>
+                    <Results />
+                  </Authenticated>
+                }
+              />
             </CustomRoutes>
           )}
         </>

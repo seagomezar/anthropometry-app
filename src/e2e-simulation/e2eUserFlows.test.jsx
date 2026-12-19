@@ -349,11 +349,14 @@ describe('End-to-End User Flow Simulations (Ground Truth)', () => {
     expect(screen.getByText(/12 mm/i)).toBeInTheDocument();
     expect(screen.getByText(/14.5 mm/i)).toBeInTheDocument();
 
-    // Partial calculations evaluate without crashing or NaN
+    // Partial calculations evaluate without crashing or NaN, returning null for incomplete models (BUG-004)
     const partialResults = generateResults(partialMeasurement, 172, 68, true);
     expect(partialResults.imc).toBeCloseTo(22.98, 1);
-    expect(Number.isFinite(partialResults.resultX)).toBe(true);
-    expect(Number.isFinite(partialResults.resultY)).toBe(true);
+    expect(Number.isFinite(partialResults.ectomorph)).toBe(true);
+    expect(partialResults.endomorph).toBeNull();
+    expect(partialResults.mesomorph).toBeNull();
+    expect(partialResults.resultX).toBeNull();
+    expect(partialResults.resultY).toBeNull();
     // Yuhasz requires all 6 skinfolds, so it cleanly returns null instead of NaN
     expect(partialResults.yhaszFatPercentage).toBeNull();
   });

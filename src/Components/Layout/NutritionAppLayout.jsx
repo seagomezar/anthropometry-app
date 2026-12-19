@@ -18,6 +18,8 @@ import AccountCircleIcon from '@mui/icons-material/AccountCircle';
 import ExitToAppIcon from '@mui/icons-material/ExitToApp';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import PersonAddAlt1Icon from '@mui/icons-material/PersonAddAlt1';
+import WifiOffIcon from '@mui/icons-material/WifiOff';
+import CloudDoneIcon from '@mui/icons-material/CloudDone';
 
 import { NutritionAppMenu } from './NutritionAppMenu';
 import { ShellModalsContext } from './ShellModalsContext';
@@ -43,6 +45,93 @@ const useDemoModeActive = () => {
   }, []);
 
   return active;
+};
+
+export const OfflineStatusBanner = () => {
+  const translate = useTranslate();
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine !== false
+  );
+  const [showRestored, setShowRestored] = useState(false);
+
+  useEffect(() => {
+    let restoredTimer = null;
+
+    const handleOffline = () => {
+      if (restoredTimer) clearTimeout(restoredTimer);
+      setShowRestored(false);
+      setIsOnline(false);
+    };
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      setShowRestored(true);
+      restoredTimer = setTimeout(() => {
+        setShowRestored(false);
+      }, 4000);
+    };
+
+    window.addEventListener('offline', handleOffline);
+    window.addEventListener('online', handleOnline);
+    return () => {
+      if (restoredTimer) clearTimeout(restoredTimer);
+      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, []);
+
+  if (isOnline && !showRestored) {
+    return null;
+  }
+
+  return (
+    <Box
+      role={isOnline ? 'status' : 'alert'}
+      aria-live={isOnline ? 'polite' : 'assertive'}
+      data-testid={isOnline ? 'online-restored-banner' : 'offline-status-banner'}
+      sx={{
+        width: 'auto',
+        mx: { xs: 0.75, sm: 2 },
+        boxSizing: 'border-box',
+        backgroundColor: isOnline ? '#eef5f0' : '#fff4eb',
+        border: isOnline
+          ? '1px solid rgba(27, 59, 43, 0.35)'
+          : '1px solid rgba(154, 52, 18, 0.45)',
+        borderLeft: isOnline ? '4px solid #1b3b2b' : '4px solid #9a3412',
+        borderRadius: '2px',
+        px: { xs: 1.5, sm: 2.5 },
+        py: 1,
+        mb: { xs: 1, sm: 1.5 },
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1.25,
+      }}
+    >
+      {isOnline ? (
+        <CloudDoneIcon aria-hidden="true" sx={{ color: '#1b3b2b', fontSize: 20, flexShrink: 0 }} />
+      ) : (
+        <WifiOffIcon aria-hidden="true" sx={{ color: '#9a3412', fontSize: 20, flexShrink: 0 }} />
+      )}
+      <Typography
+        variant="body2"
+        sx={{
+          fontFamily: "'Inter', sans-serif",
+          fontSize: { xs: '12.5px', sm: '13.5px' },
+          fontWeight: 600,
+          color: isOnline ? '#032517' : '#7c2d12',
+          lineHeight: 1.4,
+        }}
+      >
+        {isOnline
+          ? translate('offline.restored', {
+              _: 'Conexión restablecida. Ya puede guardar sus cambios en el servidor.',
+            })
+          : translate('offline.banner_title', {
+              _: 'Sin conexión a internet. Los cambios no se guardarán en el servidor hasta restablecer la red.',
+            })}
+      </Typography>
+    </Box>
+  );
 };
 
 export const DemoModeBanner = ({ onConvertToAccount, onExitDemo }) => {
@@ -296,6 +385,7 @@ export const NutritionAppBar = (props) => {
           <Box sx={{ minWidth: 0, overflow: 'hidden' }}>
             <Typography
               variant="h6"
+              component="div"
               sx={{
                 fontFamily: "'EB Garamond', Georgia, serif",
                 fontWeight: 700,
@@ -642,6 +732,7 @@ export const NutritionAppLayout = ({ children, ...props }) => {
             onExitDemo={handleExitDemo}
           />
         )}
+        {!demoActive && <OfflineStatusBanner />}
         {children}
       </Layout>
 

@@ -438,7 +438,7 @@ const hasuraAdminGraphql = async (env, query, variables = {}) => {
   return payload.data;
 };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 async function handleRegister(request, env, corsHeaders) {
   let body;
@@ -483,8 +483,8 @@ async function handleRegister(request, env, corsHeaders) {
     lastname,
     email,
     password: passwordHash,
-    phone: body?.phone ? String(body.phone).trim() : null,
-    address: body?.address ? String(body.address).trim() : null,
+    phone: body?.phone ? String(body.phone).trim() : '',
+    address: body?.address ? String(body.address).trim() : '',
     clinic_name: body?.clinic_name ? String(body.clinic_name).trim() : null,
     professional_license: body?.professional_license
       ? String(body.professional_license).trim()
@@ -766,8 +766,8 @@ async function handleUpdateProfile(request, env, corsHeaders) {
   const changes = {
     firstname: pickField('firstname'),
     lastname: pickField('lastname'),
-    phone: pickField('phone'),
-    address: pickField('address'),
+    phone: pickField('phone') ?? '',
+    address: pickField('address') ?? '',
     clinic_name: pickField('clinic_name'),
     professional_license: pickField('professional_license'),
     isak_certification: pickField('isak_certification'),

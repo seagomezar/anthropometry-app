@@ -256,6 +256,12 @@ export const getHasuraHeaders = ({ includeContentType = false } = {}) => {
     headers['Content-Type'] = 'application/json';
   }
 
+  // Defense-in-depth: Demo sessions must remain 100% local and never attach
+  // live Hasura credentials or admin secrets to outgoing requests.
+  if (isDemoSession()) {
+    return headers;
+  }
+
   const jwt = getAuthToken();
   if (jwt) {
     headers.Authorization = jwt.startsWith('Bearer ') ? jwt : `Bearer ${jwt}`;
@@ -273,6 +279,37 @@ export const getHasuraHeaders = ({ includeContentType = false } = {}) => {
     headers['x-hasura-admin-secret'] = adminSecret;
   }
   return headers;
+};
+
+const stripSensitiveProfileFields = (profile) => {
+  if (!profile || typeof profile !== 'object') return profile;
+  const { password: _password, ...safeProfile } = profile;
+  return safeProfile;
+};
+
+const fetchNutritionistPasswordHash = async (id) => {
+  try {
+    const response = await fetch(getHasuraUri(), {
+      method: 'POST',
+      headers: getHasuraHeaders({ includeContentType: true }),
+      body: JSON.stringify({
+        query: `
+          query VerifyNutritionistCurrentCredential($id: Int!) {
+            nutritionist_by_pk(id: $id) {
+              id
+              password
+            }
+          }
+        `,
+        variables: { id: Number(id) },
+      }),
+    });
+    const result = await response.json();
+    return (result?.data?.nutritionist_by_pk?.password || '').trim();
+  } catch (err) {
+    console.warn('Could not verify nutritionist current credential:', err);
+    return '';
+  }
 };
 
 export const escapeLikePattern = (value = '') =>
@@ -448,6 +485,9 @@ const authProvider = {
       throw new Error('profile.password_weak');
     }
 
+    const cleanPhone = String(phone || '').trim();
+    const cleanAddress = String(address || '').trim();
+
     const gatewayUrl = getAuthGatewayUrl();
     if (gatewayUrl) {
       const response = await fetch(`${gatewayUrl}/auth/register`, {
@@ -457,8 +497,8 @@ const authProvider = {
           firstname: cleanFirstname,
           lastname: cleanLastname,
           email: cleanEmail,
-          phone: phone ? String(phone).trim() : undefined,
-          address: address ? String(address).trim() : undefined,
+          phone: cleanPhone,
+          address: cleanAddress,
           clinic_name: clinic_name ? String(clinic_name).trim() : undefined,
           professional_license: professional_license
             ? String(professional_license).trim()
@@ -488,8 +528,8 @@ const authProvider = {
       lastname: cleanLastname,
       email: cleanEmail,
       password: hashedPassword,
-      ...(phone ? { phone: String(phone).trim() } : {}),
-      ...(address ? { address: String(address).trim() } : {}),
+      phone: cleanPhone,
+      address: cleanAddress,
       ...(clinic_name ? { clinic_name: String(clinic_name).trim() } : {}),
       ...(professional_license
         ? { professional_license: String(professional_license).trim() }
@@ -637,7 +677,7 @@ const authProvider = {
         });
         if (!response.ok) return null;
         const body = await response.json();
-        return body?.profile || null;
+        return stripSensitiveProfileFields(body?.profile || null);
       } catch (err) {
         console.warn('Could not fetch nutritionist profile from Auth Gateway:', err);
         return null;
@@ -662,7 +702,6 @@ const authProvider = {
                 professional_license
                 isak_certification
                 specialty_tagline
-                password
                 users_aggregate {
                   aggregate {
                     count
@@ -675,7 +714,7 @@ const authProvider = {
         }),
       });
       const result = await response.json();
-      return result?.data?.nutritionist_by_pk || null;
+      return stripSensitiveProfileFields(result?.data?.nutritionist_by_pk || null);
     } catch (err) {
       console.warn('Could not fetch nutritionist details:', err);
       return null;
@@ -764,7 +803,7 @@ const authProvider = {
           fullName: updatedFullName,
         });
       }
-      return updated;
+      return stripSensitiveProfileFields(updated);
     }
 
     const current = await authProvider.getNutritionistProfile(id);
@@ -775,7 +814,7 @@ const authProvider = {
       if (!currentPassword || !currentPassword.trim()) {
         throw new Error('profile.current_password_required');
       }
-      const storedPassword = (current.password || '').trim();
+      const storedPassword = await fetchNutritionistPasswordHash(id);
       const isCurrentValid = await verifyPassword(currentPassword, storedPassword);
       if (!isCurrentValid) {
         throw new Error('profile.current_password_invalid');
@@ -851,7 +890,7 @@ const authProvider = {
       });
     }
 
-    return updated;
+    return stripSensitiveProfileFields(updated);
   },
 
   requestPasswordAssistance: async (email) => {

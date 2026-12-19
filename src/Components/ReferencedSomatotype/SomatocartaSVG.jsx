@@ -17,15 +17,15 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
   const numX = resolveSomatotypeNumber(x, 0);
   const numY = resolveSomatotypeNumber(y, 0);
 
-  // Origin (0, 0) stays anchored at (250, 200) inside tightened 430x355 viewBox
+  // Origin (0, 0) stays anchored at (250, 200) inside expanded 430x385 viewBox (BUG-017 / SOM-08)
   const cx = 250;
   const cy = 200;
   const scale = 20;
 
   const rawPointX = cx + numX * scale;
   const rawPointY = cy - numY * scale;
-  const pointX = Math.min(Math.max(rawPointX, 48), 452);
-  const pointY = Math.min(Math.max(rawPointY, 32), 352);
+  const pointX = Math.min(Math.max(rawPointX, 50), 450);
+  const pointY = Math.min(Math.max(rawPointY, 38), 326);
 
   // Heath-Carter Somatochart Triangle vertices
   const mesoX = cx;
@@ -46,7 +46,7 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
   return (
     <Box sx={{ position: 'relative', width: '100%', pt: 0.5, pb: 0.5 }}>
       <svg
-        viewBox="35 15 430 355"
+        viewBox="35 -10 430 385"
         style={{ width: '100%', height: 'auto', display: 'block' }}
         role="img"
         aria-labelledby={titleId}
@@ -62,8 +62,8 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
           </pattern>
         </defs>
 
-        <rect x="35" y="15" width="430" height="355" fill="#fcf9f4" rx="6" />
-        <rect x="35" y="15" width="430" height="355" fill={`url(#${gridPatternId})`} opacity="0.7" rx="6" />
+        <rect x="35" y="-10" width="430" height="385" fill="#fcf9f4" rx="6" />
+        <rect x="35" y="-10" width="430" height="385" fill={`url(#${gridPatternId})`} opacity="0.7" rx="6" />
 
         {/* Main Somatocarta Reuleaux / Triangle */}
         <polygon
@@ -107,10 +107,11 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
         {/* Origin crosshair at (0, 0) */}
         <circle cx={cx} cy={cy} r="3.5" fill="rgba(194, 155, 56, 0.75)" />
 
-        {/* Localized Vertex Labels sized for mobile legibility */}
+        {/* Localized Vertex Labels positioned cleanly outside point clamp bounds [38..326] */}
         <text
           x={mesoX}
-          y={mesoY - 16}
+          y={14}
+          data-testid="somatocarta-label-meso"
           textAnchor="middle"
           fill="#032517"
           fontFamily="'EB Garamond', Georgia, serif"
@@ -122,7 +123,8 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
         </text>
         <text
           x={endoX + 18}
-          y={endoY + 28}
+          y={endoY + 46}
+          data-testid="somatocarta-label-endo"
           textAnchor="middle"
           fill="#775a00"
           fontFamily="'EB Garamond', Georgia, serif"
@@ -134,7 +136,8 @@ export const SomatocartaSVG = ({ x = 0, y = 0 }) => {
         </text>
         <text
           x={ectoX - 18}
-          y={ectoY + 28}
+          y={ectoY + 46}
+          data-testid="somatocarta-label-ecto"
           textAnchor="middle"
           fill="#1b3b2b"
           fontFamily="'EB Garamond', Georgia, serif"

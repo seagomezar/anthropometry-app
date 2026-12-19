@@ -32,6 +32,7 @@ const INITIAL_FORM = {
   lastname: '',
   email: '',
   phone: '',
+  address: '',
   clinic_name: '',
   professional_license: '',
   isak_certification: '',
@@ -150,6 +151,7 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
         lastname,
         email,
         phone: form.phone.trim() || undefined,
+        address: form.address.trim() || '',
         clinic_name: form.clinic_name.trim() || undefined,
         professional_license: form.professional_license.trim() || undefined,
         isak_certification: form.isak_certification.trim() || undefined,
@@ -368,6 +370,24 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
                   inputMode: 'tel',
                 },
               }}
+            />
+          </Grid>
+
+          <Grid size={{ xs: 12 }}>
+            <TextField
+              fullWidth
+              size="small"
+              name="address"
+              autoComplete="street-address"
+              label={translate('register_modal.address', {
+                _: 'Dirección de Consultorio / Ciudad (Opcional)',
+              })}
+              placeholder={translate('register_modal.address_placeholder', {
+                _: 'ej: Calle 10 # 40-20, Medellín',
+              })}
+              value={form.address}
+              onChange={updateField('address')}
+              disabled={submitting}
             />
           </Grid>
 

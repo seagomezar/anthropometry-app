@@ -1095,12 +1095,18 @@ export function useVoiceMeasurementAssistant(overrides = {}) {
   const handleClearCache = useCallback(async () => {
     stopDictation();
     terminateWorker();
-    await clearGemmaModelCache();
+    const hadCachedData = Boolean(await clearGemmaModelCache());
     setModelReady(false);
     setDownloadProgress(0);
     setCapabilities((prev) => (prev ? { ...prev, modelCached: false } : prev));
     setNoticeMessage(
-      translate('voice_assistant.cache_cleared', { _: 'Caché del modelo eliminada.' })
+      hadCachedData
+        ? translate('voice_assistant.cache_cleared', {
+            _: 'Caché del modelo eliminada.',
+          })
+        : translate('voice_assistant.cache_already_empty', {
+            _: 'No había caché local de Gemma 4 almacenada.',
+          })
     );
   }, [stopDictation, terminateWorker, translate]);
 

@@ -44,6 +44,24 @@ describe('authProvider RBAC, Session Integrity, Demo Mode, Auto-Registration, an
       const body = JSON.parse(options?.body || '{}');
       const query = body?.query || '';
 
+      if (query.includes('VerifyNutritionistCurrentCredential')) {
+        const id = body?.variables?.id;
+        if (id === 1) {
+          return {
+            ok: true,
+            json: async () => ({
+              data: {
+                nutritionist_by_pk: {
+                  id: 1,
+                  password: wilsonHash,
+                },
+              },
+            }),
+          };
+        }
+        return { ok: true, json: async () => ({ data: { nutritionist_by_pk: null } }) };
+      }
+
       if (query.includes('GetNutritionistDetails')) {
         const id = body?.variables?.id;
         if (id === 1) {
@@ -61,7 +79,7 @@ describe('authProvider RBAC, Session Integrity, Demo Mode, Auto-Registration, an
                   clinic_name: 'Atelier Central',
                   professional_license: 'TP-1001',
                   isak_certification: 'ISAK Nivel 2',
-                  password: wilsonHash,
+                  specialty_tagline: 'Nutrición Deportiva',
                   users_aggregate: { aggregate: { count: 4 } },
                 },
               },
@@ -311,6 +329,34 @@ describe('authProvider RBAC, Session Integrity, Demo Mode, Auto-Registration, an
     });
   });
 
+  it('never requests or returns password material in getNutritionistProfile (BUG-003)', async () => {
+    global.fetch.mockClear();
+    const profile = await authProvider.getNutritionistProfile(1);
+
+    expect(profile).not.toBeNull();
+    expect(profile.email).toBe('wilravec18@gmail.com');
+    expect(profile).not.toHaveProperty('password');
+
+    const detailsCall = global.fetch.mock.calls.find(([_, opts]) =>
+      opts?.body?.includes('GetNutritionistDetails')
+    );
+    expect(detailsCall).toBeDefined();
+    expect(detailsCall[1].body).not.toContain('password');
+  });
+
+  it('never attaches x-hasura-admin-secret or Bearer JWT in getHasuraHeaders while in Demo Mode (BUG-001)', () => {
+    process.env.REACT_APP_HASURA_ADMIN_SECRET = 'live-secret-must-not-leak';
+    localStorage.setItem('anthropometry_jwt', 'live-jwt-must-not-leak');
+
+    startDemoSession();
+    expect(getHasuraHeaders()).toEqual({});
+    expect(getHasuraHeaders({ includeContentType: true })).toEqual({
+      'Content-Type': 'application/json',
+    });
+
+    exitDemoSession();
+  });
+
   it('allows updating phone, address, and letterhead without currentPassword, and requires currentPassword only when changing password', async () => {
     const updatedContact = await authProvider.updateNutritionistProfile({
       id: 1,
@@ -412,6 +458,7 @@ describe('authProvider RBAC, Session Integrity, Demo Mode, Auto-Registration, an
     );
     const insertedObj = JSON.parse(insertCall[1].body).variables.object;
     expect(insertedObj.password).toMatch(/^pbkdf2\$100000\$/);
+    expect(insertedObj.address).toBe('');
     expect(await verifyPassword('SantiagoStrong2026!', insertedObj.password)).toBe(true);
 
     // Automatically signed into live session

@@ -634,16 +634,42 @@ export const MeasurementFormFields = () => {
   );
 
   const mobileNavSections = [
-    { id: "measurement-sec-a", label: "A. Datos" },
-    { id: "measurement-sec-targets", label: "Metas" },
+    {
+      id: "measurement-sec-a",
+      label: translate("measurement_form.nav_a", { _: "A. Datos" }),
+    },
+    {
+      id: "measurement-sec-targets",
+      label: translate("measurement_form.nav_targets", { _: "Metas" }),
+    },
     ...(activeProtocolLevel === "level2"
-      ? [{ id: "measurement-sec-level2", label: "Nivel 2" }]
+      ? [
+          {
+            id: "measurement-sec-level2",
+            label: translate("measurement_form.nav_level2", { _: "Nivel 2" }),
+          },
+        ]
       : []),
-    { id: "measurement-sec-b", label: "B. Pliegues" },
-    { id: "measurement-sec-c", label: "C. Perímetros" },
-    { id: "measurement-sec-d", label: "D. Diámetros" },
-    { id: "measurement-sec-e", label: "E. Somatotipo" },
-    { id: "measurement-sec-f", label: "F. Lab" },
+    {
+      id: "measurement-sec-b",
+      label: translate("measurement_form.nav_b", { _: "B. Pliegues" }),
+    },
+    {
+      id: "measurement-sec-c",
+      label: translate("measurement_form.nav_c", { _: "C. Perímetros" }),
+    },
+    {
+      id: "measurement-sec-d",
+      label: translate("measurement_form.nav_d", { _: "D. Diámetros" }),
+    },
+    {
+      id: "measurement-sec-e",
+      label: translate("measurement_form.nav_e", { _: "E. Somatotipo" }),
+    },
+    {
+      id: "measurement-sec-f",
+      label: translate("measurement_form.nav_f", { _: "F. Lab" }),
+    },
   ];
 
   return (
@@ -1004,7 +1030,9 @@ export const MeasurementFormFields = () => {
             })}
             validate={validators.targetFatPct}
             slotProps={decimalHtmlInputSlotProps}
-            helperText="Rango: 3–45 %"
+            helperText={translate("measurement_form.helper_range_fat", {
+              _: "Rango: 3–45 %",
+            })}
             fullWidth
           />
           <NumberInput
@@ -1014,7 +1042,9 @@ export const MeasurementFormFields = () => {
             })}
             validate={validators.targetImc}
             slotProps={decimalHtmlInputSlotProps}
-            helperText="Rango: 15–40 kg/m²"
+            helperText={translate("measurement_form.helper_range_imc", {
+              _: "Rango: 15–40 kg/m²",
+            })}
             fullWidth
           />
           <NumberInput
@@ -1024,7 +1054,9 @@ export const MeasurementFormFields = () => {
             })}
             validate={validators.targetWeight}
             slotProps={decimalHtmlInputSlotProps}
-            helperText="Rango: 20–250 kg"
+            helperText={translate("measurement_form.helper_range_weight", {
+              _: "Rango: 20–250 kg",
+            })}
             fullWidth
           />
         </FieldGrid>
@@ -1070,7 +1102,9 @@ export const MeasurementFormFields = () => {
               )}
               validate={validators.sittingHeight}
               slotProps={decimalHtmlInputSlotProps}
-              helperText="Rango: 40–160 cm"
+              helperText={translate("measurement_form.helper_range_sitting_height", {
+                _: "Rango: 40–160 cm",
+              })}
               fullWidth
             />
             <NumberInput
@@ -1080,7 +1114,9 @@ export const MeasurementFormFields = () => {
               })}
               validate={validators.headPerimeter}
               slotProps={decimalHtmlInputSlotProps}
-              helperText="Rango: 30–75 cm"
+              helperText={translate("measurement_form.helper_range_head", {
+                _: "Rango: 30–75 cm",
+              })}
               fullWidth
             />
             <NumberInput
@@ -1090,7 +1126,9 @@ export const MeasurementFormFields = () => {
               })}
               validate={validators.forearmPerimeter}
               slotProps={decimalHtmlInputSlotProps}
-              helperText="Rango: 10–60 cm"
+              helperText={translate("measurement_form.helper_range_forearm", {
+                _: "Rango: 10–60 cm",
+              })}
               fullWidth
             />
             <NumberInput
@@ -1100,7 +1138,9 @@ export const MeasurementFormFields = () => {
               })}
               validate={validators.trunkBreadth}
               slotProps={decimalHtmlInputSlotProps}
-              helperText="Rango: 15–65 cm"
+              helperText={translate("measurement_form.helper_range_trunk", {
+                _: "Rango: 15–65 cm",
+              })}
               fullWidth
             />
             <NumberInput
@@ -1113,7 +1153,9 @@ export const MeasurementFormFields = () => {
               )}
               validate={validators.trunkBreadth}
               slotProps={decimalHtmlInputSlotProps}
-              helperText="Rango: 15–65 cm"
+              helperText={translate("measurement_form.helper_range_trunk", {
+                _: "Rango: 15–65 cm",
+              })}
               fullWidth
             />
           </FieldGrid>
@@ -1295,13 +1337,17 @@ export const MeasurementFormFields = () => {
             source="x"
             slotProps={decimalHtmlInputSlotProps}
             fullWidth
-            helperText="Coordenada X Somatotipo (opcional si calcula automático)"
+            helperText={translate("measurement_form.helper_x_coord", {
+              _: "Coordenada X Somatotipo (opcional si calcula automático)",
+            })}
           />
           <NumberInput
             source="y"
             slotProps={decimalHtmlInputSlotProps}
             fullWidth
-            helperText="Coordenada Y Somatotipo (opcional si calcula automático)"
+            helperText={translate("measurement_form.helper_y_coord", {
+              _: "Coordenada Y Somatotipo (opcional si calcula automático)",
+            })}
           />
           <NumberInput
             source="fitness_level"
@@ -1347,63 +1393,85 @@ export const MeasurementFormFields = () => {
             source="blood_pressure"
             slotProps={codeParaclinicalSlotProps}
             fullWidth
-            helperText="Presión Arterial (Ej: 120/80 mmHg)"
+            helperText={translate("measurement_form.helper_blood_pressure", {
+              _: "Presión Arterial (Ej: 120/80 mmHg)",
+            })}
           />
           <TextInput
             source="glucose"
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Glucosa en ayunas (mg/dL)"
+            helperText={translate("measurement_form.helper_glucose", {
+              _: "Glucosa en ayunas (mg/dL)",
+            })}
           />
           <TextInput
             source="hba1c"
             label="HbA1c (%)"
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Hemoglobina Glicosilada (%)"
+            helperText={translate("measurement_form.helper_hba1c", {
+              _: "Hemoglobina Glicosilada (%)",
+            })}
           />
           <TextInput
             source="hemoglobin"
-            label="Hemoglobina / Hto (g/dL)"
+            label={translate("resources.measurement.fields.hemoglobin", {
+              _: "Hemoglobina / Hematocrito (g/dL)",
+            })}
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Hemoglobina / Hematocrito (g/dL)"
+            helperText={translate("measurement_form.helper_hemoglobin", {
+              _: "Hemoglobina / Hematocrito (g/dL)",
+            })}
           />
           <TextInput
             source="cholesterol_total"
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Colesterol Total (mg/dL)"
+            helperText={translate("measurement_form.helper_cholesterol_total", {
+              _: "Colesterol Total (mg/dL)",
+            })}
           />
           <TextInput
             source="cholesterol_hdl"
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Colesterol HDL (mg/dL)"
+            helperText={translate("measurement_form.helper_cholesterol_hdl", {
+              _: "Colesterol HDL (mg/dL)",
+            })}
           />
           <TextInput
             source="cholesterol_ldl"
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Colesterol LDL (mg/dL)"
+            helperText={translate("measurement_form.helper_cholesterol_ldl", {
+              _: "Colesterol LDL (mg/dL)",
+            })}
           />
           <TextInput
             source="triglycerides"
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Triglicéridos (mg/dL)"
+            helperText={translate("measurement_form.helper_triglycerides", {
+              _: "Triglicéridos (mg/dL)",
+            })}
           />
           <TextInput
             source="creatinine"
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Creatinina Sérica (mg/dL)"
+            helperText={translate("measurement_form.helper_creatinine", {
+              _: "Creatinina Sérica (mg/dL)",
+            })}
           />
           <TextInput
             source="uric_acid"
             slotProps={decimalParaclinicalSlotProps}
             fullWidth
-            helperText="Ácido Úrico (mg/dL)"
+            helperText={translate("measurement_form.helper_uric_acid", {
+              _: "Ácido Úrico (mg/dL)",
+            })}
           />
           <TextInput
             source="t3_t4"
@@ -1412,7 +1480,9 @@ export const MeasurementFormFields = () => {
             })}
             slotProps={codeParaclinicalSlotProps}
             fullWidth
-            helperText="Perfil Tiroideo T3 / T4"
+            helperText={translate("measurement_form.helper_t3_t4", {
+              _: "Perfil Tiroideo T3 / T4",
+            })}
           />
         </FieldGrid>
 
@@ -1423,7 +1493,9 @@ export const MeasurementFormFields = () => {
             multiline
             minRows={3}
             maxRows={6}
-            helperText="Observaciones e interpretaciones paraclínicas adicionales"
+            helperText={translate("measurement_form.helper_paraclinicals_notes", {
+              _: "Observaciones e interpretaciones paraclínicas adicionales",
+            })}
           />
         </Box>
       </SectionCard>

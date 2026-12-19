@@ -80,15 +80,25 @@ describe('measurementFieldSchema & voiceNormalization', () => {
     expect(gluc).toEqual({ valid: true, field: 'glucose', value: '92.5' });
   });
 
-  it('disambiguates repeated anatomical terms using active section and physiological range', () => {
+  it('disambiguates repeated anatomical terms strictly by unique active section and requests confirmation when standalone (BUG-022)', () => {
     expect(resolveAmbiguousTerm('muslo', 14.5, 'B')).toEqual({ resolvedKey: 'plg_thigh' });
     expect(resolveAmbiguousTerm('muslo', 54, 'C')).toEqual({ resolvedKey: 'prm_thigh' });
-    expect(resolveAmbiguousTerm('muneca', 5.4, null)).toEqual({ resolvedKey: 'dm_wrist' });
-    expect(resolveAmbiguousTerm('muneca', 17.5, null)).toEqual({ resolvedKey: 'prm_wrist' });
+    expect(resolveAmbiguousTerm('muneca', 5.4, 'D')).toEqual({ resolvedKey: 'dm_wrist' });
+    expect(resolveAmbiguousTerm('muneca', 17.5, 'C')).toEqual({ resolvedKey: 'prm_wrist' });
 
-    const amb = resolveAmbiguousTerm('muslo', 40, null);
-    expect(amb.ambiguous).toBe(true);
-    expect(amb.candidates).toEqual(['plg_thigh', 'prm_thigh']);
+    // Standalone terms (activeSection = null) must never silently guess by numeric range
+    const ambWrist = resolveAmbiguousTerm('muneca', 5.4, null);
+    expect(ambWrist.ambiguous).toBe(true);
+    expect(ambWrist.candidates).toEqual(['dm_wrist', 'prm_wrist']);
+
+    const ambThigh = resolveAmbiguousTerm('muslo', 18, null);
+    expect(ambThigh.ambiguous).toBe(true);
+    expect(ambThigh.candidates).toEqual(['plg_thigh', 'prm_thigh']);
+
+    // Multiple candidates within the same section (arm relaxed vs flexed in Section C) remain ambiguous
+    const ambArm = resolveAmbiguousTerm('brazo', 34, 'C');
+    expect(ambArm.ambiguous).toBe(true);
+    expect(ambArm.candidates).toEqual(['prm_arm', 'prm_arm_contracted']);
   });
 
   it('tracks progress and suggests the next empty ISAK measurement', () => {

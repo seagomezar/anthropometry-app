@@ -634,6 +634,24 @@ export const NutritionistProfileModal = ({ open, onClose }) => {
               disabled={inputsDisabled}
             />
           </Grid>
+          <Grid size={{ xs: 12 }}>
+            <TextField
+              fullWidth
+              size="small"
+              name="specialty_tagline"
+              label={translate('profile.specialty_tagline', {
+                _: 'Especialidad / Subtítulo Profesional',
+              })}
+              placeholder={translate('profile.specialty_tagline_placeholder', {
+                _: 'ej: Nutrición Deportiva & Composición Corporal',
+              })}
+              value={profileData.specialty_tagline}
+              onChange={(e) =>
+                setProfileData({ ...profileData, specialty_tagline: e.target.value })
+              }
+              disabled={inputsDisabled}
+            />
+          </Grid>
         </Grid>
 
         <Divider sx={{ my: 2, borderColor: 'rgba(3, 37, 23, 0.15)' }} />

@@ -1,3 +1,4 @@
+import "../../Utils/ensureBufferPolyfill";
 import React from "react";
 import * as ReactPDF from "@react-pdf/renderer";
 import {
@@ -1028,12 +1029,16 @@ export const MeasurementShowLayout = React.memo(() => {
             unit="mm"
           />
           <MetricItem
-            label="Pectoral / Pecho"
+            label={translate("measurement_show.chest_fold", {
+              _: "Pectoral / Pecho",
+            })}
             value={record.plg_chest}
             unit="mm"
           />
           <MetricItem
-            label="Axilar Medio"
+            label={translate("measurement_show.midaxillary_fold", {
+              _: "Axilar Medio",
+            })}
             value={record.plg_armpit}
             unit="mm"
           />
@@ -1146,17 +1151,23 @@ export const MeasurementShowLayout = React.memo(() => {
             })}
           </Typography>
           <MetricItem
-            label="Biepicondilar Húmero / Codo"
+            label={translate("measurement_show.humerus_elbow", {
+              _: "Biepicondilar Húmero / Codo",
+            })}
             value={record.dm_elbow}
             unit="cm"
           />
           <MetricItem
-            label="Biepicondilar Fémur / Rodilla"
+            label={translate("measurement_show.femur_knee", {
+              _: "Biepicondilar Fémur / Rodilla",
+            })}
             value={record.dm_knee}
             unit="cm"
           />
           <MetricItem
-            label="Biestiloideo Muñeca"
+            label={translate("measurement_show.wrist_bistyloid", {
+              _: "Biestiloideo Muñeca",
+            })}
             value={record.dm_wrist}
             unit="cm"
           />
@@ -1212,49 +1223,69 @@ export const MeasurementShowLayout = React.memo(() => {
           {results && (
             <>
               <MetricItem
-                label="IMC Calculado"
-                value={results.imc ? results.imc.toFixed(2) : null}
+                label={translate("measurement_show.calculated_bmi", {
+                  _: "IMC Calculado",
+                })}
+                value={results.imc != null ? results.imc.toFixed(2) : null}
                 unit="kg/m²"
               />
               <MetricItem
-                label="Endomorfia"
-                value={results.endomorph ? results.endomorph.toFixed(2) : null}
+                label={translate("measurement_show.endomorphy", {
+                  _: "Endomorfia",
+                })}
+                value={results.endomorph != null ? results.endomorph.toFixed(2) : null}
               />
               <MetricItem
-                label="Mesomorfia"
-                value={results.mesomorph ? results.mesomorph.toFixed(2) : null}
+                label={translate("measurement_show.mesomorphy", {
+                  _: "Mesomorfia",
+                })}
+                value={results.mesomorph != null ? results.mesomorph.toFixed(2) : null}
               />
               <MetricItem
-                label="Ectomorfia"
-                value={results.ectomorph ? results.ectomorph.toFixed(2) : null}
+                label={translate("measurement_show.ectomorphy", {
+                  _: "Ectomorfia",
+                })}
+                value={results.ectomorph != null ? results.ectomorph.toFixed(2) : null}
               />
               <MetricItem
-                label="Coordenada X (Somatocarta)"
+                label={translate("measurement_show.coord_x", {
+                  _: "Coordenada X (Somatocarta)",
+                })}
                 value={results.resultX != null ? results.resultX.toFixed(2) : (record.x ?? null)}
               />
               <MetricItem
-                label="Coordenada Y (Somatocarta)"
+                label={translate("measurement_show.coord_y", {
+                  _: "Coordenada Y (Somatocarta)",
+                })}
                 value={results.resultY != null ? results.resultY.toFixed(2) : (record.y ?? null)}
               />
               <MetricItem
-                label="Masa Grasa Estimada (Yuhasz)"
+                label={translate("measurement_show.fat_yuhasz", {
+                  _: "Masa Grasa Estimada (Yuhasz)",
+                })}
                 value={results.yhaszFatPercentage != null ? results.yhaszFatPercentage.toFixed(1) : null}
                 unit="%"
               />
               <MetricItem
-                label="Masa Grasa Estimada (Faulkner)"
+                label={translate("measurement_show.fat_faulkner", {
+                  _: "Masa Grasa Estimada (Faulkner)",
+                })}
                 value={results.faulknerFatPercentage != null ? results.faulknerFatPercentage.toFixed(1) : null}
                 unit="%"
               />
               <MetricItem
-                label="Suma de 6 Pliegues"
-                value={results.sumOfPlgs ? results.sumOfPlgs.toFixed(1) : null}
+                label={translate("measurement_show.sum_6_skinfolds", {
+                  _: "Suma de 6 Pliegues",
+                })}
+                value={results.sumOfPlgs != null ? results.sumOfPlgs.toFixed(1) : null}
                 unit="mm"
               />
             </>
           )}
           <MetricItem
-            label="Nivel de Condición Física"
+            label={translate("measurement_show.fitness_level", {
+              _: "Nivel de Condición Física",
+            })}
             value={record.fitness_level}
           />
         </Paper>
@@ -1318,18 +1349,64 @@ export const MeasurementShowLayout = React.memo(() => {
               minWidth: 0,
             }}
           >
-            <MetricItem label="Presión Arterial" value={record.blood_pressure} />
-            <MetricItem label="Glucosa en Ayunas" value={record.glucose} unit="mg/dL" />
-            <MetricItem label="Hemoglobina Glicosilada (HbA1c)" value={record.hba1c} unit="%" />
-            <MetricItem label="Hemoglobina / Hto" value={record.hemoglobin} unit="g/dL" />
-            <MetricItem label="Colesterol Total" value={record.cholesterol_total} unit="mg/dL" />
-            <MetricItem label="Colesterol HDL" value={record.cholesterol_hdl} unit="mg/dL" />
-            <MetricItem label="Colesterol LDL" value={record.cholesterol_ldl} unit="mg/dL" />
-            <MetricItem label="Triglicéridos" value={record.triglycerides} unit="mg/dL" />
-            <MetricItem label="Creatinina Sérica" value={record.creatinine} unit="mg/dL" />
-            <MetricItem label="Ácido Úrico" value={record.uric_acid} unit="mg/dL" />
-            <MetricItem label="Perfil Tiroideo (T3 / T4)" value={record.t3_t4} />
-            <MetricItem label="Notas Paraclínicas" value={record.paraclinicals_notes} multiline />
+            <MetricItem
+              label={translate("measurement_show.blood_pressure", { _: "Presión Arterial" })}
+              value={record.blood_pressure}
+            />
+            <MetricItem
+              label={translate("measurement_show.glucose", { _: "Glucosa en Ayunas" })}
+              value={record.glucose}
+              unit="mg/dL"
+            />
+            <MetricItem
+              label={translate("measurement_show.hba1c", { _: "Hemoglobina Glicosilada (HbA1c)" })}
+              value={record.hba1c}
+              unit="%"
+            />
+            <MetricItem
+              label={translate("measurement_show.hemoglobin", { _: "Hemoglobina / Hto" })}
+              value={record.hemoglobin}
+              unit="g/dL"
+            />
+            <MetricItem
+              label={translate("measurement_show.cholesterol_total", { _: "Colesterol Total" })}
+              value={record.cholesterol_total}
+              unit="mg/dL"
+            />
+            <MetricItem
+              label={translate("measurement_show.cholesterol_hdl", { _: "Colesterol HDL" })}
+              value={record.cholesterol_hdl}
+              unit="mg/dL"
+            />
+            <MetricItem
+              label={translate("measurement_show.cholesterol_ldl", { _: "Colesterol LDL" })}
+              value={record.cholesterol_ldl}
+              unit="mg/dL"
+            />
+            <MetricItem
+              label={translate("measurement_show.triglycerides", { _: "Triglicéridos" })}
+              value={record.triglycerides}
+              unit="mg/dL"
+            />
+            <MetricItem
+              label={translate("measurement_show.creatinine", { _: "Creatinina Sérica" })}
+              value={record.creatinine}
+              unit="mg/dL"
+            />
+            <MetricItem
+              label={translate("measurement_show.uric_acid", { _: "Ácido Úrico" })}
+              value={record.uric_acid}
+              unit="mg/dL"
+            />
+            <MetricItem
+              label={translate("measurement_show.thyroid_panel", { _: "Perfil Tiroideo (T3 / T4)" })}
+              value={record.t3_t4}
+            />
+            <MetricItem
+              label={translate("measurement_show.paraclinicals_notes", { _: "Notas Paraclínicas" })}
+              value={record.paraclinicals_notes}
+              multiline
+            />
           </Box>
         </Paper>
       </Box>
@@ -1363,7 +1440,9 @@ export const MeasurementShowLayout = React.memo(() => {
               overflowWrap: "anywhere",
             }}
           >
-            Diagnóstico Morfológico & Análisis de Resultados
+            {translate("measurement_show.bottom_banner_title", {
+              _: "Diagnóstico Morfológico & Análisis de Resultados",
+            })}
           </Typography>
           <Typography
             variant="body2"
@@ -1374,7 +1453,9 @@ export const MeasurementShowLayout = React.memo(() => {
               overflowWrap: "anywhere",
             }}
           >
-            Consulte la Somatocarta interactiva, distribución de masas corporales y gráficos comparativos.
+            {translate("measurement_show.bottom_banner_desc", {
+              _: "Consulte la Somatocarta interactiva, distribución de masas corporales y gráficos comparativos.",
+            })}
           </Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1.5, flexWrap: "wrap", width: { xs: "100%", sm: "auto" }, minWidth: 0 }}>
@@ -1398,7 +1479,9 @@ export const MeasurementShowLayout = React.memo(() => {
                 "&:hover": { backgroundColor: "#032517", color: "#fff" },
               }}
             >
-              Consultar Diagnóstico & Somatocarta
+              {translate("measurement_show.consult_analytics_btn", {
+                _: "Consultar Diagnóstico & Somatocarta",
+              })}
             </Button>
           )}
           {record.user_id && (
@@ -1418,7 +1501,9 @@ export const MeasurementShowLayout = React.memo(() => {
                 "&:hover": { backgroundColor: "rgba(27, 59, 43, 0.05)" },
               }}
             >
-              Nueva Medición
+              {translate("user_show.new_measurement_btn", {
+                _: "Nueva Medición",
+              })}
             </Button>
           )}
         </Box>

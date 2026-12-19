@@ -54,6 +54,18 @@ describe('deterministicVoiceParser', () => {
     expect(ambiguous.updates).toEqual([]);
     expect(ambiguous.disambiguations).toHaveLength(1);
     expect(ambiguous.disambiguations[0].candidates).toEqual(['plg_thigh', 'prm_thigh']);
+
+    // BUG-022 / MED-19: standalone "muslo 18" must ask instead of silently guessing skinfold
+    const ambiguous18 = parseDeterministicTranscript('muslo 18');
+    expect(ambiguous18.updates).toEqual([]);
+    expect(ambiguous18.disambiguations).toHaveLength(1);
+    expect(ambiguous18.disambiguations[0].candidates).toEqual(['plg_thigh', 'prm_thigh']);
+
+    // Bare "brazo 34" also triggers disambiguation between relaxed and contracted arm
+    const ambiguousArm = parseDeterministicTranscript('brazo 34');
+    expect(ambiguousArm.updates).toEqual([]);
+    expect(ambiguousArm.disambiguations).toHaveLength(1);
+    expect(ambiguousArm.disambiguations[0].candidates).toEqual(['prm_arm', 'prm_arm_contracted']);
   });
 
   it('extracts patient and sport reference queries and hides nutritionist_id for nutritionists', () => {

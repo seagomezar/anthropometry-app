@@ -4,9 +4,19 @@ import react from '@vitejs/plugin-react';
 export default defineConfig(({ mode }) => {
   const isTest = mode === 'test';
   const rawEnv = loadEnv(mode, process.cwd(), ['VITE_', 'REACT_APP_']);
+  const hasAuthGateway = Boolean((rawEnv.REACT_APP_AUTH_GATEWAY_URL || '').trim());
+  const GATEWAY_REDACTED_CLIENT_KEYS = new Set([
+    'REACT_APP_HASURA_ADMIN_SECRET',
+    'REACT_APP_HASURA_API_KEY',
+    'REACT_APP_HASHURA_API_KEY',
+    'REACT_APP_ADMIN_PASSWORD',
+  ]);
 
   const filteredEnv = Object.keys(rawEnv).reduce(
     (acc, key) => {
+      if (hasAuthGateway && GATEWAY_REDACTED_CLIENT_KEYS.has(key)) {
+        return acc;
+      }
       if (key.startsWith('VITE_') || key.startsWith('REACT_APP_')) {
         acc[key] = rawEnv[key];
       }

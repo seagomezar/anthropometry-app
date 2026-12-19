@@ -169,11 +169,55 @@ describe('retultsProvider — isMaleGender & Clinical Anthropometric Engine v2',
       expect(res.resultY).toBeCloseTo(2 * 0.1 - (res.ectomorph + 0.1), 6);
     });
 
-    it('returns 0 for somatotype components when required inputs are absent or non-positive', () => {
+    it('returns null for somatotype components, coordinates, and derived indices when required inputs are absent or non-positive (BUG-004)', () => {
       const emptyRes = generateResults({}, 0, 0, true);
-      expect(emptyRes.endomorph).toBe(0);
-      expect(emptyRes.mesomorph).toBe(0);
-      expect(emptyRes.ectomorph).toBe(0);
+      expect(emptyRes.endomorph).toBeNull();
+      expect(emptyRes.mesomorph).toBeNull();
+      expect(emptyRes.ectomorph).toBeNull();
+      expect(emptyRes.resultX).toBeNull();
+      expect(emptyRes.resultY).toBeNull();
+      expect(emptyRes.imc).toBeNull();
+      expect(emptyRes.ponderalIndex).toBeNull();
+      expect(emptyRes.complexion).toBeNull();
+      expect(emptyRes.conicIndex).toBeNull();
+      expect(emptyRes.sumOfPlgs).toBeNull();
+      expect(emptyRes.sumaPlieguesEndo).toBeNull();
+      expect(emptyRes.endoFactor).toBeNull();
+    });
+
+    it('returns valid IMC and Ectomorphy with height & weight only while keeping missing Endo/Meso/X/Y/indices strictly null (RES-10)', () => {
+      const res = generateResults(
+        { height: 175, weight: 70 },
+        175,
+        70,
+        true,
+        {
+          referenceSomatotype: {
+            endomorph: 2.2,
+            mesomorph: 5.4,
+            ectomorph: 2.8,
+            x: 0.6,
+            y: 5.8,
+          },
+        }
+      );
+
+      expect(res.imc).toBeCloseTo(22.8571, 3);
+      expect(res.ponderalIndex).toBeCloseTo(175 / Math.cbrt(70), 5);
+      expect(res.ectomorph).toBeCloseTo(2.50, 2);
+
+      expect(res.endomorph).toBeNull();
+      expect(res.mesomorph).toBeNull();
+      expect(res.resultX).toBeNull();
+      expect(res.resultY).toBeNull();
+      expect(res.sumaPlieguesEndo).toBeNull();
+      expect(res.endoFactor).toBeNull();
+      expect(res.sumOfPlgs).toBeNull();
+      expect(res.complexion).toBeNull();
+      expect(res.conicIndex).toBeNull();
+      expect(res.sdd).toBeNull();
+      expect(res.sad).toBeNull();
+      expect(res.isSignificantSdd).toBeNull();
     });
   });
 

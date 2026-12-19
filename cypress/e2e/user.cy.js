@@ -450,6 +450,7 @@ describe('User E2E (Atelier Antropometría)', () => {
 
     cy.get('a[href="#/user/1"]').first().click();
     cy.get('.ra-delete-button').first().click();
+    cy.get('.ra-confirm').click();
 
     cy.contains('Cypress User').should('not.exist');
   });

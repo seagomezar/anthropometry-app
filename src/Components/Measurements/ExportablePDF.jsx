@@ -1,3 +1,4 @@
+import "../../Utils/ensureBufferPolyfill";
 import React from "react";
 import * as ReactPDF from "@react-pdf/renderer";
 

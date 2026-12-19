@@ -3,11 +3,18 @@ import { Box, useMediaQuery } from '@mui/material';
 import { useTranslate } from 'react-admin';
 import { Chart } from 'chart.js/auto';
 
+const isValidScatterPoint = (pt) => {
+  if (!pt || typeof pt !== 'object') return false;
+  if (pt.x === null || pt.x === undefined || pt.x === '') return false;
+  if (pt.y === null || pt.y === undefined || pt.y === '') return false;
+  return Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y));
+};
+
 export const computeSomatochartBounds = (points = []) => {
   const validPoints = Array.isArray(points)
     ? points
-        .map((p) => ({ x: Number(p?.x), y: Number(p?.y) }))
-        .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+        .filter(isValidScatterPoint)
+        .map((p) => ({ x: Number(p.x), y: Number(p.y) }))
     : [];
 
   const maxAbsX = validPoints.reduce((acc, p) => Math.max(acc, Math.abs(p.x)), 8);
@@ -70,37 +77,54 @@ const ScatterChart = ({ labels, points, title }) => {
   const translate = useTranslate();
   const isSmall = useMediaQuery('(max-width:599.95px)');
 
+  const validEntries = React.useMemo(() => {
+    if (!Array.isArray(points)) return [];
+    return points
+      .map((pt, idx) => ({
+        pt,
+        label: Array.isArray(labels) && labels.length === points.length ? labels[idx] : null,
+        colorIdx: idx,
+      }))
+      .filter(({ pt }) => isValidScatterPoint(pt))
+      .map(({ pt, label, colorIdx }) => ({
+        x: Number(pt.x),
+        y: Number(pt.y),
+        label,
+        colorIdx,
+      }));
+  }, [labels, points]);
+
   React.useEffect(() => {
-    if (!canvasRef.current || !Array.isArray(points)) return;
+    if (!canvasRef.current || validEntries.length === 0) return;
 
     const ctx = canvasRef.current.getContext ? canvasRef.current.getContext('2d') : null;
     if (!ctx) return;
 
-    const { xMin, xMax, yMin, yMax } = computeSomatochartBounds(points);
+    const { xMin, xMax, yMin, yMax } = computeSomatochartBounds(validEntries);
     const palette = ['#1b3b2b', '#c29b38', '#456553', '#775a00'];
 
-    const datasets =
-      Array.isArray(labels) && labels.length === points.length && labels.length > 0
-        ? points.map((pt, idx) => ({
-            label: labels[idx],
-            data: [{ x: Number(pt?.x) || 0, y: Number(pt?.y) || 0 }],
-            backgroundColor: palette[idx % palette.length],
-            borderColor: '#fcf9f4',
-            borderWidth: 1.5,
+    const hasPerPointLabels = validEntries.every((entry) => entry.label !== null);
+    const datasets = hasPerPointLabels
+      ? validEntries.map((entry) => ({
+          label: entry.label,
+          data: [{ x: entry.x, y: entry.y }],
+          backgroundColor: palette[entry.colorIdx % palette.length],
+          borderColor: '#fcf9f4',
+          borderWidth: 1.5,
+          pointRadius: isSmall ? 7 : 6,
+          pointHoverRadius: 9,
+          pointHitRadius: 20,
+        }))
+      : [
+          {
+            label: title,
+            data: validEntries.map((entry) => ({ x: entry.x, y: entry.y })),
+            backgroundColor: validEntries.map((entry) => palette[entry.colorIdx % palette.length]),
             pointRadius: isSmall ? 7 : 6,
             pointHoverRadius: 9,
             pointHitRadius: 20,
-          }))
-        : [
-            {
-              label: title,
-              data: points.map((pt) => ({ x: Number(pt?.x) || 0, y: Number(pt?.y) || 0 })),
-              backgroundColor: palette,
-              pointRadius: isSmall ? 7 : 6,
-              pointHoverRadius: 9,
-              pointHitRadius: 20,
-            },
-          ];
+          },
+        ];
 
     const rawXTitle = translate('somatotype.axis_x_title', {
       _: 'Eje X (Ectomorfia − Endomorfia)',
@@ -231,9 +255,9 @@ const ScatterChart = ({ labels, points, title }) => {
       if (ro) ro.disconnect();
       graph.destroy();
     };
-  }, [labels, points, title, translate, isSmall]);
+  }, [validEntries, labels, title, translate, isSmall]);
 
-  if (!points) return null;
+  if (validEntries.length === 0) return null;
 
   return (
     <Box
@@ -253,18 +277,16 @@ const ScatterChart = ({ labels, points, title }) => {
         id={canvasId}
         role="img"
         aria-label={title || 'Somatochart'}
-        aria-describedby={Array.isArray(points) ? summaryId : undefined}
+        aria-describedby={summaryId}
         style={{ display: 'block', width: '100%', maxWidth: '100%', height: '100%' }}
       />
-      {Array.isArray(points) && (
-        <ul id={summaryId} className="sr-only">
-          {points.map((pt, idx) => (
-            <li key={idx}>
-              {(Array.isArray(labels) && labels[idx]) || `#${idx + 1}`}: X {Number(pt?.x ?? 0).toFixed(2)}, Y {Number(pt?.y ?? 0).toFixed(2)}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul id={summaryId} className="sr-only">
+        {validEntries.map((entry, idx) => (
+          <li key={idx}>
+            {entry.label || `#${idx + 1}`}: X {entry.x.toFixed(2)}, Y {entry.y.toFixed(2)}
+          </li>
+        ))}
+      </ul>
     </Box>
   );
 };

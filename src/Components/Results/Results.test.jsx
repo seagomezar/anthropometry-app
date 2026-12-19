@@ -271,6 +271,14 @@ describe("Results, ResultsChart, and ResultsFieldChart Components", () => {
 
     // Missing skinfolds display '—' rather than 1% fat / non-zero intercepts
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(6);
+
+    // Expanding Body Type shows incomplete-somatotype notice instead of bogus zero charts (BUG-004 / RES-10)
+    fireEvent.click(screen.getByRole("button", { name: "Tipo de Cuerpo" }));
+    expect(
+      await screen.findByText(/Somatotipo incompleto/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Tipo de Cuerpo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "Comparación X / Y" })).not.toBeInTheDocument();
   });
 
   it("gates chart accordions behind results_analytics feature flag", async () => {
@@ -327,11 +335,14 @@ describe("Results, ResultsChart, and ResultsFieldChart Components", () => {
       ).toBe(2);
     });
 
-    // Open ResultsChart selector and verify new ISAK v2 options are present alongside Peso Residual
+    // Open ResultsChart selector and verify measured Peso (kg) & ISAK v2 options are present (BUG-014 / RES-07)
     const selects = screen.getAllByRole("combobox");
     fireEvent.mouseDown(selects[0]);
     expect(
-      await screen.findByRole("option", { name: "Suma de 8 Pliegues ISAK" })
+      await screen.findByRole("option", { name: "Peso (kg)" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Suma de 8 Pliegues ISAK" })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("option", { name: "Masa Muscular (Kerr)" })
@@ -361,5 +372,68 @@ describe("Results, ResultsChart, and ResultsFieldChart Components", () => {
     expect(
       screen.getByRole("img", { name: /Peso Residual - Line chart/i })
     ).toBeInTheDocument();
+  });
+
+  it("renders a controlled not-found alert with safe return links for nonexistent measurement IDs (BUG-015 / RES-14)", async () => {
+    const dp = createMockDataProvider({
+      getOne: (resource, params) => {
+        if (resource === "measurement") {
+          const err = new Error(`measurement #${params.id} not found`);
+          err.status = 404;
+          return Promise.reject(err);
+        }
+        return Promise.resolve({ data: {} });
+      },
+    });
+
+    renderResults(dp, "/results/999999");
+
+    const alertBox = await screen.findByRole("alert");
+    expect(alertBox).toHaveTextContent(/Informe Biométrico No Encontrado/i);
+    expect(alertBox).toHaveTextContent(/#999999/);
+    expect(
+      screen.getByRole("link", { name: /Volver a Mediciones/i })
+    ).toHaveAttribute("href", "/measurement");
+  });
+
+  it("maintains strict h1 -> h2 -> h3 heading hierarchy without skipping levels (BUG-025)", async () => {
+    const { container } = renderResults();
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: /Informe Biométrico & Diagnóstico Morfológico/i,
+      })
+    ).toBeInTheDocument();
+
+    const h2s = container.querySelectorAll("h2");
+    const h3s = container.querySelectorAll("h3");
+    const h6s = container.querySelectorAll("h6");
+    expect(h2s.length).toBeGreaterThanOrEqual(5);
+    expect(h3s.length).toBeGreaterThanOrEqual(3);
+    expect(h6s.length).toBe(0);
+  });
+
+  it("renders 'Dimensionless' and English table subtitles when locale is EN (BUG-020)", async () => {
+    const originalLocale = i18nProvider.getLocale();
+    await i18nProvider.changeLocale("en");
+    try {
+      renderResults();
+      expect(
+        await screen.findByRole("heading", {
+          level: 1,
+          name: /Biometric Report & Morphological Diagnosis/i,
+        })
+      ).toBeInTheDocument();
+      expect(screen.getAllByText("Dimensionless").length).toBeGreaterThanOrEqual(4);
+      expect(screen.queryByText("Adimensional")).not.toBeInTheDocument();
+      expect(
+        screen.getByText("ISAK PROTOCOLS • INTERNATIONAL STANDARDS")
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("ENDOMORPHY • MESOMORPHY • ECTOMORPHY • SDD / SAD")
+      ).toBeInTheDocument();
+    } finally {
+      await i18nProvider.changeLocale(originalLocale);
+    }
   });
 });

@@ -4,6 +4,11 @@ import {
   Box,
   Button,
   Collapse,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   Divider,
   IconButton,
   LinearProgress,
@@ -90,6 +95,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
   const isMobile = useMediaQuery((theme) => theme.breakpoints.down('md'));
   const [expandedPanel, setExpandedPanel] = useState(null); // null | 'progress' | 'settings'
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [clearCacheConfirmOpen, setClearCacheConfirmOpen] = useState(false);
   const baseId = React.useId();
 
   const assistant = useVoiceMeasurementAssistant(assistantOverrides);
@@ -1350,7 +1356,7 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
                   type="button"
                   size="small"
                   variant="text"
-                  onClick={handleClearCache}
+                  onClick={() => setClearCacheConfirmOpen(true)}
                   startIcon={<DeleteIcon aria-hidden="true" fontSize="small" />}
                   sx={{ minHeight: 48, color: '#ba1a1a', fontSize: '12.5px' }}
                 >
@@ -1363,6 +1369,67 @@ export const VoiceAssistantDock = ({ assistantOverrides }) => {
           </Box>
         </Collapse>
       </Paper>
+
+      <Dialog
+        open={clearCacheConfirmOpen}
+        onClose={() => setClearCacheConfirmOpen(false)}
+        role="alertdialog"
+        aria-labelledby={`${baseId}-clear-cache-title`}
+        aria-describedby={`${baseId}-clear-cache-desc`}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle
+          id={`${baseId}-clear-cache-title`}
+          sx={{
+            fontFamily: "'EB Garamond', Georgia, serif",
+            fontWeight: 700,
+            color: '#032517',
+          }}
+        >
+          {translate('voice_assistant.clear_cache_confirm_title', {
+            _: 'Confirmar borrado de caché de Gemma 4',
+          })}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText
+            id={`${baseId}-clear-cache-desc`}
+            sx={{ fontFamily: "'Inter', sans-serif", color: '#424843', fontSize: '14px' }}
+          >
+            {capabilities?.modelCached
+              ? translate('voice_assistant.clear_cache_confirm_desc', {
+                  _: 'Se eliminarán los archivos locales del modelo Gemma 4 (~1.5 a 2.3 GB). Si vuelve a usarlo, deberá descargarlo nuevamente.',
+                })
+              : translate('voice_assistant.clear_cache_empty_confirm_desc', {
+                  _: 'No se detecta caché local activa de Gemma 4 en este navegador. ¿Desea ejecutar la limpieza de todos modos?',
+                })}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            type="button"
+            variant="outlined"
+            onClick={() => setClearCacheConfirmOpen(false)}
+            sx={{ minHeight: 42, color: '#032517', borderColor: 'rgba(3, 37, 23, 0.3)' }}
+          >
+            {translate('voice_assistant.consent_cancel', { _: 'Cancelar' })}
+          </Button>
+          <Button
+            type="button"
+            variant="contained"
+            color="error"
+            onClick={async () => {
+              setClearCacheConfirmOpen(false);
+              await handleClearCache();
+            }}
+            sx={{ minHeight: 42 }}
+          >
+            {translate('voice_assistant.clear_cache_confirm_action', {
+              _: 'Sí, borrar caché',
+            })}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

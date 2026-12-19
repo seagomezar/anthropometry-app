@@ -71,6 +71,9 @@ describe('RegisterModal Component', () => {
     fireEvent.change(screen.getByLabelText(/Teléfono \/ WhatsApp/i), {
       target: { value: '+57 310 222 4455' },
     });
+    fireEvent.change(screen.getByLabelText(/Dirección de Consultorio/i), {
+      target: { value: 'Calle 5 # 30-10, Cali' },
+    });
     fireEvent.change(screen.getByLabelText(/Consultorio \/ Clínica \/ Club/i), {
       target: { value: 'Centro Olímpico Cali' },
     });
@@ -92,6 +95,7 @@ describe('RegisterModal Component', () => {
         lastname: 'Rojas',
         email: 'camila@deporte.co',
         phone: '+57 310 222 4455',
+        address: 'Calle 5 # 30-10, Cali',
         clinic_name: 'Centro Olímpico Cali',
         professional_license: 'TP-77123',
         isak_certification: undefined,

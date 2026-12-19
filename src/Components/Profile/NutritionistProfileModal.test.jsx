@@ -130,6 +130,9 @@ describe('NutritionistProfileModal Component', () => {
     fireEvent.change(screen.getByLabelText(/Acreditación ISAK/i), {
       target: { value: 'ISAK Nivel 3' },
     });
+    fireEvent.change(screen.getByLabelText(/Especialidad \/ Subtítulo Profesional/i), {
+      target: { value: 'Nutrición Deportiva & Antropometría Clínica' },
+    });
 
     fireEvent.click(screen.getByRole('button', { name: /Guardar Cambios/i }));
 
@@ -142,6 +145,7 @@ describe('NutritionistProfileModal Component', () => {
           clinic_name: 'Laboratorio Deportivo Laureles',
           professional_license: 'MN-88412',
           isak_certification: 'ISAK Nivel 3',
+          specialty_tagline: 'Nutrición Deportiva & Antropometría Clínica',
           currentPassword: undefined,
           newPassword: undefined,
         })

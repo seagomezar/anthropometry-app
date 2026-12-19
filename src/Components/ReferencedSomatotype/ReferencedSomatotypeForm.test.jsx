@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { vi } from 'vitest';
 import { AdminContext, RecordContextProvider, ResourceContextProvider } from 'react-admin';
 import { ThemeProvider } from '@mui/material/styles';
 import { computeHeathCarterCoordinates } from './ReferencedSomatotypeForm';
@@ -93,5 +94,46 @@ describe('ReferencedSomatotypeForm & Edit/Create', () => {
     });
 
     expect(await screen.findByText(/X: 0\.00 \| Y: \+5\.00/i)).toBeInTheDocument();
+  });
+
+  test('rejects negative endomorphy (-2) and prevents saving invalid Heath-Carter components (BUG-012 / SOM-07)', async () => {
+    const createSpy = vi.fn((_, params) => Promise.resolve({ data: { id: 99, ...params.data } }));
+    const { container } = render(
+      <AdminContext
+        dataProvider={{
+          getOne: () => Promise.resolve({ data: {} }),
+          create: createSpy,
+        }}
+        i18nProvider={i18nProvider}
+      >
+        <ThemeProvider theme={vintageTheme}>
+          <ResourceContextProvider value="referenced_somatotype">
+            <ReferencedSomatotypeCreate />
+          </ResourceContextProvider>
+        </ThemeProvider>
+      </AdminContext>
+    );
+
+    await screen.findByText(/Datos Fisiológicos/i);
+
+    fireEvent.change(container.querySelector('input[name="sport"]'), {
+      target: { value: 'Límite QA' },
+    });
+    const endoInput = container.querySelector('input[name="endomorph"]');
+    fireEvent.change(endoInput, { target: { value: '-2' } });
+    fireEvent.blur(endoInput);
+    fireEvent.change(container.querySelector('input[name="mesomorph"]'), {
+      target: { value: '5' },
+    });
+    fireEvent.change(container.querySelector('input[name="ectomorph"]'), {
+      target: { value: '3.5' },
+    });
+
+    fireEvent.submit(container.querySelector('form'));
+
+    expect(
+      await screen.findByText(/mayor o igual a 0\.1/i)
+    ).toBeInTheDocument();
+    expect(createSpy).not.toHaveBeenCalled();
   });
 });

@@ -111,18 +111,42 @@ describe('ReferencedSomatotypeShow & MorphologicalAnalysis', () => {
     await screen.findByText('Halterofilia');
 
     const svg = container.querySelector('svg[role="img"]');
-    expect(svg).toHaveAttribute('viewBox', '35 15 430 355');
+    expect(svg).toHaveAttribute('viewBox', '35 -10 430 385');
 
     const plotPoint = screen.getByTestId('somatocarta-plot-point');
-    expect(Number(plotPoint.getAttribute('cx'))).toBeGreaterThanOrEqual(48);
-    expect(Number(plotPoint.getAttribute('cx'))).toBeLessThanOrEqual(452);
-    expect(Number(plotPoint.getAttribute('cy'))).toBeGreaterThanOrEqual(32);
-    expect(Number(plotPoint.getAttribute('cy'))).toBeLessThanOrEqual(352);
+    expect(Number(plotPoint.getAttribute('cx'))).toBeGreaterThanOrEqual(50);
+    expect(Number(plotPoint.getAttribute('cx'))).toBeLessThanOrEqual(450);
+    expect(Number(plotPoint.getAttribute('cy'))).toBeGreaterThanOrEqual(38);
+    expect(Number(plotPoint.getAttribute('cy'))).toBeLessThanOrEqual(326);
 
     // Header exposes single labeled edit link
     const editLinks = screen.getAllByRole('link', { name: /Editar/i });
     expect(editLinks).toHaveLength(1);
     expect(editLinks[0]).toHaveAttribute('href', '#/referenced_somatotype/22');
+  });
+
+  test('prevents plot marker halo from overlapping MESOMORFO vertex label at extreme mesomorphy (1, 9, 1) (BUG-017)', async () => {
+    const extremeMesoRecord = {
+      id: 23,
+      sport: 'Gimnasia Anillas',
+      gender: true,
+      endomorph: 1.0,
+      mesomorph: 9.0,
+      ectomorph: 1.0,
+      x: 0.0,
+      y: 16.0,
+    };
+
+    renderWithContext(extremeMesoRecord);
+    await screen.findByText('Gimnasia Anillas');
+
+    const mesoLabel = screen.getByTestId('somatocarta-label-meso');
+    const plotPoint = screen.getByTestId('somatocarta-plot-point');
+    const mesoBaselineY = Number(mesoLabel.getAttribute('y'));
+    const plotCenterY = Number(plotPoint.getAttribute('cy'));
+    const haloRadius = 12;
+
+    expect(plotCenterY - haloRadius).toBeGreaterThan(mesoBaselineY + 8);
   });
 
   test('classifies dominant and co-dominant Heath-Carter profiles accurately', () => {

@@ -356,4 +356,49 @@ describe('VoiceAssistantDock integration with Measurement forms', () => {
       window.matchMedia = prevMatchMedia;
     }
   });
+
+  it('requires explicit confirmation before clearing Gemma 4 cache and reports honestly when cache is already empty (BUG-021 / MED-20)', async () => {
+    setFeatureEnabled('voice_assistant', false);
+    const detectCapabilities = vi.fn().mockResolvedValue({
+      hasWebGPU: true,
+      hasShaderF16: true,
+      canUseGemma4: true,
+      hasWebSpeech: true,
+      hasMediaDevices: true,
+      hasSpeechSynthesis: false,
+      recommendedEngine: 'gemma4',
+      recommendedDtype: 'q4f16',
+      modelCached: false,
+    });
+
+    renderInAdmin(
+      <SimpleForm defaultValues={{}}>
+        <VoiceAssistantDock assistantOverrides={{ detectCapabilities }} />
+        <MeasurementFormFields />
+      </SimpleForm>
+    );
+
+    // Open Settings panel
+    fireEvent.click(await screen.findByRole('button', { name: /Opciones/i }));
+
+    const clearBtn = await screen.findByRole('button', {
+      name: /Borrar caché de Gemma 4/i,
+    });
+    fireEvent.click(clearBtn);
+
+    // Must open confirmation alertdialog first without claiming deletion yet
+    expect(
+      await screen.findByRole('alertdialog', {
+        name: /Confirmar borrado de caché de Gemma 4/i,
+      })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Caché del modelo eliminada/i)).not.toBeInTheDocument();
+
+    // Confirming on empty cache reports honestly that no cache existed
+    fireEvent.click(screen.getByRole('button', { name: /Sí, borrar caché/i }));
+    const emptyNotices = await screen.findAllByText(
+      /No había caché local de Gemma 4 almacenada/i
+    );
+    expect(emptyNotices.length).toBeGreaterThanOrEqual(1);
+  });
 });

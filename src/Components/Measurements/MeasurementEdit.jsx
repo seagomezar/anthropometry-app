@@ -219,6 +219,7 @@ export const MeasurementEdit = (props) => {
       <Edit
         component="div"
         actions={false}
+        mutationMode="pessimistic"
         sx={{
           width: "100%",
           maxWidth: "100%",

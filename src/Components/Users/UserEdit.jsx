@@ -13,6 +13,7 @@ import {
   useRecordContext,
   SelectInput,
   usePermissions,
+  email,
 } from "react-admin";
 import { Typography, Box, Paper, Button } from "@mui/material";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
@@ -366,6 +367,7 @@ const UserEditView = ({ isNutritionist, permissions }) => {
               source="email"
               autoComplete="email"
               isRequired
+              validate={[email()]}
               fullWidth
               slotProps={{
                 htmlInput: {
@@ -540,6 +542,7 @@ export const UserEdit = (props) => {
         actions={false}
         title={<UserTitle />}
         component="div"
+        mutationMode="pessimistic"
         transform={transformUserEdit}
         {...props}
       >

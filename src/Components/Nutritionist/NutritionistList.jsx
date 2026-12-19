@@ -18,6 +18,27 @@ import BadgeIcon from "@mui/icons-material/Badge";
 import PersonAddAlt1Icon from "@mui/icons-material/PersonAddAlt1";
 import EditIcon from "@mui/icons-material/Edit";
 import { Link as RouterLink } from "react-router-dom";
+import { createSafeCsvExporter } from "../../Utils/csvExportUtils";
+
+export const NUTRITIONIST_EXPORT_COLUMNS = [
+  "id",
+  "firstname",
+  "lastname",
+  "email",
+  "phone",
+  "address",
+  "clinic_name",
+  "professional_license",
+  "isak_certification",
+  "specialty_tagline",
+  "created_at",
+  "updated_at",
+];
+
+export const exportNutritionists = createSafeCsvExporter(
+  NUTRITIONIST_EXPORT_COLUMNS,
+  "nutritionist"
+);
 
 const CleanFormControl = React.forwardRef(function CleanFormControl(
   {
@@ -415,6 +436,7 @@ export const NutritionistList = () => {
       <List
         filters={nutricionistaFilters}
         actions={<NutritionistListActions />}
+        exporter={exportNutritionists}
         component="div"
       >
         <NutritionistListHeader />

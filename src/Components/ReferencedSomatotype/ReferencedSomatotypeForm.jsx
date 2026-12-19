@@ -9,6 +9,7 @@ import {
   useTranslate,
   useLocaleState,
   useRecordContext,
+  required,
 } from 'react-admin';
 import { useFormContext, useWatch } from 'react-hook-form';
 import {
@@ -33,6 +34,32 @@ import {
   resolveSomatotypeNumber,
 } from './SomatocartaSVG';
 
+export const validateReferencedSomatotype = (values = {}) => {
+  const errors = {};
+  if (!values.sport || !String(values.sport).trim()) {
+    errors.sport = 'ra.validation.required';
+  }
+  if (values.gender === null || values.gender === undefined || values.gender === '') {
+    errors.gender = 'ra.validation.required';
+  }
+  for (const field of ['endomorph', 'mesomorph', 'ectomorph']) {
+    const raw = values[field];
+    if (raw === null || raw === undefined || raw === '') {
+      errors[field] = 'ra.validation.required';
+      continue;
+    }
+    const num = Number(raw);
+    if (Number.isNaN(num)) {
+      errors[field] = 'ra.validation.number';
+    } else if (num < 0.1) {
+      errors[field] = 'somatotype.validation.component_min';
+    } else if (num > 16) {
+      errors[field] = 'somatotype.validation.component_max';
+    }
+  }
+  return errors;
+};
+
 export const computeHeathCarterCoordinates = (endomorph, mesomorph, ectomorph) => {
   const endo = resolveSomatotypeNumber(endomorph, 0);
   const meso = resolveSomatotypeNumber(mesomorph, 0);
@@ -45,6 +72,10 @@ export const computeHeathCarterCoordinates = (endomorph, mesomorph, ectomorph) =
 
 const decimalHtmlInputSlotProps = {
   htmlInput: { inputMode: 'decimal' },
+};
+
+const positiveComponentSlotProps = {
+  htmlInput: { inputMode: 'decimal', min: 0.1, max: 16, step: '0.1' },
 };
 
 const HeathCarterCoordinateSync = () => {
@@ -351,6 +382,28 @@ export const ReferencedSomatotypeForm = (props) => {
         _: 'Ej. Atletismo Fondo, Ciclismo Ruta...',
       });
 
+  const validateRequired = React.useMemo(() => [required()], []);
+  const validateComponent = React.useMemo(
+    () => [
+      required(),
+      (value) => {
+        if (value === null || value === undefined || value === '') return undefined;
+        const num = Number(value);
+        if (Number.isNaN(num)) {
+          return 'ra.validation.number';
+        }
+        if (num < 0.1) {
+          return 'somatotype.validation.component_min';
+        }
+        if (num > 16) {
+          return 'somatotype.validation.component_max';
+        }
+        return undefined;
+      },
+    ],
+    []
+  );
+
   return (
     <Box
       sx={{
@@ -401,6 +454,8 @@ export const ReferencedSomatotypeForm = (props) => {
       </Paper>
 
       <SimpleForm
+        noValidate
+        validate={validateReferencedSomatotype}
         toolbar={<CustomFormToolbar />}
         sx={{
           width: '100%',
@@ -452,6 +507,7 @@ export const ReferencedSomatotypeForm = (props) => {
                 source="sport"
                 label={false}
                 placeholder={sportPlaceholder}
+                validate={validateRequired}
                 fullWidth
                 sx={{
                   '& .MuiOutlinedInput-root': {
@@ -484,6 +540,7 @@ export const ReferencedSomatotypeForm = (props) => {
               <SelectInput
                 source="gender"
                 label={false}
+                validate={validateRequired}
                 fullWidth
                 slotProps={{
                   select: {
@@ -555,7 +612,10 @@ export const ReferencedSomatotypeForm = (props) => {
                   source="endomorph"
                   label={false}
                   step={0.1}
-                  slotProps={decimalHtmlInputSlotProps}
+                  min={0.1}
+                  max={16}
+                  validate={validateComponent}
+                  slotProps={positiveComponentSlotProps}
                   fullWidth
                   sx={{
                     '& .MuiOutlinedInput-root': {
@@ -600,7 +660,10 @@ export const ReferencedSomatotypeForm = (props) => {
                   source="mesomorph"
                   label={false}
                   step={0.1}
-                  slotProps={decimalHtmlInputSlotProps}
+                  min={0.1}
+                  max={16}
+                  validate={validateComponent}
+                  slotProps={positiveComponentSlotProps}
                   fullWidth
                   sx={{
                     '& .MuiOutlinedInput-root': {
@@ -645,7 +708,10 @@ export const ReferencedSomatotypeForm = (props) => {
                   source="ectomorph"
                   label={false}
                   step={0.1}
-                  slotProps={decimalHtmlInputSlotProps}
+                  min={0.1}
+                  max={16}
+                  validate={validateComponent}
+                  slotProps={positiveComponentSlotProps}
                   fullWidth
                   sx={{
                     '& .MuiOutlinedInput-root': {

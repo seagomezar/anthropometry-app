@@ -100,6 +100,7 @@ const mockMeasurement = {
   waist: 79.0,
   hip: 96.0,
   prm_thigh: 55.4,
+  calf: 37.5,
   plg_armpit: 7.2,
   humerus: 7.1,
   femur: 9.8,
@@ -655,6 +656,42 @@ describe("MeasurementShowLayout, ExportablePDF v2 & PdfSomatocartaSvg", () => {
     expect(text).toContain("116/74");
     expect(text).toContain("Perfil lipídico y glucémico óptimo.");
     expect(text).toContain("Sello y Firma del Especialista");
+  });
+
+  it("ExportablePDF omits current somatochart point, trajectory line, and somatotype deltas when skinfolds/breadths are missing (BUG-004 / RES-10)", () => {
+    const translate = (key, opts) => i18nProvider.translate(key, opts);
+    const minimalRecord = {
+      id: 202,
+      user_id: 1,
+      control: 4,
+      evaluation_date: "2026-06-01",
+      height: 175,
+      weight: 70,
+    };
+    const minimalRes = generateResults(minimalRecord, 175, 70, true);
+    const prevRes = generateResults(mockPrevMeasurement, 182, 80.5, true);
+
+    const { container } = render(
+      <ExportablePDF
+        record={minimalRecord}
+        results={minimalRes}
+        previousRecord={mockPrevMeasurement}
+        previousResults={prevRes}
+        translate={translate}
+        user={{ firstname: "Mateo", lastname: "Vargas", gender: true }}
+        nutritionist={{ firstname: "Dra. Elena", lastname: "Montoya" }}
+        referencedSomatotype={{ sport: "Ciclismo", gender: true, x: 0.6, y: 5.8 }}
+      />
+    );
+
+    // No green current marker (#1b3b2b) and no trajectory line (#7a7f7a)
+    expect(container.querySelector('circle[fill="#1b3b2b"]')).not.toBeInTheDocument();
+    expect(container.querySelector('line[stroke="#7a7f7a"]')).not.toBeInTheDocument();
+    // Current legend coordinates display (—, —)
+    expect(container.textContent).toContain("(—, —)");
+    // Valid IMC (22.86) and Ectomorphy (2.50) are printed
+    expect(container.textContent).toContain("22.86");
+    expect(container.textContent).toContain("2.50");
   });
 
   it("v1PdfTranslations maintains 100% key parity between Spanish (es) and English (en)", () => {

@@ -24,7 +24,10 @@ import UploadFileIcon from '@mui/icons-material/UploadFile';
 import DownloadIcon from '@mui/icons-material/Download';
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined';
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined';
-import { getHasuraHeaders } from '../../Providers/authProvider';
+import { getHasuraHeaders, isDemoSession } from '../../Providers/authProvider';
+import demoDataProvider from '../../Providers/demoDataProvider';
+
+const STRICT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const CSV_HEADER = 'firstname,lastname,email,phone,gender,birthday,address';
 const CSV_SAMPLE = `${CSV_HEADER}
@@ -106,7 +109,7 @@ export const parseCSV = (csvText, nutritionistId = null) => {
     });
 
     const hasName = Boolean(row.firstname && row.lastname);
-    const hasEmail = Boolean(row.email && row.email.includes('@'));
+    const hasEmail = Boolean(row.email && STRICT_EMAIL_RE.test(row.email.trim()));
 
     const isMale = Boolean(
       row.gender &&
@@ -249,11 +252,32 @@ export const UserImportModal = ({ open, onClose }) => {
     setErrorMsg('');
 
     try {
+      const objectsToInsert = validRows.map(({ isValid: _isValid, ...rest }) => rest);
+
+      // Demo Mode isolation (BUG-001): insert strictly into local browser storage with 0 network requests
+      if (isDemoSession()) {
+        let createdCount = 0;
+        for (const obj of objectsToInsert) {
+          await demoDataProvider.create('user', { data: obj });
+          createdCount += 1;
+        }
+        setSuccessMsg(
+          translate('import_csv.success', {
+            count: createdCount,
+            _: `¡Importación completada! Se registraron ${createdCount} pacientes.`,
+          })
+        );
+        notify('import_csv.success', { type: 'success', messageArgs: { count: createdCount } });
+        refresh();
+        setTimeout(() => {
+          handleClose();
+        }, 1800);
+        return;
+      }
+
       const hasuraUri =
         process.env.REACT_APP_HASURA_GRAPHQL_URL ||
         'https://nutrition-app.hasura.app/v1/graphql';
-
-      const objectsToInsert = validRows.map(({ isValid: _isValid, ...rest }) => rest);
 
       const response = await fetch(hasuraUri, {
         method: 'POST',

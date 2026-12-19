@@ -2,6 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { UserImportModal, parseCSV, parseCSVRows } from './UserImportModal';
+import { startDemoSession, exitDemoSession } from '../../Providers/authProvider';
+import demoDataProvider from '../../Providers/demoDataProvider';
 
 let mockPermissions = { role: 'nutritionist', nutritionistId: 2 };
 
@@ -59,13 +61,56 @@ Andrés,Pino,andres@ejemplo.com,3000000001,M,,Bogotá,`;
     expect(records[1].birthday).toBeNull();
   });
 
-  it('marks records without valid email or name as invalid', () => {
-    const invalidCsv = `firstname,lastname,email,phone,gender,birthday,address
-,,noemail,123,F,,Direccion`;
+  it('marks records without valid email (including incomplete abc@) or name as invalid (BUG-008 / PAC-13)', () => {
+    const mixedCsv = [
+      'firstname,lastname,email,phone,gender,birthday,address',
+      'Ana,López,ana.lopez@ejemplo.com,3001112233,F,1997-04-01,Bogotá',
+      'Carlos,Ruiz,carlos.ruiz@clinica.co,3004445566,M,1995-09-12,Cali',
+      ',SinNombre,valido@ejemplo.com,123,F,,Dirección',
+      'Pedro,Incompleto,abc@,456,M,,Dirección',
+    ].join('\n');
 
-    const records = parseCSV(invalidCsv, 2);
-    expect(records.length).toBe(1);
-    expect(records[0].isValid).toBe(false);
+    const records = parseCSV(mixedCsv, 2);
+    expect(records.length).toBe(4);
+    expect(records.filter((r) => r.isValid)).toHaveLength(2);
+    expect(records.filter((r) => !r.isValid)).toHaveLength(2);
+    expect(records[2].isValid).toBe(false);
+    expect(records[3].isValid).toBe(false);
+  });
+
+  it('imports CSV strictly into local demoDataProvider with zero Hasura network calls during Demo Mode (BUG-001 / PAC-12)', async () => {
+    startDemoSession();
+    const before = await demoDataProvider.getList('user', {
+      pagination: { page: 1, perPage: 100 },
+    });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+
+    try {
+      render(<UserImportModal open={true} onClose={vi.fn()} />);
+
+      const dropzone = screen.getByTestId('csv-dropzone');
+      const bomCsv = `\uFEFFfirstname,lastname,email,phone,gender,birthday,address\nLucía,DemoQA,lucia.demoqa@ejemplo.com,+573001239999,F,1999-01-10,Medellín`;
+      const file = new File([bomCsv], 'demo_bom.csv', { type: 'text/csv' });
+
+      fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+      await screen.findByText('demo_bom.csv');
+
+      const importBtn = screen.getByRole('button', { name: /Confirmar e Importar/i });
+      await waitFor(() => expect(importBtn).not.toBeDisabled());
+      fireEvent.click(importBtn);
+
+      await screen.findByText(/Se registraron 1 pacientes/i);
+      expect(fetchSpy).not.toHaveBeenCalled();
+
+      const after = await demoDataProvider.getList('user', {
+        pagination: { page: 1, perPage: 100 },
+      });
+      expect(after.total).toBe(before.total + 1);
+      expect(after.data.some((u) => u.email === 'lucia.demoqa@ejemplo.com')).toBe(true);
+    } finally {
+      fetchSpy.mockRestore();
+      exitDemoSession();
+    }
   });
 
   it('revokes object URL on template download', () => {

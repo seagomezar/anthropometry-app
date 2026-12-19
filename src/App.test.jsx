@@ -32,6 +32,7 @@ vi.mock('react-admin', async () => {
     },
     Resource: ({ name }) => <div data-testid={`resource-${name}`} />,
     CustomRoutes: () => <div data-testid="custom-routes" />,
+    Authenticated: ({ children }) => <div data-testid="ra-authenticated">{children}</div>,
   };
 });
 
@@ -111,5 +112,12 @@ describe('App Bootstrap, Login Bypass Flags, and Auth Headers', () => {
 
     const clientWithJwt = createApolloClient();
     expect(clientWithJwt).toBeDefined();
+  });
+
+  it('guards /results/:measurementId route inside react-admin <Authenticated> (BUG-006)', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const source = fs.readFileSync(path.resolve(__dirname, 'App.jsx'), 'utf8');
+    expect(source).toMatch(/<Route[\s\S]*path="\/results\/:measurementId"[\s\S]*<Authenticated>[\s\S]*<Results \/>[\s\S]*<\/Authenticated>/);
   });
 });

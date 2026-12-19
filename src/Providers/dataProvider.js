@@ -42,8 +42,18 @@ const ensureWildcardsInWhere = (node) => {
   }, {});
 };
 
+const BLOCKED_SCALAR_FIELDS = {
+  nutritionist: new Set(['password']),
+  user: new Set(['password']),
+};
+
 export const customBuildFields = (type, fetchType) => {
-  return buildFields(type, fetchType);
+  const fields = buildFields(type, fetchType);
+  const blocked = BLOCKED_SCALAR_FIELDS[type?.name];
+  if (!blocked || !Array.isArray(fields)) {
+    return fields;
+  }
+  return fields.filter((node) => !blocked.has(node?.name?.value));
 };
 
 export const customBuildVariables =

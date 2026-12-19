@@ -190,8 +190,12 @@ describe('Differential & Metamorphic Testing: Legacy vs Upgraded Systems', () =>
         }
 
         if (legacyHasNaN) {
-          expect(Number.isFinite(modernRes.resultX)).toBe(true);
-          expect(Number.isFinite(modernRes.resultY)).toBe(true);
+          expect(
+            modernRes.resultX === null || Number.isFinite(modernRes.resultX)
+          ).toBe(true);
+          expect(
+            modernRes.resultY === null || Number.isFinite(modernRes.resultY)
+          ).toBe(true);
         }
 
         return true;

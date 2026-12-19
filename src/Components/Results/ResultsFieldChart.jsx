@@ -9,6 +9,7 @@ import LineChart from '../LineChart/LineChart';
 import { generateResults, isMaleGender } from '../../Providers/retultsProvider';
 
 const RESULT_OPTIONS = [
+  'weight',
   'endomorph',
   'mesomorph',
   'ectomorph',
@@ -93,7 +94,15 @@ const ResultsFieldChart = () => {
     );
     return {
       dataX: sortedData.map((e) => e.evaluation_date),
-      dataY: results.map((e) => e[selectedOption]),
+      dataY: results.map((e, idx) => {
+        if (selectedOption === 'weight') {
+          const w = sortedData[idx]?.weight;
+          return w !== null && w !== undefined && w !== '' && Number.isFinite(Number(w))
+            ? Number(w)
+            : null;
+        }
+        return e[selectedOption];
+      }),
     };
   }, [data, record, selectedOption]);
 
