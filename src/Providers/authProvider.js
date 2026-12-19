@@ -26,8 +26,13 @@ export const clearPendingRegisterIntent = () => {
   pendingRegisterUntil = 0;
 };
 
-const getRuntimeEnv = () =>
-  typeof process !== 'undefined' && process && process.env ? process.env : {};
+const getRuntimeEnv = () => {
+  try {
+    return process.env || {};
+  } catch {
+    return {};
+  }
+};
 
 const getHasuraUri = () => {
   const env = getRuntimeEnv();

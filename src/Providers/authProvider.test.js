@@ -528,4 +528,11 @@ describe('authProvider RBAC, Session Integrity, Demo Mode, Auto-Registration, an
     await expect(authProvider.checkAuth()).rejects.toBeUndefined();
     expect(localStorage.getItem(SESSION_STORAGE_KEY)).toBeNull();
   });
+
+  it('does not guard process.env behind typeof process so Vite production defines work in browsers', async () => {
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const source = fs.readFileSync(path.resolve(__dirname, 'authProvider.js'), 'utf8');
+    expect(source).not.toMatch(/typeof\s+process/);
+  });
 });
