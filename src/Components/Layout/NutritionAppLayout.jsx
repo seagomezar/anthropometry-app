@@ -72,10 +72,13 @@ export const DemoModeBanner = ({ onConvertToAccount, onExitDemo }) => {
         _: 'Modo Demo Interactiva • Datos de ejemplo en este navegador',
       })}
       sx={{
-        width: '100%',
+        width: 'auto',
+        mx: { xs: 0.75, sm: 2 },
         boxSizing: 'border-box',
         backgroundColor: '#f7eed7',
+        border: '1px solid rgba(194, 155, 56, 0.45)',
         borderBottom: '2px solid #c29b38',
+        borderRadius: '2px',
         px: { xs: 1.25, sm: 2.5 },
         py: { xs: 0.75, sm: 1 },
         mb: { xs: 1, sm: 1.5 },

@@ -561,7 +561,7 @@ const MeasurementListLedgerFooter = () => {
 };
 
 export const MeasurementList = (props) => {
-  const isSmall = useMediaQuery((theme) => theme.breakpoints.down("sm"));
+  const isSmall = useMediaQuery((theme) => theme.breakpoints.down("md"));
   const { permissions } = usePermissions();
   const translate = useTranslate();
   const { isFeatureEnabled } = useFeaturePreferences();
@@ -674,19 +674,19 @@ export const MeasurementList = (props) => {
                 rowClick="show"
                 sx={{
                   width: "100%",
-                  minWidth: 1100,
                   boxShadow: "none",
                 "& .MuiTableCell-head": {
                   fontWeight: 700,
                   backgroundColor: "#1b3b2b",
                   color: "#fcf9f4",
                   fontFamily: "'EB Garamond', Georgia, serif",
-                  fontSize: "14.5px",
-                  letterSpacing: "0.05em",
+                  fontSize: "12px",
+                  letterSpacing: "0.03em",
                   borderBottom: "2px solid #c29b38",
                   borderRight: "1px solid rgba(252, 249, 244, 0.12)",
-                  padding: "12px 14px",
+                  padding: "10px 7px",
                   textTransform: "uppercase",
+                  whiteSpace: "nowrap",
                   "& .MuiTableSortLabel-root": {
                     color: "#fcf9f4 !important",
                     "& .MuiTableSortLabel-icon": {
@@ -696,12 +696,24 @@ export const MeasurementList = (props) => {
                 },
                 "& .MuiTableCell-body": {
                   fontFamily: "'Inter', sans-serif",
-                  fontSize: "13px",
+                  fontSize: "12.5px",
                   color: "#1c1c19",
-                  padding: "10px 14px",
+                  padding: "9px 7px",
                   borderBottom: "1px solid rgba(27, 59, 43, 0.09)",
                   borderRight: "1px solid rgba(27, 59, 43, 0.05)",
                   verticalAlign: "middle",
+                },
+                "& .MuiTableCell-body.column-notes, & .MuiTableCell-body.column-training_period": {
+                  maxWidth: 140,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                },
+                "& .MuiTableCell-body.column-referenced_somatotype_id": {
+                  maxWidth: 140,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
                 },
                 "& .MuiTableRow-root:hover": {
                   backgroundColor: "rgba(245, 239, 230, 0.95) !important",

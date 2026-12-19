@@ -264,7 +264,6 @@ header.MuiAppBar-root :focus-visible,
   -webkit-overflow-scrolling: touch;
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   scrollbar-width: auto;
-  scrollbar-gutter: stable;
 }
 
 /* Avoid double nested horizontal scrollbars when Datagrid/TableContainer sits inside .vintage-table-container */
@@ -523,6 +522,61 @@ div.RaList-actions,
   min-height: unset !important;
   box-sizing: border-box !important;
   white-space: normal !important;
+}
+
+/* Consistent Primary & Secondary Button Affordance Across All List Toolbars */
+.RaList-actions .RaCreateButton-root:not(.RaCreateButton-floating),
+[class*="RaListToolbar-root"] .RaCreateButton-root:not(.RaCreateButton-floating) {
+  min-height: 38px !important;
+  padding: 6px 14px !important;
+  background-color: var(--vintage-forest-green) !important;
+  color: var(--vintage-parchment) !important;
+  border: 1px solid var(--vintage-forest-dark) !important;
+  border-radius: 3px !important;
+  font-family: 'Inter', sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  text-transform: none !important;
+}
+
+.RaList-actions .RaCreateButton-root:not(.RaCreateButton-floating):hover,
+[class*="RaListToolbar-root"] .RaCreateButton-root:not(.RaCreateButton-floating):hover {
+  background-color: var(--vintage-forest-dark) !important;
+}
+
+/* High-contrast selection checkbox inside dark forest-green Datagrid headers */
+.RaDatagrid-headerCell .MuiCheckbox-root,
+.MuiTableCell-head .MuiCheckbox-root {
+  color: rgba(252, 249, 244, 0.85) !important;
+}
+
+.RaDatagrid-headerCell .MuiCheckbox-root.Mui-checked,
+.MuiTableCell-head .MuiCheckbox-root.Mui-checked,
+.MuiTableCell-head .MuiCheckbox-root.MuiCheckbox-indeterminate {
+  color: var(--vintage-brass-light) !important;
+}
+
+.RaList-actions .RaExportButton-root,
+[class*="RaListToolbar-root"] .RaExportButton-root,
+.RaList-actions .RaTopToolbar-root button.MuiButton-text,
+[class*="RaListToolbar-root"] [class*="RaTopToolbar-root"] button.MuiButton-text {
+  min-height: 38px !important;
+  padding: 6px 12px !important;
+  background-color: #ffffff !important;
+  color: var(--vintage-forest-green) !important;
+  border: 1px solid rgba(3, 37, 23, 0.28) !important;
+  border-radius: 3px !important;
+  font-family: 'Inter', sans-serif !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  text-transform: none !important;
+}
+
+.RaList-actions .RaExportButton-root:hover,
+[class*="RaListToolbar-root"] .RaExportButton-root:hover,
+.RaList-actions .RaTopToolbar-root button.MuiButton-text:hover,
+[class*="RaListToolbar-root"] [class*="RaTopToolbar-root"] button.MuiButton-text:hover {
+  background-color: rgba(27, 59, 43, 0.06) !important;
 }
 
 @media (max-width: 600px) {

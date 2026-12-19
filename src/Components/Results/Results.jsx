@@ -101,7 +101,7 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
           backgroundColor: '#fff',
         }}
       >
-        <Table size="small" sx={{ width: '100%', tableLayout: { xs: 'fixed', sm: 'auto' } }}>
+        <Table size="small" sx={{ width: '100%', tableLayout: { xs: 'fixed', md: 'auto' } }}>
           <caption id={captionId} className="sr-only">
             {subtitle ? `${title} | ${subtitle}` : title}
           </caption>
@@ -119,9 +119,9 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
                   borderRight: '1px solid rgba(252, 249, 244, 0.15)',
-                  py: { xs: 0.9, sm: 1.1 },
-                  px: { xs: 0.75, sm: 1.5 },
-                  width: { xs: '48%', sm: 'auto' },
+                  py: { xs: 0.9, sm: 1.0, md: 1.1 },
+                  px: { xs: 0.75, sm: 1.0, md: 1.5 },
+                  width: { xs: '46%', sm: '46%', md: 'auto' },
                   overflowWrap: 'break-word',
                 }}
               >
@@ -135,14 +135,14 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   color: '#fcf9f4 !important',
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: '12px', sm: '13px' },
+                  fontSize: { xs: '12px', sm: '12px', md: '13px' },
                   letterSpacing: '0.03em',
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
                   borderRight: '1px solid rgba(252, 249, 244, 0.15)',
-                  py: { xs: 0.9, sm: 1.1 },
-                  px: { xs: 0.65, sm: 1.5 },
-                  width: { xs: '24%', sm: '160px' },
+                  py: { xs: 0.9, sm: 1.0, md: 1.1 },
+                  px: { xs: 0.65, sm: 0.85, md: 1.5 },
+                  width: { xs: '25%', sm: '25%', md: '160px' },
                   overflowWrap: 'break-word',
                 }}
               >
@@ -156,14 +156,14 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   color: '#fcf9f4 !important',
                   fontFamily: "'EB Garamond', Georgia, serif",
                   fontWeight: 700,
-                  fontSize: { xs: '12px', sm: '13px' },
+                  fontSize: { xs: '12px', sm: '12px', md: '13px' },
                   letterSpacing: '0.03em',
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
-                  py: { xs: 0.9, sm: 1.1 },
-                  px: { xs: 0.5, sm: 1.5 },
-                  width: { xs: '28%', sm: '130px' },
-                  overflowWrap: 'break-word',
+                  py: { xs: 0.9, sm: 1.0, md: 1.1 },
+                  px: { xs: 0.5, sm: 0.75, md: 1.5 },
+                  width: { xs: '29%', sm: '29%', md: '140px' },
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {translate('results.col_unit', { _: 'Unidad' })}
@@ -226,21 +226,21 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   align="center"
                   sx={{
                     py: { xs: 0.85, sm: 0.8 },
-                    px: { xs: 0.5, sm: 1.5 },
+                    px: { xs: 0.4, sm: 0.65, md: 1.5 },
                     borderBottom: '1px solid rgba(27, 59, 43, 0.08)',
-                    overflowWrap: 'break-word',
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   <Box
                     component="span"
                     sx={{
                       fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: { xs: '11.5px', sm: '12px' },
+                      fontSize: { xs: '11px', sm: '11px', md: '12px' },
                       fontWeight: 600,
                       color: '#775a00',
                       display: 'inline-block',
                       lineHeight: 1.25,
-                      overflowWrap: 'anywhere',
+                      whiteSpace: 'nowrap',
                     }}
                   >
                     {row.unit}
@@ -605,11 +605,11 @@ export const Results = React.memo(() => {
 
           <Box
             sx={{
-              display: { xs: 'grid', sm: 'flex' },
-              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'none' },
+              display: { xs: 'grid', md: 'flex' },
+              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'none' },
               gap: 1,
               flexWrap: 'wrap',
-              width: { xs: '100%', sm: 'auto' },
+              width: { xs: '100%', md: 'auto' },
               minWidth: 0,
             }}
           >
@@ -620,11 +620,15 @@ export const Results = React.memo(() => {
               size="small"
               startIcon={<ArrowBackIcon aria-hidden="true" />}
               sx={{
-                minHeight: { xs: 48, sm: 38 },
+                minHeight: { xs: 48, sm: 40 },
                 borderColor: 'rgba(3, 37, 23, 0.3)',
                 color: '#1b3b2b',
                 backgroundColor: '#fff',
-                fontSize: { xs: '13px', sm: '12.5px' },
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                fontSize: { xs: '12.5px', sm: '12.5px' },
+                lineHeight: 1.25,
+                textAlign: 'center',
                 justifyContent: 'center',
                 px: { xs: 1.25, sm: 1.5 },
                 '&:hover': {
@@ -643,11 +647,15 @@ export const Results = React.memo(() => {
               size="small"
               startIcon={<StraightenIcon aria-hidden="true" />}
               sx={{
-                minHeight: { xs: 48, sm: 38 },
+                minHeight: { xs: 48, sm: 40 },
                 borderColor: 'rgba(3, 37, 23, 0.3)',
                 color: '#1b3b2b',
                 backgroundColor: '#fff',
-                fontSize: { xs: '13px', sm: '12.5px' },
+                fontFamily: "'Inter', sans-serif",
+                fontWeight: 600,
+                fontSize: { xs: '12.5px', sm: '12.5px' },
+                lineHeight: 1.25,
+                textAlign: 'center',
                 justifyContent: 'center',
                 px: { xs: 1.25, sm: 1.5 },
                 '&:hover': {
@@ -666,12 +674,15 @@ export const Results = React.memo(() => {
                   size="small"
                   startIcon={<PersonIcon aria-hidden="true" />}
                   sx={{
-                    minHeight: { xs: 48, sm: 38 },
+                    minHeight: { xs: 48, sm: 40 },
                     borderColor: '#c29b38',
                     color: '#775a00',
                     backgroundColor: '#fff',
-                    fontSize: { xs: '13px', sm: '12.5px' },
+                    fontFamily: "'Inter', sans-serif",
+                    fontSize: { xs: '12.5px', sm: '12.5px' },
                     fontWeight: 600,
+                    lineHeight: 1.25,
+                    textAlign: 'center',
                     justifyContent: 'center',
                     px: { xs: 1.25, sm: 1.5 },
                     '&:hover': {
@@ -688,12 +699,14 @@ export const Results = React.memo(() => {
                   size="small"
                   startIcon={<PostAddIcon aria-hidden="true" />}
                   sx={{
-                    minHeight: { xs: 48, sm: 38 },
+                    minHeight: { xs: 48, sm: 40 },
                     backgroundColor: '#1b3b2b',
                     color: '#fed269',
-                    fontFamily: "'EB Garamond', Georgia, serif",
+                    fontFamily: "'Inter', sans-serif",
                     fontWeight: 700,
-                    fontSize: { xs: '14px', sm: '13.5px' },
+                    fontSize: { xs: '12.5px', sm: '13px' },
+                    lineHeight: 1.25,
+                    textAlign: 'center',
                     textTransform: 'none',
                     border: '1px solid #c29b38',
                     justifyContent: 'center',

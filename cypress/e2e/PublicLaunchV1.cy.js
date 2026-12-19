@@ -174,7 +174,7 @@ describe('Public Launch v1.0 — Instant Demo Mode & Self-Registration E2E', () 
 
     // Navigate to Mateo Vargas Control #2 (ISAK Level 2 Kerr + Longitudinal Δ + A4 PDF Download)
     cy.visit('/#/measurement/2/show');
-    cy.contains(/PROTOCOLO ISAK — CONTROL #2/i).should('be.visible');
+    cy.contains(/PROTOCOLO ISAK\s*[—·]\s*CONTROL #2/i).should('be.visible');
     cy.get('[data-testid="delta-weight-chip"]').should('contain.text', '-2.3 kg');
     cy.get('[data-testid="delta-skinfolds-chip"]').should('contain.text', '-12.0 mm');
     cy.contains('button', /Descargar Ficha PDF|Download PDF Sheet/i)

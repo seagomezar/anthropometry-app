@@ -185,6 +185,7 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
           sx: {
             m: { xs: 0, sm: 3 },
             width: '100%',
+            maxWidth: { sm: 660 },
             height: { xs: '100dvh', sm: 'auto' },
             maxHeight: { xs: '100dvh', sm: 'calc(100dvh - 48px)' },
             backgroundColor: '#fcf9f4',
@@ -323,7 +324,7 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
             />
           </Grid>
 
-          <Grid size={{ xs: 12, sm: 7 }}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
               fullWidth
               required
@@ -349,7 +350,7 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
               }}
             />
           </Grid>
-          <Grid size={{ xs: 12, sm: 5 }}>
+          <Grid size={{ xs: 12, sm: 6 }}>
             <TextField
               fullWidth
               size="small"
@@ -404,7 +405,11 @@ export const RegisterModal = ({ open, onClose, onRegistered }) => {
               onChange={updateField('isak_certification')}
               disabled={submitting}
               sx={{
+                '& .MuiInputLabel-root:not(.MuiInputLabel-shrink)': {
+                  maxWidth: 'calc(100% - 42px)',
+                },
                 '& .MuiSelect-select': {
+                  paddingRight: '36px !important',
                   '@media (max-width: 600px), (pointer: coarse)': {
                     minHeight: '48px',
                     boxSizing: 'border-box',

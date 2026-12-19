@@ -206,6 +206,8 @@ export const es = {
     title: 'Informe Biométrico & Diagnóstico Morfológico',
     control_caption: 'CONTROL #%{control} · EVALUACIÓN ANTROPOMÉTRICA',
     back_to_measurements: 'Volver a Mediciones',
+    isak_sheet: 'Ficha ISAK',
+    patient_dossier: 'Expediente Paciente',
     patient: 'Paciente',
     height: 'Talla',
     weight: 'Peso',
@@ -766,6 +768,13 @@ export const es = {
     ledger_folio: 'Directorio del Cuerpo Profesional • Cuadro Médico Oficial',
     active_entries: 'Especialistas Activos: %{count}',
   },
+  nutritionist_form: {
+    edit_title: 'Editar Ficha de Especialista',
+    initial_password: 'Contraseña Inicial',
+    initial_password_help: 'El especialista utilizará esta contraseña para ingresar a su cuaderno de pacientes.',
+    reset_password_title: 'Restablecer Contraseña (Opcional)',
+    reset_password_help: 'Deje en blanco para conservar la contraseña actual.',
+  },
   referenced_somatotype_list: {
     title: 'Catálogo de Somatotipos de Referencia',
     subtitle: 'Perfiles Morfométricos Canónicos por Disciplina Deportiva & Género',
@@ -1067,6 +1076,8 @@ export const es = {
     col_gender: 'Género',
     col_birthday: 'Nacimiento',
     col_address: 'Dirección',
+    row_valid: 'Válido',
+    row_invalid: 'Inválido',
     cancel: 'Cancelar',
   },
   voice_assistant: {

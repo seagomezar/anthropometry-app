@@ -388,7 +388,7 @@ const MobileNutritionistCardList = () => {
 
 export const NutritionistList = () => {
   const translate = useTranslate();
-  const isSmall = useMediaQuery((theme) => theme.breakpoints.down("sm"));
+  const isSmall = useMediaQuery((theme) => theme.breakpoints.down("md"));
 
   const nutricionistaFilters = [
     <TextInput
@@ -453,7 +453,6 @@ export const NutritionistList = () => {
                 bulkActionButtons={false}
                 sx={{
                   width: "100%",
-                  minWidth: 950,
                   boxShadow: "none",
                   "& .MuiTableCell-head": {
                     fontWeight: 700,

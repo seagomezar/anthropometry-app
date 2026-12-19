@@ -649,9 +649,13 @@ export const MeasurementShowLayout = React.memo(() => {
                   minHeight: { xs: 48, sm: 40 },
                   backgroundColor: "#c29b38",
                   color: "#032517",
-                  fontFamily: "'EB Garamond', serif",
-                  fontSize: "15px",
+                  fontFamily: "'Inter', sans-serif",
+                  fontSize: { xs: "13.5px", sm: "14px" },
                   fontWeight: 700,
+                  textTransform: "none",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  whiteSpace: "nowrap",
                   border: "1px solid #775a00",
                   boxShadow: "0 2px 6px rgba(194, 155, 56, 0.3)",
                   "&:hover": {
@@ -748,12 +752,11 @@ export const MeasurementShowLayout = React.memo(() => {
             skinfoldDeltaVal !== null) && (
             <Box
               sx={{
-                display: "grid",
-                gridTemplateColumns: {
-                  xs: "repeat(2, minmax(0, 1fr))",
-                  sm: "repeat(auto-fit, minmax(140px, max-content))",
-                },
-                gap: { xs: 1, sm: 2 },
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                columnGap: { xs: 2, sm: 2.5 },
+                rowGap: { xs: 1.25, sm: 1.5 },
                 minWidth: 0,
               }}
             >
@@ -823,10 +826,10 @@ export const MeasurementShowLayout = React.memo(() => {
                     sx={{
                       fontFamily: "'JetBrains Mono', monospace",
                       fontWeight: 600,
-                      fontSize: "12.5px",
+                      fontSize: { xs: "11.5px", sm: "12.5px" },
                       color: "#032517",
                       fontVariantNumeric: "tabular-nums",
-                      overflowWrap: "anywhere",
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {`${translate("measurement_show.delta_weight", {
@@ -849,10 +852,10 @@ export const MeasurementShowLayout = React.memo(() => {
                     sx={{
                       fontFamily: "'JetBrains Mono', monospace",
                       fontWeight: 600,
-                      fontSize: "12.5px",
+                      fontSize: { xs: "11.5px", sm: "12.5px" },
                       color: "#5f4700",
                       fontVariantNumeric: "tabular-nums",
-                      overflowWrap: "anywhere",
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {`${translate("measurement_show.delta_skinfolds", {

@@ -206,6 +206,8 @@ export const en = {
     title: 'Biometric Report & Morphological Diagnosis',
     control_caption: 'CONTROL #%{control} · ANTHROPOMETRIC ASSESSMENT',
     back_to_measurements: 'Back to Measurements',
+    isak_sheet: 'ISAK Sheet',
+    patient_dossier: 'Patient Dossier',
     patient: 'Patient',
     height: 'Height',
     weight: 'Weight',
@@ -766,6 +768,13 @@ export const en = {
     ledger_folio: 'Professional Staff Directory • Official Clinical Board',
     active_entries: 'Active Specialists: %{count}',
   },
+  nutritionist_form: {
+    edit_title: 'Edit Specialist Profile',
+    initial_password: 'Initial Password',
+    initial_password_help: 'The specialist will use this password to sign in to their patient ledger.',
+    reset_password_title: 'Reset Password (Optional)',
+    reset_password_help: 'Leave blank to keep the current password.',
+  },
   referenced_somatotype_list: {
     title: 'Reference Somatotypes Catalog',
     subtitle: 'Canonical Morphometric Profiles by Discipline & Gender',
@@ -1067,6 +1076,8 @@ export const en = {
     col_gender: 'Gender',
     col_birthday: 'Birthday',
     col_address: 'Address',
+    row_valid: 'Valid',
+    row_invalid: 'Invalid',
     cancel: 'Cancel',
   },
   voice_assistant: {
