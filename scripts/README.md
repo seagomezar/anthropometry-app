@@ -1,7 +1,10 @@
 # scripts
 
 ## Overview
-Node.js CLI tooling (`configure-features.mjs`) for inspecting, enabling, disabling, resetting, and applying module presets to the build-time/default feature configuration file (`../src/config/features.json`).
+Node.js CLI utilities for repository operations and the 6-step AI code-review pipeline:
+- `configure-features.mjs`: Inspects, enables, disables, resets, and applies module presets to `./src/config/features.json`.
+- `apply-hasura-v1-migration.mjs`: Idempotent Hasura Cloud v1.0 schema & Row-Level Security migration helper.
+- `review/`: Self-contained code review & QA toolkit (`checkI18n.mjs`, `diffAnalyzer.mjs`, `generateWalkthrough.mjs`, `runVisualQa.mjs`, `generateAudioReview.mjs`, `geminiClient.mjs`) covered by `review/reviewTooling.test.mjs`.
 
 ## Interface
 - `[configure-features.mjs:--status]` (alias `-s`, or default when invoked with no CLI arguments): Prints current enabled/disabled status of all modules, available presets, and CLI usage, then exits with code `0`.
@@ -10,6 +13,10 @@ Node.js CLI tooling (`configure-features.mjs`) for inspecting, enabling, disabli
 - `[configure-features.mjs:--preset]` (alias `-p <preset>`): Replaces `../src/config/features.json` with a named preset map (`all`, `clinical`, `somatotype_only`, or `minimal`).
 - `[configure-features.mjs:--reset]`: Resets `../src/config/features.json` so all `AVAILABLE_FEATURES` keys revert to their `default` (`true`).
 - `[configure-features.mjs:--help]` (alias `-h`): Prints status, presets, and CLI usage via `printStatus()`, then exits with code `0`.
+- `[review/checkI18n.mjs]` (`npm run review:i18n`): Audits bilingual `es.js`/`en.js` key parity and unresolved static `translate(...)` references in `src/` (`--json`, `--strict`).
+- `[review/generateWalkthrough.mjs]` (`npm run review:walkthrough`): Slices a git diff (default `origin/main..HEAD`, or `--base`/`--head`) into 4 architectural risk layers and renders `.reviews/walkthrough.html` (with SVG module impact graph + interactive checklist) and `.reviews/walkthrough.json`.
+- `[review/runVisualQa.mjs]` (`npm run qa:visual`): Serves `dist/` offline, runs `cypress/visual/VisualQA.cy.js` across `mobile`/`tablet`/`desktop` in Instant Demo Mode, writes `.reviews/visual-qa/report.{md,html}`, and optionally runs a Gemini multimodal visual critic (`--critic`, `--rebuild`, `--strict`).
+- `[review/generateAudioReview.mjs]` (`npm run review:audio`): Generates a grounded Spanish executive review script (`.reviews/audio/review-script.md`) and synthesizes `.reviews/audio/review-podcast.wav` via Gemini TTS (`--script-only`, `--enhance`, `--base`, `--head`, `--voice`).
 
 ## Invariants
 - `[configure-features.mjs:AVAILABLE_FEATURES]`: Valid feature keys for `--enable`/`-e` and `--disable`/`-d` are strictly `user`, `measurement`, `nutritionist`, `referenced_somatotype`, `results_analytics`, and `pdf_export` (all `default: true`); missing or unknown keys exit with code `1`.

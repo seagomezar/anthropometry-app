@@ -40,8 +40,13 @@
     "predeploy": "npm run build",
     "deploy": "gh-pages -d dist",
     "e2e": "cypress open",
+    "e2e:run": "cypress run",
     "lint": "eslint src",
-    "config:features": "node scripts/configure-features.mjs"
+    "config:features": "node scripts/configure-features.mjs",
+    "review:i18n": "node scripts/review/checkI18n.mjs",
+    "review:walkthrough": "node scripts/review/generateWalkthrough.mjs",
+    "qa:visual": "node scripts/review/runVisualQa.mjs",
+    "review:audio": "node scripts/review/generateAudioReview.mjs"
   },
   "browserslist": {
     "production": [

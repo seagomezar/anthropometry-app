@@ -30,6 +30,7 @@ yarn-error.log*
 
 # Local recordings, audit reports & temporary directories
 /videos
+/.reviews
 /*_DRIFT_REPORT.md
 .tmp-*
 

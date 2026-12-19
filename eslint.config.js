@@ -64,6 +64,7 @@ module.exports = [
     files: ['cypress/**/*.js'],
     languageOptions: {
       globals: {
+        ...globals.mocha,
         cy: 'readonly',
         Cypress: 'readonly',
       },

@@ -24,11 +24,12 @@
 - `dev` / `start`: Starts the Vite development server on port `3000`.
 - `build`: Builds the production bundle into `dist/` (with production sourcemaps disabled).
 - `preview`: Serves the built `dist/` bundle locally via Vite.
-- `test` / `test:watch`: Runs Vitest (`vitest run` / `vitest`) in `jsdom` (`40` test suites / `173` tests, including 15,000-iteration property-based invariants and `workers/auth-gateway` unit tests).
+- `test` / `test:watch`: Runs Vitest (`vitest run` / `vitest`) in `jsdom` (unit/component suites, 15,000-iteration property-based invariants, `workers/auth-gateway`, and `scripts/review` tooling tests — see [`TESTING.md`](./TESTING.md)).
 - `lint`: Runs ESLint (`eslint src`) using [`eslint.config.js`](./eslint.config.js).
 - `config:features`: Runs `./scripts/configure-features.mjs` to toggle default module flags in `./src/config/features.json`.
 - `predeploy` / `deploy`: Builds and publishes `dist/` to GitHub Pages (`gh-pages -d dist`).
-- `e2e`: Opens the Cypress interactive E2E runner (`cypress open`; `npx cypress run` runs the 5 `cypress/e2e/*.cy.js` desktop/mobile viewport & v1.0 Public Launch suites).
+- `e2e` / `e2e:run`: Opens Cypress interactively (`cypress open`) or runs all 5 offline `cypress/e2e/*.cy.js` suites headless (`cypress run`).
+- `review:i18n` / `review:walkthrough` / `qa:visual` / `review:audio`: 6-step AI code-review & multi-viewport Visual QA toolkit (see [`TESTING.md`](./TESTING.md) and [`.agents/skills/review-changes/SKILL.md`](./.agents/skills/review-changes/SKILL.md)).
 
 Contributions are welcome via fork and Pull Request. Distributed under the [MIT](./LICENCE.md) license.
 
@@ -41,7 +42,8 @@ Contributions are welcome via fork and Pull Request. Distributed under the [MIT]
 - `[eslint.config.js:module.exports]`: Flat ESLint v9 configuration (`eslint-plugin-react`, `eslint-plugin-react-hooks`, browser/Node/Vitest/Cypress globals) enforced by `[package.json:scripts.lint]` (`eslint src`).
 - `[cypress.config.js:module.exports]`: Cypress E2E configuration (`defineConfig`, [`./cypress.config.js`](./cypress.config.js)) targeting `http://localhost:3000` (`1280x800` default viewport, `video: false`) for the 5 `cypress/e2e/*.cy.js` suites (`Measurement.cy.js`, `Nutritionist.cy.js`, `PublicLaunchV1.cy.js`, `ReferencedSomatotype.cy.js`, `user.cy.js`) using `graphqlSync` Hasura schema introspection, Instant Demo zero-network verification, `RegisterModal` onboarding, ISAK Level 1/2 Kerr + Custom Targets toggles, and desktop/mobile viewport geometry assertions.
 - `[.env.example:(template)]`: Environment template ([`./.env.example`](./.env.example)) documenting `REACT_APP_HASURA_GRAPHQL_URL`, `REACT_APP_AUTH_GATEWAY_URL`, `REACT_APP_HASURA_ADMIN_SECRET`, `REACT_APP_ENABLE_LOGIN` / `REACT_APP_BYPASS_LOGIN`, `REACT_APP_ADMIN_EMAIL` / `REACT_APP_ADMIN_PASSWORD`, and `VITE_ENABLE_FEATURE_*`.
-- `[.github/workflows/ci.yml:(workflow)]`: GitHub Actions CI/CD workflow ([`./.github/workflows/ci.yml`](./.github/workflows/ci.yml)) executing `npm run lint`, `npm test` (with isolated dummy env vars), and `npm run build` (`${{ secrets.REACT_APP_HASURA_ADMIN_SECRET }}`), deploying `dist/` to GitHub Pages on `main`.
+- `[.github/workflows/ci.yml:(workflow)]`: GitHub Actions CI/CD workflow ([`./.github/workflows/ci.yml`](./.github/workflows/ci.yml)) executing `npm run lint`, `npm test`, `npm run build`, headless Cypress E2E (`e2e-cypress`), and deploying `dist/` to GitHub Pages on `main`.
+- `[TESTING.md:(verification)]`: Full testing and review map ([`./TESTING.md`](./TESTING.md)) documenting Unit/Component, PBT/Differential, Cypress E2E, Visual QA, and manual verification checklists.
 - `[spec.md:(specification)]`: Module design specification ([`./spec.md`](./spec.md)) for the Reference Somatotype (`referenced_somatotype`) CRUD, live Heath-Carter Somatocarta, and sport-agnostic morphological analysis views.
 - **Local Side Effects**: `[vite.config.js:loadEnv]` reads `VITE_*` and `REACT_APP_*` variables from `.env*` files in `process.cwd()` and host `process.env` when Vite or Vitest loads `vite.config.js`.
 
