@@ -537,7 +537,7 @@ export const NutritionistList = () => {
                 <DateField source="created_at" />
                 <DateField source="updated_at" />
                 <EditButton />
-                <DeleteButton />
+                <DeleteButton mutationMode="pessimistic" />
               </Datagrid>
             </Box>
             <NutritionistListLedgerFooter />

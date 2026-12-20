@@ -564,6 +564,7 @@ describe('Measurement E2E (Atelier Antropometría)', () => {
       .find('.ra-delete-button')
       .first()
       .click();
+    cy.get('.ra-confirm').click();
 
     cy.contains('tbody tr', 'Control ISAK Abril').should('not.exist');
   });

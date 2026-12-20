@@ -121,8 +121,8 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   borderBottom: '2px solid #c29b38',
                   borderRight: '1px solid rgba(252, 249, 244, 0.15)',
                   py: { xs: 0.9, sm: 1.0, md: 1.1 },
-                  px: { xs: 0.65, sm: 1.0, md: 1.5 },
-                  width: { xs: '42%', sm: '42%', md: 'auto' },
+                  px: { xs: 0.5, sm: 1.0, md: 1.5 },
+                  width: { xs: '39%', sm: '42%', md: 'auto' },
                   overflowWrap: 'normal',
                   wordBreak: 'normal',
                 }}
@@ -143,8 +143,8 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   borderBottom: '2px solid #c29b38',
                   borderRight: '1px solid rgba(252, 249, 244, 0.15)',
                   py: { xs: 0.9, sm: 1.0, md: 1.1 },
-                  px: { xs: 0.5, sm: 0.85, md: 1.5 },
-                  width: { xs: '32%', sm: '32%', md: '160px' },
+                  px: { xs: 0.4, sm: 0.85, md: 1.5 },
+                  width: { xs: '30%', sm: '32%', md: '160px' },
                   overflowWrap: 'normal',
                   wordBreak: 'normal',
                 }}
@@ -164,8 +164,8 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   textTransform: 'uppercase',
                   borderBottom: '2px solid #c29b38',
                   py: { xs: 0.9, sm: 1.0, md: 1.1 },
-                  px: { xs: 0.4, sm: 0.75, md: 1.5 },
-                  width: { xs: '26%', sm: '26%', md: '140px' },
+                  px: { xs: 0.25, sm: 0.75, md: 1.5 },
+                  width: { xs: '31%', sm: '26%', md: '140px' },
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -229,7 +229,7 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                   align="center"
                   sx={{
                     py: { xs: 0.85, sm: 0.8 },
-                    px: { xs: 0.4, sm: 0.65, md: 1.5 },
+                    px: { xs: 0.25, sm: 0.65, md: 1.5 },
                     borderBottom: '1px solid rgba(27, 59, 43, 0.08)',
                     whiteSpace: 'nowrap',
                   }}
@@ -238,7 +238,7 @@ const TabulatedLedgerTable = ({ title, subtitle, rows, translate }) => {
                     component="span"
                     sx={{
                       fontFamily: "'JetBrains Mono', monospace",
-                      fontSize: { xs: '11px', sm: '11px', md: '12px' },
+                      fontSize: { xs: '10px', sm: '11px', md: '12px' },
                       fontWeight: 600,
                       color: '#775a00',
                       display: 'inline-block',

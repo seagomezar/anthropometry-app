@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useContext, useMemo, useCallback, useRef } from 'react';
 import {
   Layout,
   AppBar,
@@ -8,6 +8,8 @@ import {
   usePermissions,
   useLogout,
 } from 'react-admin';
+import { useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { Box, Typography, Button, IconButton, Tooltip, Chip } from '@mui/material';
 import LocalFloristIcon from '@mui/icons-material/LocalFlorist';
 import TuneIcon from '@mui/icons-material/Tune';
@@ -28,7 +30,13 @@ import { AtelierTour, TOUR_STORAGE_KEY } from '../Tour/AtelierTour';
 import { NutritionistProfileModal } from '../Profile/NutritionistProfileModal';
 import {
   ATELIER_SESSION_EVENT,
+  AUTH_SYNC_CHANNEL,
+  JWT_STORAGE_KEY,
+  LOGOUT_BROADCAST_KEY,
+  SESSION_STORAGE_KEY,
+  clearLocalSessionOnly,
   isDemoSession,
+  readVerifiedSession,
 } from '../../Providers/authProvider';
 
 const useDemoModeActive = () => {
@@ -645,10 +653,15 @@ export const NutritionAppBar = (props) => {
 export const NutritionAppLayout = ({ children, ...props }) => {
   const demoActive = useDemoModeActive();
   const logout = useLogout();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [isTourAutomatic, setIsTourAutomatic] = useState(false);
+  const [sessionRevoked, setSessionRevoked] = useState(false);
+  const hadVerifiedSessionRef = useRef(Boolean(readVerifiedSession()));
+  const redirectingRef = useRef(false);
 
   useEffect(() => {
     const isCompleted = localStorage.getItem(TOUR_STORAGE_KEY);
@@ -657,6 +670,117 @@ export const NutritionAppLayout = ({ children, ...props }) => {
       setTourOpen(true);
     }
   }, []);
+
+  // Cross-tab logout & session revocation guard (BUG-027 / ESP-13):
+  // Immediately hides protected clinical views, wipes cached React Query records,
+  // and redirects to /#/login the instant another tab logs out.
+  useEffect(() => {
+    const enforceRevocation = () => {
+      if (readVerifiedSession()) {
+        hadVerifiedSessionRef.current = true;
+        redirectingRef.current = false;
+        setSessionRevoked(false);
+        return;
+      }
+      if (redirectingRef.current) return;
+      redirectingRef.current = true;
+      hadVerifiedSessionRef.current = false;
+      setSessionRevoked(true);
+      setSettingsOpen(false);
+      setProfileOpen(false);
+      setTourOpen(false);
+      clearLocalSessionOnly();
+      try {
+        queryClient.clear();
+      } catch {
+        // ignore
+      }
+      try {
+        logout({ silent: true }, '/login', false);
+      } catch {
+        // fallback to direct router navigation
+      }
+      try {
+        navigate('/login', { replace: true });
+      } catch {
+        // ignore if router unavailable
+      }
+    };
+
+    const handleStorage = (event) => {
+      if (
+        !event ||
+        event.key === null ||
+        event.key === LOGOUT_BROADCAST_KEY ||
+        event.key === SESSION_STORAGE_KEY ||
+        event.key === JWT_STORAGE_KEY
+      ) {
+        if (!readVerifiedSession()) {
+          enforceRevocation();
+        } else {
+          hadVerifiedSessionRef.current = true;
+          redirectingRef.current = false;
+          setSessionRevoked(false);
+        }
+      }
+    };
+
+    const handleFocusOrVisibility = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        return;
+      }
+      if (hadVerifiedSessionRef.current && !readVerifiedSession()) {
+        enforceRevocation();
+      }
+    };
+
+    const handleLocalSessionEvent = () => {
+      if (readVerifiedSession()) {
+        hadVerifiedSessionRef.current = true;
+        redirectingRef.current = false;
+        setSessionRevoked(false);
+      } else if (hadVerifiedSessionRef.current) {
+        enforceRevocation();
+      }
+    };
+
+    let channel = null;
+    try {
+      if (typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function') {
+        channel = new window.BroadcastChannel(AUTH_SYNC_CHANNEL);
+        channel.onmessage = (msg) => {
+          if (msg?.data?.type === 'logout') {
+            enforceRevocation();
+          }
+        };
+      }
+    } catch {
+      channel = null;
+    }
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', handleFocusOrVisibility);
+    window.addEventListener(ATELIER_SESSION_EVENT, handleLocalSessionEvent);
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleFocusOrVisibility);
+    }
+
+    return () => {
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', handleFocusOrVisibility);
+      window.removeEventListener(ATELIER_SESSION_EVENT, handleLocalSessionEvent);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleFocusOrVisibility);
+      }
+      if (channel) {
+        try {
+          channel.close();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [logout, navigate, queryClient]);
 
   const openSettings = useCallback(() => setSettingsOpen(true), []);
   const openProfile = useCallback(() => setProfileOpen(true), []);
@@ -682,6 +806,10 @@ export const NutritionAppLayout = ({ children, ...props }) => {
   const handleExitDemo = () => {
     logout({ openRegister: false }, '/login', false);
   };
+
+  if (sessionRevoked) {
+    return null;
+  }
 
   return (
     <ShellModalsContext.Provider value={shellModalsValue}>

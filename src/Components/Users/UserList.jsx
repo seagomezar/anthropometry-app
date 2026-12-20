@@ -8,6 +8,7 @@ import {
   DateField,
   EditButton,
   DeleteButton,
+  BulkDeleteButton,
   useTranslate,
   useListContext,
   usePermissions,
@@ -566,6 +567,7 @@ export const UserList = (props) => {
             >
               <Datagrid
                 rowClick="show"
+                bulkActionButtons={<BulkDeleteButton mutationMode="pessimistic" />}
                 sx={{
                   width: "100%",
                   boxShadow: "none",
@@ -695,7 +697,7 @@ export const UserList = (props) => {
                   />
                 )}
                 <EditButton />
-                <DeleteButton />
+                <DeleteButton mutationMode="pessimistic" />
               </Datagrid>
             </Box>
             <UserListLedgerFooter />

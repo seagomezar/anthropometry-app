@@ -233,6 +233,7 @@ describe('Nutritionist E2E (Atelier Antropometría)', () => {
       .find('.ra-delete-button')
       .first()
       .click();
+    cy.get('.ra-confirm').click();
 
     cy.contains('tbody tr', 'Andres').should('not.exist');
   });

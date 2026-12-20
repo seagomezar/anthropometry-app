@@ -8,6 +8,7 @@ import {
   useTranslate,
   EditButton,
   DeleteButton,
+  BulkDeleteButton,
   TextInput,
   useListContext,
 } from "react-admin";
@@ -403,6 +404,7 @@ export const ReferencedSomatotypeList = () => {
             >
               <Datagrid
                 rowClick="show"
+                bulkActionButtons={<BulkDeleteButton mutationMode="pessimistic" />}
                 sx={{
                   width: "100%",
                   boxShadow: "none",
@@ -517,7 +519,7 @@ export const ReferencedSomatotypeList = () => {
                 <DateField source="updated_at" />
                 <DateField source="created_at" />
                 <EditButton />
-                <DeleteButton />
+                <DeleteButton mutationMode="pessimistic" />
               </Datagrid>
             </Box>
             <ReferencedSomatotypeListLedgerFooter />

@@ -148,4 +148,52 @@ describe("MeasurementList component", () => {
       window.matchMedia = prevMatchMedia;
     }
   });
+
+  it("requires explicit confirmation before deleting a measurement from the list (BUG-028 / MED-02)", async () => {
+    const deleteSpy = vi.fn(() => Promise.resolve({ data: mockMeasurements[0] }));
+    const { container } = render(
+      <AdminContext
+        dataProvider={{
+          getList: () => Promise.resolve({ data: mockMeasurements, total: 1 }),
+          getMany: () =>
+            Promise.resolve({
+              data: [{ id: 1, firstname: "Athlete", lastname: "One" }],
+              total: 1,
+            }),
+          delete: deleteSpy,
+        }}
+        i18nProvider={i18nProvider}
+      >
+        <ThemeProvider theme={vintageTheme}>
+          <ResourceContextProvider value="measurement">
+            <MeasurementList />
+          </ResourceContextProvider>
+        </ThemeProvider>
+      </AdminContext>
+    );
+
+    expect(await screen.findByText("Baseline test")).toBeInTheDocument();
+    const deleteBtn = container.querySelector("tbody .ra-delete-button");
+    expect(deleteBtn).toBeTruthy();
+    fireEvent.click(deleteBtn);
+
+    // Confirmation dialog appears and cancel prevents deletion
+    const confirmDialog = await screen.findByRole("dialog");
+    expect(confirmDialog).toBeInTheDocument();
+    expect(deleteSpy).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /Cancelar/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(deleteSpy).not.toHaveBeenCalled();
+
+    // Confirming executes the pessimistic delete
+    fireEvent.click(deleteBtn);
+    await screen.findByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: /Confirmar/i }));
+    await waitFor(() => {
+      expect(deleteSpy).toHaveBeenCalledTimes(1);
+    });
+  });
 });

@@ -231,6 +231,7 @@ describe('ReferencedSomatotype E2E (Atelier Antropometría)', () => {
       .find('.ra-delete-button')
       .first()
       .click();
+    cy.get('.ra-confirm').click();
 
     cy.contains('tbody tr', 'Ciclismo de Ruta').should('not.exist');
   });

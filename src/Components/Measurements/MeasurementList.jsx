@@ -7,6 +7,7 @@ import {
   TextField,
   EditButton,
   DeleteButton,
+  BulkDeleteButton,
   ExportButton,
   TopToolbar,
   TextInput,
@@ -672,6 +673,7 @@ export const MeasurementList = (props) => {
             >
               <Datagrid
                 rowClick="show"
+                bulkActionButtons={<BulkDeleteButton mutationMode="pessimistic" />}
                 sx={{
                   width: "100%",
                   boxShadow: "none",
@@ -809,7 +811,7 @@ export const MeasurementList = (props) => {
                 />
               )}
               <EditButton />
-              <DeleteButton className="delete-button" />
+              <DeleteButton className="delete-button" mutationMode="pessimistic" />
             </Datagrid>
           </Box>
           {!embedded && <MeasurementListLedgerFooter />}

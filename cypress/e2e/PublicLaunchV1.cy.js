@@ -346,4 +346,68 @@ describe('Public Launch v1.0 — Instant Demo Mode & Self-Registration E2E', () 
       }
     });
   });
+
+  it('expels tampered localStorage session role immediately on reload via HMAC verification (UX-09)', () => {
+    cy.viewport(1280, 800);
+    cy.visit('/#/login', {
+      onBeforeLoad(win) {
+        win.localStorage.clear();
+        win.sessionStorage.clear();
+        win.localStorage.setItem('atelier_tour_completed', 'true');
+      },
+    });
+
+    cy.contains('button', /Probar Demo Instantánea|Try Instant Demo/i).click();
+    cy.contains('tbody tr', 'Mateo').should('be.visible');
+
+    // Tamper stored session role from "nutritionist" to "admin" without valid HMAC signature
+    cy.window().then((win) => {
+      const raw = win.localStorage.getItem('anthropometry_session');
+      expect(raw).to.be.a('string');
+      const parsed = JSON.parse(raw);
+      parsed.role = 'admin';
+      win.localStorage.setItem('anthropometry_session', JSON.stringify(parsed));
+    });
+
+    cy.reload();
+    cy.hash().should('include', '/login');
+    cy.window().then((win) => {
+      expect(win.localStorage.getItem('anthropometry_session')).to.equal(null);
+    });
+  });
+
+  it('immediately hides patient dossier and redirects to /#/login on cross-tab logout storage event (BUG-027 / ESP-13)', () => {
+    cy.viewport(1280, 800);
+    cy.visit('/#/login', {
+      onBeforeLoad(win) {
+        win.localStorage.clear();
+        win.sessionStorage.clear();
+        win.localStorage.setItem('atelier_tour_completed', 'true');
+      },
+    });
+
+    cy.contains('button', /Probar Demo Instantánea|Try Instant Demo/i).click();
+    cy.visit('/#/user/1/show');
+    cy.contains('Mateo Vargas').should('be.visible');
+    cy.contains('mateo.vargas@ciclismo.demo').should('be.visible');
+
+    // Simulate Tab A closing session and firing cross-tab storage event
+    cy.window().then((win) => {
+      const prev = win.localStorage.getItem('anthropometry_session');
+      win.localStorage.removeItem('anthropometry_session');
+      win.localStorage.removeItem('anthropometry_jwt');
+      win.localStorage.setItem('atelier_logout_at', String(Date.now()));
+      win.dispatchEvent(
+        new win.StorageEvent('storage', {
+          key: 'anthropometry_session',
+          oldValue: prev,
+          newValue: null,
+        })
+      );
+    });
+
+    // Protected patient info must vanish immediately and land on /#/login without reload
+    cy.contains('mateo.vargas@ciclismo.demo').should('not.exist');
+    cy.hash().should('include', '/login');
+  });
 });

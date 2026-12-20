@@ -13,6 +13,11 @@ import StraightenIcon from '@mui/icons-material/Straighten';
 import LocalPharmacyIcon from '@mui/icons-material/LocalPharmacy';
 import authProvider, {
   ATELIER_SESSION_EVENT,
+  AUTH_SYNC_CHANNEL,
+  JWT_STORAGE_KEY,
+  LOGOUT_BROADCAST_KEY,
+  SESSION_STORAGE_KEY,
+  clearLocalSessionOnly,
   getHasuraHeaders,
   isDemoSession,
   readVerifiedSession,
@@ -110,24 +115,99 @@ const App = () => {
   const lastFingerprintRef = useRef(getSessionFingerprint());
   const { isFeatureEnabled } = useFeaturePreferences();
 
+  const appQueryClient = useMemo(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          mutations: {
+            networkMode: 'always',
+          },
+        },
+      }),
+    []
+  );
+
   useEffect(() => {
-    const handleSessionChange = () => {
+    const syncSessionState = (forceLogoutRedirect = false) => {
+      const prevFp = lastFingerprintRef.current;
       const nextFp = getSessionFingerprint();
-      if (nextFp !== lastFingerprintRef.current) {
+      if (nextFp !== prevFp) {
         lastFingerprintRef.current = nextFp;
         liveProviderPromiseRef.current = null;
+        appQueryClient.clear();
       }
       setError(null);
       setSessionFingerprint(nextFp);
+
+      const becameLoggedOut =
+        !shouldBypassLogin() &&
+        nextFp === 'anon' &&
+        (prevFp !== 'anon' || forceLogoutRedirect);
+
+      if (becameLoggedOut) {
+        appQueryClient.clear();
+        if (
+          typeof window !== 'undefined' &&
+          window.location &&
+          !String(window.location.hash || '').startsWith('#/login')
+        ) {
+          window.location.hash = '#/login';
+        }
+      }
     };
 
-    window.addEventListener(ATELIER_SESSION_EVENT, handleSessionChange);
-    window.addEventListener('storage', handleSessionChange);
-    return () => {
-      window.removeEventListener(ATELIER_SESSION_EVENT, handleSessionChange);
-      window.removeEventListener('storage', handleSessionChange);
+    const handleLocalEvent = () => syncSessionState(false);
+
+    const handleStorageEvent = (event) => {
+      if (
+        !event ||
+        event.key === null ||
+        event.key === SESSION_STORAGE_KEY ||
+        event.key === JWT_STORAGE_KEY ||
+        event.key === LOGOUT_BROADCAST_KEY
+      ) {
+        const isExplicitLogout =
+          !event ||
+          event.key === null ||
+          event.key === LOGOUT_BROADCAST_KEY ||
+          (event.key === SESSION_STORAGE_KEY && !event.newValue) ||
+          (event.key === JWT_STORAGE_KEY && !event.newValue);
+        if (isExplicitLogout && !readVerifiedSession()) {
+          clearLocalSessionOnly();
+        }
+        syncSessionState(isExplicitLogout);
+      }
     };
-  }, []);
+
+    let channel = null;
+    try {
+      if (typeof window !== 'undefined' && typeof window.BroadcastChannel === 'function') {
+        channel = new window.BroadcastChannel(AUTH_SYNC_CHANNEL);
+        channel.onmessage = (msg) => {
+          if (msg?.data?.type === 'logout') {
+            clearLocalSessionOnly();
+            syncSessionState(true);
+          }
+        };
+      }
+    } catch {
+      channel = null;
+    }
+
+    window.addEventListener(ATELIER_SESSION_EVENT, handleLocalEvent);
+    window.addEventListener('storage', handleStorageEvent);
+    return () => {
+      window.removeEventListener(ATELIER_SESSION_EVENT, handleLocalEvent);
+      window.removeEventListener('storage', handleStorageEvent);
+      if (channel) {
+        try {
+          channel.close();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [appQueryClient]);
 
   const appDataProvider = useMemo(() => {
     const ensureLiveProvider = () => {
@@ -182,18 +262,6 @@ const App = () => {
     }
     return proxy;
   }, []);
-
-  const appQueryClient = useMemo(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          mutations: {
-            networkMode: 'always',
-          },
-        },
-      }),
-    []
-  );
 
   if (error && !isDemoSession()) {
     return (

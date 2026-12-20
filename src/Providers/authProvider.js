@@ -14,8 +14,10 @@ import {
 export const SESSION_STORAGE_KEY = 'anthropometry_session';
 export const ATELIER_SESSION_EVENT = 'atelier-session-change';
 export const OPEN_REGISTER_FLAG_KEY = 'atelier_open_register';
+export const JWT_STORAGE_KEY = 'anthropometry_jwt';
+export const LOGOUT_BROADCAST_KEY = 'atelier_logout_at';
+export const AUTH_SYNC_CHANNEL = 'atelier-auth-sync';
 const SESSION_SECRET_KEY = 'anthropometry_session_secret';
-const JWT_STORAGE_KEY = 'anthropometry_jwt';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 let fallbackRuntimeSecret = null;
@@ -49,6 +51,36 @@ const notifySessionChanged = () => {
   if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
     window.dispatchEvent(new CustomEvent(ATELIER_SESSION_EVENT));
   }
+};
+
+export const broadcastCrossTabLogout = () => {
+  if (typeof window === 'undefined') return;
+  const ts = String(Date.now());
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(LOGOUT_BROADCAST_KEY, ts);
+    }
+  } catch {
+    // ignore storage quota / private mode restrictions
+  }
+  try {
+    if (typeof window.BroadcastChannel === 'function') {
+      const channel = new window.BroadcastChannel(AUTH_SYNC_CHANNEL);
+      channel.postMessage({ type: 'logout', ts });
+      channel.close();
+    }
+  } catch {
+    // ignore environments without BroadcastChannel
+  }
+};
+
+export const clearLocalSessionOnly = () => {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    window.localStorage.removeItem(JWT_STORAGE_KEY);
+  }
+  clearSessionSecret();
+  notifySessionChanged();
 };
 
 const getAdminCredentials = () => {
@@ -222,6 +254,7 @@ export const exitDemoSession = ({ openRegister = false } = {}) => {
     }
   }
   clearSessionSecret();
+  broadcastCrossTabLogout();
   notifySessionChanged();
 };
 
@@ -594,6 +627,7 @@ const authProvider = {
 
   logout: (params = {}) => {
     const openRegister = Boolean(params && typeof params === 'object' && params.openRegister);
+    const silent = Boolean(params && typeof params === 'object' && params.silent);
     pendingRegisterUntil = openRegister ? Date.now() + 5000 : 0;
     if (typeof window !== 'undefined') {
       if (window.localStorage) {
@@ -609,6 +643,9 @@ const authProvider = {
       }
     }
     clearSessionSecret();
+    if (!silent) {
+      broadcastCrossTabLogout();
+    }
     notifySessionChanged();
     return Promise.resolve();
   },
@@ -620,6 +657,7 @@ const authProvider = {
         window.localStorage.removeItem(JWT_STORAGE_KEY);
       }
       clearSessionSecret();
+      broadcastCrossTabLogout();
       notifySessionChanged();
       return Promise.reject();
     }
