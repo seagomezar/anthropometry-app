@@ -360,15 +360,31 @@ describe('Public Launch v1.0 — Instant Demo Mode & Self-Registration E2E', () 
     cy.contains('button', /Probar Demo Instantánea|Try Instant Demo/i).click();
     cy.contains('tbody tr', 'Mateo').should('be.visible');
 
+    // Control reload: untouched HMAC-signed session remains valid
+    cy.reload();
+    cy.contains('tbody tr', 'Mateo').should('be.visible');
+
     // Tamper stored session role from "nutritionist" to "admin" without valid HMAC signature
     cy.window().then((win) => {
       const raw = win.localStorage.getItem('anthropometry_session');
       expect(raw).to.be.a('string');
       const parsed = JSON.parse(raw);
+      expect(parsed.role).to.equal('nutritionist');
+      expect(parsed.sig).to.be.a('string').and.have.length.greaterThan(16);
       parsed.role = 'admin';
       win.localStorage.setItem('anthropometry_session', JSON.stringify(parsed));
     });
 
+    cy.reload();
+    cy.hash().should('include', '/login');
+    cy.contains('tbody tr', 'Mateo').should('not.exist');
+    cy.contains(/Especialistas|Specialists/i).should('not.exist');
+    cy.window().then((win) => {
+      expect(win.localStorage.getItem('anthropometry_session')).to.equal(null);
+      expect(win.localStorage.getItem('anthropometry_jwt')).to.equal(null);
+    });
+
+    // Second reload confirms persistent lockout with zero elevated privileges
     cy.reload();
     cy.hash().should('include', '/login');
     cy.window().then((win) => {
@@ -409,5 +425,77 @@ describe('Public Launch v1.0 — Instant Demo Mode & Self-Registration E2E', () 
     // Protected patient info must vanish immediately and land on /#/login without reload
     cy.contains('mateo.vargas@ciclismo.demo').should('not.exist');
     cy.hash().should('include', '/login');
+  });
+
+  it('keeps Table I header text (CALCULATED VALUE / UNIT) and Dimensionless strictly within column bounds at 390x844 in EN and ES (BUG-026 / BUG-029 / UX-02)', () => {
+    const checkViewportAndLocale = (locale, width, height, expectedHeader, expectedUnit) => {
+      cy.viewport(width, height);
+      cy.visit(`/?qaLocale=${locale}&w=${width}#/login`, {
+        onBeforeLoad(win) {
+          win.localStorage.clear();
+          win.sessionStorage.clear();
+          win.localStorage.setItem('atelier_tour_completed', 'true');
+          win.localStorage.setItem('atelier_locale', locale);
+          win.localStorage.setItem('RaStore.locale', JSON.stringify(locale));
+        },
+      });
+
+      cy.contains('button', /Probar Demo Instantánea|Try Instant Demo/i).click();
+      cy.visit('/#/results/2');
+      cy.contains('th', expectedHeader).should('be.visible');
+      cy.contains('td', expectedUnit).should('be.visible');
+
+      cy.window().then((win) => {
+        // Wait for fonts & layout to settle
+        return win.document.fonts.ready.then(() => {
+          const docOverflow = win.document.documentElement.scrollWidth - win.innerWidth;
+          expect(docOverflow, `${locale} ${width}x${height} page overflow`).to.be.at.most(0);
+
+          const container = win.document.querySelector('.vintage-table-container');
+          expect(container).to.not.equal(null);
+          const internalOverflow = container.scrollWidth - container.clientWidth;
+          expect(internalOverflow, `${locale} ${width}x${height} table internal overflow`).to.be.at.most(0);
+
+          const ths = Array.from(container.querySelectorAll('thead th'));
+          expect(ths.length).to.equal(3);
+          ths.forEach((th, idx) => {
+            const cellRect = th.getBoundingClientRect();
+            const range = win.document.createRange();
+            range.selectNodeContents(th);
+            const rects = Array.from(range.getClientRects());
+            rects.forEach((r) => {
+              expect(
+                r.right,
+                `${locale} ${width}x${height} th[${idx}] ("${th.textContent.trim()}") right edge`
+              ).to.be.at.most(cellRect.right + 0.5);
+              expect(
+                r.left,
+                `${locale} ${width}x${height} th[${idx}] ("${th.textContent.trim()}") left edge`
+              ).to.be.at.least(cellRect.left - 0.5);
+            });
+          });
+
+          const unitSpans = Array.from(container.querySelectorAll('tbody td:last-child span'));
+          expect(unitSpans.length).to.be.greaterThan(0);
+          unitSpans.forEach((span) => {
+            const tdRect = span.closest('td').getBoundingClientRect();
+            const spanRect = span.getBoundingClientRect();
+            expect(
+              spanRect.right,
+              `${locale} ${width}x${height} unit "${span.textContent.trim()}" right edge`
+            ).to.be.at.most(tdRect.right);
+            expect(
+              spanRect.left,
+              `${locale} ${width}x${height} unit "${span.textContent.trim()}" left edge`
+            ).to.be.at.least(tdRect.left);
+          });
+        });
+      });
+    };
+
+    checkViewportAndLocale('en', 390, 844, /Calculated Value/i, 'Dimensionless');
+    checkViewportAndLocale('es', 390, 844, /Valor Calculado/i, 'Adimensional');
+    checkViewportAndLocale('en', 768, 1024, /Calculated Value/i, 'Dimensionless');
+    checkViewportAndLocale('es', 768, 1024, /Valor Calculado/i, 'Adimensional');
   });
 });
